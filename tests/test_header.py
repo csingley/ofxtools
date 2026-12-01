@@ -256,6 +256,31 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
         self.assertIsNone(root.text)
         self.assertEqual(len(root), 1)
 
+    def testParseHeaderV1NoNewlineBetweenHeaderAndBody(self):
+        """
+        OFXv1 header without a trailing line break before the SGML body
+        """
+        header = str(self.headerClass(self.defaultVersion)).strip()
+        for sep in ("\r\n", "\n"):
+            with self.subTest(sep=sep):
+                ofx = header.replace("\r\n", sep) + self.body
+                ofxheader, body = ofxtools.header.parse_header(
+                    BytesIO(ofx.encode("ascii"))
+                )
+
+                self.assertEqual(ofxheader.ofxheader, 100)
+                self.assertEqual(ofxheader.version, self.defaultVersion)
+                self.assertEqual(ofxheader.newfileuid, "NONE")
+                self.assertEqual(body, self.body)
+
+                builder = ofxtools.Parser.TreeBuilder()
+                builder.feed(body)
+                root = builder.close()
+                self.assertIsInstance(root, Element)
+                self.assertEqual(root.tag, "OFX")
+                self.assertIsNone(root.text)
+                self.assertEqual(len(root), 1)
+
     def testParseInvalid(self):
         header = str(self.headerClass(self.defaultVersion))
         with self.assertRaises(ofxtools.header.OFXHeaderError):
