@@ -13,6 +13,7 @@ from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
 from typing import Any
 from xml.etree.ElementTree import indent as indent
+from xml.sax.saxutils import escape
 
 # local imports
 from ofxtools.lib import NUMBERING_AGENCIES
@@ -109,7 +110,7 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
     """
     if len(elem) == 0:
         # Leaf element: emit value, no closing tag
-        text = f"<{elem.tag}>{elem.text or ''}{elem.tail or ''}"
+        text = f"<{elem.tag}>{escape(elem.text or '')}{elem.tail or ''}"
         return bytes(text, "utf_8")
     else:
         # Container element: emit children between opening/closing tags.

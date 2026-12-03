@@ -62,6 +62,12 @@ class TostringUnclosedElementsTestCase(unittest.TestCase):
         result = tostring_unclosed_elements(root).decode("utf_8")
         self.assertEqual(result, "<OFX><STMTRQ><ACCTID>12345</STMTRQ></OFX>")
 
+    def test_escape_text(self):
+        root = ET.Element("SONRQ")
+        ET.SubElement(root, "USERPASS").text = "p<w&d"
+        result = tostring_unclosed_elements(root).decode("utf_8")
+        self.assertEqual(result, "<SONRQ><USERPASS>p&lt;w&amp;d</SONRQ>")
+
     def test_prettyprint(self):
         root = self._make_tree()
         indent(root)
