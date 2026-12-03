@@ -10,6 +10,8 @@ from unittest.mock import MagicMock, call, patch, sentinel
 from xml.etree.ElementTree import Element
 
 # local imports
+from ofxtools.header import OFXHeaderV1
+from ofxtools.models import OFX
 from ofxtools.Parser import OFXTree, ParseError, TreeBuilder
 
 # Container for results of TreeBuilderRegexTestCase._parsetag()
@@ -519,6 +521,55 @@ class OFXTreeTestCase(TestCase):
         # FIXME - Fails on Python 3.5 ???
         #  mockTreeBuilderInstance.close.assert_called_once()
         self.assertEqual(self.tree._root, sentinel.root)
+
+    def test_parse_v1_no_newline_between_header_and_body(self):
+        """
+        End-to-end OFXTree.parse() and convert() for a multi-line OFXv1 header
+        with no line break before <OFX> (PR #218).
+        """
+        header = str(OFXHeaderV1(102)).strip()
+        body = (
+            "<OFX>"
+            "<SIGNONMSGSRSV1>"
+            "<SONRS>"
+            "<STATUS>"
+            "<CODE>0"
+            "<SEVERITY>INFO"
+            "</STATUS>"
+            "<DTSERVER>20051029101003"
+            "<LANGUAGE>ENG"
+            "<DTPROFUP>19991029101003"
+            "<DTACCTUP>20031029101003"
+            "<FI>"
+            "<ORG>NCH"
+            "<FID>1001"
+            "</FI>"
+            "</SONRS>"
+            "</SIGNONMSGSRSV1>"
+            "</OFX>"
+        )
+        for sep in ("\r\n", "\n"):
+            with self.subTest(sep=sep):
+                ofx_bytes = (header.replace("\r\n", sep) + body).encode("ascii")
+                tree = OFXTree()
+                root = tree.parse(BytesIO(ofx_bytes))
+
+                self.assertEqual(tree.header.ofxheader, 100)
+                self.assertEqual(tree.header.version, 102)
+                self.assertEqual(tree.header.newfileuid, "NONE")
+
+                self.assertIsInstance(root, Element)
+                self.assertIs(tree.getroot(), root)
+                self.assertEqual(root.tag, "OFX")
+                self.assertIsNone(root.text)
+                self.assertEqual(len(root), 1)
+
+                ofx = tree.convert()
+                self.assertIsInstance(ofx, OFX)
+                self.assertEqual(ofx.signon.status.code, 0)
+                self.assertEqual(ofx.signon.status.severity, "INFO")
+                self.assertEqual(ofx.signon.fi.org, "NCH")
+                self.assertEqual(ofx.signon.fi.fid, "1001")
 
     def test_read_filename(self):
         with patch("builtins.open") as fake_open:
