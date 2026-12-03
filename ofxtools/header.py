@@ -29,6 +29,7 @@ __all__ = [
 
 
 # stdlib imports
+import codecs
 import logging
 import re
 from typing import Any, BinaryIO, TypeAlias, cast
@@ -266,6 +267,11 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         raw = source.readline()
         if not raw:  # EOF — stop rather than blocking forever on a slow/broken FI
             break
+        # Skip a UTF-8 byte order mark, which XML 1.0 section 4.3.3 allows
+        # before the XML declaration
+        if raw.startswith(codecs.BOM_UTF8):
+            raw = raw[len(codecs.BOM_UTF8) :]
+            header_start += len(codecs.BOM_UTF8)
         line = raw.decode("ascii", "replace")
         if line.strip():
             found_header = True
