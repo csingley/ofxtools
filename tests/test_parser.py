@@ -162,6 +162,24 @@ class TreeBuilderRegexTestCase(TestCase):
         self.assertEqual(parsed.cdata, "line one\nline two")
         self.assertEqual(parsed.closetag, "TAG")
 
+    def test_cdata_empty(self):
+        markup = "<TAG><![CDATA[]]></TAG><TAG2><![CDATA[more]]></TAG2>"
+        parsed = self._parsetag(markup)
+        self.assertEqual(parsed.cdata, "")
+        self.assertEqual(parsed.closetag, "TAG")
+        self.assertIsNone(parsed.tail)
+
+    def test_finditer_empty_cdata(self):
+        markup = "<TAG1><TAG2><![CDATA[]]></TAG2><TAG3><![CDATA[value]]></TAG3></TAG1>"
+        self.builder.feed(markup)
+        expected = [
+            call("TAG1", None, None),
+            call("TAG2", None, "TAG2"),
+            call("TAG3", "value", "TAG3"),
+            call("/TAG1", None, None),
+        ]
+        self.assertEqual(self.builder._feedmatch.mock_calls, expected)
+
     def test_finditer_sgml(self):
         markup = "<TAG1><TAG2>value"
         self.builder.feed(markup)
