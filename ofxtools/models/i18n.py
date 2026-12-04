@@ -9,7 +9,10 @@ __all__ = ["LANG_CODES", "CURRENCY_CODES", "COUNTRY_CODES", "CURRENCY", "ORIGCUR
 
 # stdlib imports
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import decimal
 
 from ofxtools.models.base import Aggregate
 
@@ -1223,26 +1226,29 @@ class Origcurrency:
 
     optionalMutexes: Sequence[Sequence[str]] = [["currency", "origcurrency"]]
 
-    @property
-    def curtype(self) -> Any:
-        cur = self.currency  # type: ignore[attr-defined]
-        if cur is None:
-            cur = self.origcurrency  # type: ignore[attr-defined]
-        if cur is not None:
-            return cur.__class__.__name__
+    if TYPE_CHECKING:
+        # Defined by the Aggregate subclasses that use this mixin
+        currency: CURRENCY | None
+        origcurrency: ORIGCURRENCY | None
 
     @property
-    def cursym(self) -> Any:
-        cur = self.currency  # type: ignore[attr-defined]
-        if cur is None:
-            cur = self.origcurrency  # type: ignore[attr-defined]
-        if cur is not None:
-            return cur.cursym
+    def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
+        # N.B. test against None; an Aggregate is a list, so may be falsey
+        if self.currency is not None:
+            return self.currency
+        return self.origcurrency
 
     @property
-    def currate(self) -> Any:
-        cur = self.currency  # type: ignore[attr-defined]
-        if cur is None:
-            cur = self.origcurrency  # type: ignore[attr-defined]
-        if cur is not None:
-            return cur.currate
+    def curtype(self) -> str | None:
+        cur = self._currency
+        return cur.__class__.__name__ if cur is not None else None
+
+    @property
+    def cursym(self) -> str | None:
+        cur = self._currency
+        return cur.cursym if cur is not None else None
+
+    @property
+    def currate(self) -> decimal.Decimal | None:
+        cur = self._currency
+        return cur.currate if cur is not None else None

@@ -146,7 +146,21 @@ class SWITCHMF(Aggregate):
     switchall = Bool(required=True)
 
 
-class INVOOLIST(Aggregate):
+class INVOOLIST(
+    Aggregate[
+        OOBUYDEBT
+        | OOBUYMF
+        | OOBUYOPT
+        | OOBUYOTHER
+        | OOBUYSTOCK
+        | OOSELLDEBT
+        | OOSELLMF
+        | OOSELLOPT
+        | OOSELLOTHER
+        | OOSELLSTOCK
+        | SWITCHMF
+    ]
+):
     """OFX section 13.9.2.2"""
 
     oobuydebt = ListAggregate(OOBUYDEBT)

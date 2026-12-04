@@ -76,7 +76,7 @@ class LINEITEM(Aggregate):
     litmdesc = String(80, required=True)
 
 
-class INVOICE(Aggregate):
+class INVOICE(Aggregate[LINEITEM]):
     """OFX Section 12.5.2.3"""
 
     invno = String(32, required=True)
@@ -89,13 +89,13 @@ class INVOICE(Aggregate):
     lineitem = ListAggregate(LINEITEM)
 
 
-class EXTDPMTINV(Aggregate):
+class EXTDPMTINV(Aggregate[INVOICE]):
     """OFX Section 12.5.2.2"""
 
     invoice = ListAggregate(INVOICE)
 
 
-class EXTDPMT(Aggregate):
+class EXTDPMT(Aggregate[EXTDPMTINV]):
     """OFX Section 12.5.2.2"""
 
     extdpmtfor = OneOf("INDIVIDUAL", "BUSINESS")
@@ -115,7 +115,7 @@ class EXTDPMT(Aggregate):
         super().validate_args(*args, **kwargs)
 
 
-class PMTINFO(Aggregate):
+class PMTINFO(Aggregate[EXTDPMT]):
     """OFX Section 12.5.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)

@@ -95,7 +95,10 @@ SignoninfoReport = Mapping[str, bool]
 # Full set of profile scan results
 ScanResults = tuple[ScanResult, ScanResult, SignoninfoReport]
 
-AcctInfo = models.BANKACCTINFO | models.CCACCTINFO | models.INVACCTINFO
+# BPACCTINFO is extracted too, but ignored when parsing (see parse_acctinfos)
+AcctInfo = (
+    models.BANKACCTINFO | models.CCACCTINFO | models.BPACCTINFO | models.INVACCTINFO
+)
 ParsedAcctinfo = dict[str, str | list[Any]]
 
 
@@ -1346,7 +1349,7 @@ def verify_status(
 
 
 def _acctIsActive(acctinfo: AcctInfo) -> bool:
-    return acctinfo.svcstatus == "ACTIVE"  # type: ignore[no-any-return]
+    return acctinfo.svcstatus == "ACTIVE"
 
 
 def extract_signoninfos(markup: BytesIO) -> Iterator[models.SIGNONINFO]:

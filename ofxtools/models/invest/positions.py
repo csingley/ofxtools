@@ -76,7 +76,7 @@ class POSSTOCK(Aggregate):
     reinvdiv = Bool()
 
 
-class INVPOSLIST(Aggregate):
+class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
     posdebt = ListAggregate(POSDEBT)

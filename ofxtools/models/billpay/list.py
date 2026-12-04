@@ -21,7 +21,7 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import ListElement, String, SubAggregate
 
 
-class PAYEERQ(ElementList):
+class PAYEERQ(ElementList[str]):
     """OFX Section 12.9.1.1"""
 
     payeeid = String(12)
@@ -32,7 +32,7 @@ class PAYEERQ(ElementList):
     requiredMutexes = [["payeeid", "payee"]]
 
 
-class PAYEERS(ElementList):
+class PAYEERS(ElementList[str]):
     """OFX Section 12.9.1.2"""
 
     payeelstid = String(12, required=True)
@@ -42,7 +42,7 @@ class PAYEERS(ElementList):
     payacct = ListElement(String(32))
 
 
-class PAYEEMODRQ(ElementList):
+class PAYEEMODRQ(ElementList[str]):
     """OFX Section 12.9.2.1"""
 
     payeelstid = String(12, required=True)
@@ -51,7 +51,7 @@ class PAYEEMODRQ(ElementList):
     payacct = ListElement(String(32))
 
 
-class PAYEEMODRS(ElementList):
+class PAYEEMODRS(ElementList[str]):
     """OFX Section 12.9.2.2"""
 
     payeelstid = String(12, required=True)

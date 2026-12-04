@@ -344,7 +344,31 @@ class TRANSFER(Aggregate):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
-class INVTRANLIST(TranList):
+class INVTRANLIST(
+    TranList[
+        INVBANKTRAN
+        | BUYDEBT
+        | BUYMF
+        | BUYOPT
+        | BUYOTHER
+        | BUYSTOCK
+        | CLOSUREOPT
+        | INCOME
+        | INVEXPENSE
+        | JRNLFUND
+        | JRNLSEC
+        | MARGININTEREST
+        | REINVEST
+        | RETOFCAP
+        | SELLDEBT
+        | SELLMF
+        | SELLOPT
+        | SELLOTHER
+        | SELLSTOCK
+        | SPLIT
+        | TRANSFER
+    ]
+):
     """OFX section 13.9.2.2"""
 
     invbanktran = ListAggregate(INVBANKTRAN)

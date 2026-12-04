@@ -30,7 +30,6 @@ __all__ = [
 
 
 # stdlib imports
-from typing import Any
 
 # local imports
 from ofxtools.models.base import Aggregate
@@ -112,7 +111,7 @@ class MFACHALLENGEA(Aggregate):
     mfaphrasea = String(64, required=True)
 
 
-class SONRQ(Aggregate):
+class SONRQ(Aggregate[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
     dtclient = DateTime(required=True)
@@ -167,11 +166,15 @@ class SONRS(Aggregate):
 
     # Human-friendly attribute aliases
     @property
-    def org(self) -> Any:
+    def org(self) -> str:
+        if self.fi is None:
+            raise AttributeError("'SONRS' object has no attribute 'org'")
         return self.fi.org
 
     @property
-    def fid(self) -> Any:
+    def fid(self) -> str | None:
+        if self.fi is None:
+            raise AttributeError("'SONRS' object has no attribute 'fid'")
         return self.fi.fid
 
 
@@ -234,7 +237,7 @@ class MFACHALLENGERQ(Aggregate):
     dtclient = DateTime(required=True)
 
 
-class MFACHALLENGERS(Aggregate):
+class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
     mfachallenge = ListAggregate(MFACHALLENGE)

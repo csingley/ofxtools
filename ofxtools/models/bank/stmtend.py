@@ -20,8 +20,6 @@ __all__ = [
 
 
 # local imports
-from typing import Any
-
 from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM, REWARDINFO
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY, CURRENCY_CODES, ORIGCURRENCY, Origcurrency
@@ -67,12 +65,17 @@ class STMTENDRQ(Aggregate):
     dtend = DateTime()
 
 
-class STMTENDRS(Aggregate):
+class STMTENDRS(Aggregate[CLOSING]):
     """OFX section 11.5.2"""
 
     curdef = OneOf(*CURRENCY_CODES, required=True)
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     closing = ListAggregate(CLOSING)
+
+    # Copied from the enclosing transaction wrapper by the message set's
+    # ``statements`` property; not set on instances obtained otherwise.
+    trnuid: str
+    cltcookie: str | None
 
 
 class STMTENDTRNRQ(TrnRq):
@@ -137,12 +140,17 @@ class CCSTMTENDRQ(Aggregate):
     incstmtimg = Bool()
 
 
-class CCSTMTENDRS(Aggregate):
+class CCSTMTENDRS(Aggregate[CCCLOSING]):
     """OFX section 11.5.4"""
 
     curdef = OneOf(*CURRENCY_CODES, required=True)
     ccacctfrom = SubAggregate(CCACCTFROM, required=True)
     ccclosing = ListAggregate(CCCLOSING)
+
+    # Copied from the enclosing transaction wrapper by the message set's
+    # ``statements`` property; not set on instances obtained otherwise.
+    trnuid: str
+    cltcookie: str | None
 
 
 class CCSTMTENDTRNRQ(TrnRq):
@@ -157,5 +165,5 @@ class CCSTMTENDTRNRS(TrnRs):
     ccstmtendrs = SubAggregate(CCSTMTENDRS)
 
     @property
-    def statement(self) -> Any:
+    def statement(self) -> CCSTMTENDRS | None:
         return self.ccstmtendrs

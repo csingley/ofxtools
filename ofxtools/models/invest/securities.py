@@ -77,7 +77,7 @@ class SECRQ(Aggregate):
     requiredMutexes = [["secid", "ticker", "fiid"]]
 
 
-class SECLISTRQ(Aggregate):
+class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq = ListAggregate(SECRQ)
@@ -126,7 +126,7 @@ class PORTION(Aggregate):
     percent = Decimal(required=True)
 
 
-class MFASSETCLASS(Aggregate):  # pylint: disable=too-many-ancestors
+class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion = ListAggregate(PORTION)
@@ -139,7 +139,7 @@ class FIPORTION(Aggregate):
     percent = Decimal(required=True)
 
 
-class FIMFASSETCLASS(Aggregate):  # pylint: disable=too-many-ancestors
+class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion = ListAggregate(FIPORTION)
@@ -250,7 +250,7 @@ class STOCKINFO(Aggregate):
         return Aggregate.ungroom(elem)
 
 
-class SECLIST(Aggregate):
+class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
     debtinfo = ListAggregate(DEBTINFO)

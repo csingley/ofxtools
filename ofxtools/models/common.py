@@ -53,13 +53,13 @@ class OFXELEMENT(Aggregate):
     tagvalue = String(1000, required=True)
 
 
-class OFXEXTENSION(Aggregate):
+class OFXEXTENSION(Aggregate[OFXELEMENT]):
     """OFX section 2.7.2"""
 
     ofxelement = ListAggregate(OFXELEMENT)
 
 
-class MSGSETCORE(ElementList):
+class MSGSETCORE(ElementList[str]):
     """OFX section 7.2.1"""
 
     ver = Integer(required=True)

@@ -29,8 +29,6 @@ __all__ = [
 ]
 
 
-from typing import Any
-
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY_CODES
@@ -160,7 +158,7 @@ class CONTRIBSECURITY(Aggregate):
         super().validate_args(*args, **kwargs)
 
 
-class CONTRIBINFO(Aggregate):
+class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
     contribsecurity = ListAggregate(CONTRIBSECURITY)
@@ -252,7 +250,7 @@ class INV401KSUMMARY(Aggregate):
     periodtodate = SubAggregate(PERIODTODATE)
 
 
-class INV401K(Aggregate):
+class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
     employername = NagString(32, required=True)
@@ -284,20 +282,25 @@ class INVSTMTRS(Aggregate):
     inv401k = SubAggregate(INV401K)
     inv401kbal = SubAggregate(INV401KBAL)
 
+    # Copied from the enclosing transaction wrapper by the message set's
+    # ``statements`` property; not set on instances obtained otherwise.
+    trnuid: str
+    cltcookie: str | None
+
     @property
-    def account(self) -> Any:
+    def account(self) -> INVACCTFROM:
         return self.invacctfrom
 
     @property
-    def transactions(self) -> Any:
+    def transactions(self) -> INVTRANLIST | None:
         return self.invtranlist
 
     @property
-    def positions(self) -> Any:
+    def positions(self) -> INVPOSLIST | None:
         return self.invposlist
 
     @property
-    def balances(self) -> Any:
+    def balances(self) -> INVBAL | None:
         return self.invbal
 
 
@@ -313,5 +316,5 @@ class INVSTMTTRNRS(TrnRs):
     invstmtrs = SubAggregate(INVSTMTRS)
 
     @property
-    def statement(self) -> Any:
+    def statement(self) -> INVSTMTRS | None:
         return self.invstmtrs

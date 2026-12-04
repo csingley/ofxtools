@@ -16,8 +16,6 @@ __all__ = [
 ]
 
 
-from typing import Any
-
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import MSGSETCORE
@@ -27,12 +25,29 @@ from ofxtools.models.invest.mail import (
     INVMAILTRNRQ,
     INVMAILTRNRS,
 )
-from ofxtools.models.invest.securities import SECLIST, SECLISTTRNRQ, SECLISTTRNRS
-from ofxtools.models.invest.stmt import INVSTMTTRNRQ, INVSTMTTRNRS
+from ofxtools.models.invest.securities import (
+    DEBTINFO,
+    MFINFO,
+    OPTINFO,
+    OTHERINFO,
+    SECLIST,
+    SECLISTTRNRQ,
+    SECLISTTRNRS,
+    STOCKINFO,
+)
+from ofxtools.models.invest.stmt import (
+    INVSTMTRQ,
+    INVSTMTRS,
+    INVSTMTTRNRQ,
+    INVSTMTTRNRS,
+)
 from ofxtools.Types import Bool, ListAggregate, SubAggregate, Unsupported
 
+# Members of SECLIST
+SecInfo = DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO
 
-class INVSTMTMSGSRQV1(Aggregate):
+
+class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
     """OFX section 13.7.1.2.1"""
 
     invstmttrnrq = ListAggregate(INVSTMTTRNRQ)
@@ -40,8 +55,8 @@ class INVSTMTMSGSRQV1(Aggregate):
     invmailsyncrq = ListAggregate(INVMAILSYNCRQ)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[INVSTMTRQ]:
+        stmts: list[INVSTMTRQ] = []
         for trnrq in self:
             if isinstance(trnrq, INVSTMTTRNRQ):
                 stmtrq = trnrq.invstmtrq
@@ -50,7 +65,7 @@ class INVSTMTMSGSRQV1(Aggregate):
         return stmts
 
 
-class INVSTMTMSGSRSV1(Aggregate):
+class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
     """OFX section 13.7.1.2.2"""
 
     invstmttrnrs = ListAggregate(INVSTMTTRNRS)
@@ -58,8 +73,8 @@ class INVSTMTMSGSRSV1(Aggregate):
     invmailsyncrs = ListAggregate(INVMAILSYNCRS)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[INVSTMTRS]:
+        stmts: list[INVSTMTRS] = []
         for trnrs in self:
             if isinstance(trnrs, INVSTMTTRNRS):
                 stmtrs = trnrs.invstmtrs
@@ -91,13 +106,13 @@ class INVSTMTMSGSET(Aggregate):
     invstmtmsgsetv1 = SubAggregate(INVSTMTMSGSETV1, required=True)
 
 
-class SECLISTMSGSRQV1(Aggregate):
+class SECLISTMSGSRQV1(Aggregate[SECLISTTRNRQ]):
     """OFX section 13.7.2.2.1"""
 
     seclisttrnrq = ListAggregate(SECLISTTRNRQ)
 
 
-class SECLISTMSGSRSV1(Aggregate):
+class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
     """OFX section 13.7.2.2.2"""
 
     # N.B. this part of the spec is unusual in that SECLIST is a direct
@@ -109,8 +124,8 @@ class SECLISTMSGSRSV1(Aggregate):
     seclist = ListAggregate(SECLIST)
 
     @property
-    def securities(self) -> Any:
-        securities: list[Any] = []
+    def securities(self) -> list[SecInfo]:
+        securities: list[SecInfo] = []
         for child in self:
             if isinstance(child, SECLIST):
                 securities.extend(child)

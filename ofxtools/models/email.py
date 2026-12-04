@@ -105,7 +105,7 @@ class MAILTRNRS(TrnRs):
     mailrs = SubAggregate(MAILRS)
 
 
-class MAILSYNCRQ(SyncRqList):
+class MAILSYNCRQ(SyncRqList[MAILTRNRQ]):
     """OFX section 9.2.4"""
 
     incimages = Bool(required=True)
@@ -113,7 +113,7 @@ class MAILSYNCRQ(SyncRqList):
     mailtrnrq = ListAggregate(MAILTRNRQ)
 
 
-class MAILSYNCRS(SyncRsList):
+class MAILSYNCRS(SyncRsList[MAILTRNRS]):
     """OFX section 9.2.4"""
 
     mailtrnrs = ListAggregate(MAILTRNRS)
@@ -143,7 +143,7 @@ class GETMIMETRNRS(TrnRs):
     getmimers = SubAggregate(GETMIMERS)
 
 
-class EMAILMSGSRQV1(Aggregate):
+class EMAILMSGSRQV1(Aggregate[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
     """OFX section 9.4.1.1"""
 
     mailtrnrq = ListAggregate(MAILTRNRQ)
@@ -151,7 +151,7 @@ class EMAILMSGSRQV1(Aggregate):
     mailsyncrq = ListAggregate(MAILSYNCRQ)
 
 
-class EMAILMSGSRSV1(Aggregate):
+class EMAILMSGSRSV1(Aggregate[MAILTRNRS | GETMIMETRNRS | MAILSYNCRS]):
     """OFX section 9.4.1.2"""
 
     mailtrnrs = ListAggregate(MAILTRNRS)

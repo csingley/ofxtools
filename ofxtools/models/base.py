@@ -29,8 +29,16 @@ from collections import ChainMap
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
+    TYPE_CHECKING,
     Any,
+    Generic,
+    cast,
 )
+
+if TYPE_CHECKING:
+    from typing_extensions import TypeVar
+else:
+    from typing import TypeVar
 
 import ofxtools.models
 
@@ -38,6 +46,15 @@ import ofxtools.models
 from ofxtools import Types
 
 logger = logging.getLogger(__name__)
+
+# Type of the items an Aggregate holds as a list (i.e. its ListAggregate or
+# ListElement contents).  Defaults to Any for type checkers, so Aggregates that
+# hold no list items needn't be parametrized.  The default is only declared
+# for type checkers, since typing.TypeVar doesn't accept it before Python 3.13.
+if TYPE_CHECKING:
+    _I = TypeVar("_I", default=Any)
+else:
+    _I = TypeVar("_I")
 
 
 class OFXAggregateError(ValueError):
@@ -75,7 +92,7 @@ class PrivateTagWarning(OFXAggregateWarning):
     """
 
 
-class Aggregate(list[Any]):
+class Aggregate(list[_I], Generic[_I]):
     """
     Base class for OFX aggregates — SGML/XML parent nodes that contain other
     elements but no direct text data.
@@ -88,6 +105,11 @@ class Aggregate(list[Any]):
     ``Aggregate`` subclasses ``list`` to hold variable-count child aggregates
     declared with ``ListAggregate``; singular children declared with
     ``SubAggregate`` are stored as instance attributes instead.
+
+    For type checkers, ``Aggregate`` is generic in the type of its list items.
+    Subclasses that declare ``ListAggregate`` should parametrize the base
+    class with the union of those aggregate types, e.g.
+    ``class BANKTRANLIST(TranList[STMTTRN])``.
 
     Use ``Aggregate.from_etree()`` to construct instances from parsed XML, or
     instantiate directly by passing element values as keyword arguments and
@@ -200,7 +222,8 @@ class Aggregate(list[Any]):
                     f"{clsnm}: non-Aggregate list member {member!r}; "
                     "classes with ListElement attributes must subclass ElementList"
                 )
-            self.append(member)
+            # Type checked against listaggregates above
+            self.append(cast("_I", member))
 
     def _apply_residual_kwargs(self, **kwargs: object) -> None:
         # Check that all kwargs have been consumed
@@ -481,7 +504,7 @@ class Aggregate(list[Any]):
         raise AttributeError(f"'{cls}' object has no attribute '{attr}'")
 
 
-class ElementList(Aggregate):
+class ElementList(Aggregate[_I]):
     """
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """

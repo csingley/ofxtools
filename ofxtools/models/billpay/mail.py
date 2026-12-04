@@ -47,7 +47,7 @@ class PMTMAILTRNRS(TrnRs):
     pmtmailrs = SubAggregate(PMTMAILRS)
 
 
-class PMTMAILSYNCRQ(SyncRqList):
+class PMTMAILSYNCRQ(SyncRqList[PMTMAILTRNRQ]):
     """OFX Section 12.8.2.1"""
 
     incimages = Bool(required=True)
@@ -55,7 +55,7 @@ class PMTMAILSYNCRQ(SyncRqList):
     pmtmailtrnrq = ListAggregate(PMTMAILTRNRQ)
 
 
-class PMTMAILSYNCRS(SyncRsList):
+class PMTMAILSYNCRS(SyncRsList[PMTMAILTRNRS]):
     """OFX Section 12.8.2.2"""
 
     pmtmailtrnrs = ListAggregate(PMTMAILTRNRS)

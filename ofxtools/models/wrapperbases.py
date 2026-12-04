@@ -10,10 +10,24 @@ from __future__ import annotations
 __all__ = ["TrnRq", "TrnRs", "SyncRqList", "SyncRsList"]
 
 
+from typing import TYPE_CHECKING
+
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import OFXEXTENSION, STATUS
 from ofxtools.Types import Bool, DateTime, String, SubAggregate
+
+if TYPE_CHECKING:
+    from typing import Any
+
+    from typing_extensions import TypeVar
+
+    # List item type; see ofxtools.models.base
+    _I = TypeVar("_I", default=Any)
+else:
+    from typing import TypeVar
+
+    _I = TypeVar("_I")
 
 
 class TrnRq(Aggregate):
@@ -42,7 +56,7 @@ class TrnRs(Aggregate):
     ofxextension = SubAggregate(OFXEXTENSION)
 
 
-class TranList(Aggregate):
+class TranList(Aggregate[_I]):
     """
     Base class for OFX *TRANLIST
 
@@ -56,7 +70,7 @@ class TranList(Aggregate):
         return f"<{self.__class__.__name__} dtstart='{self.dtstart}' dtend='{self.dtend}' len={len(self)}>"
 
 
-class SyncRqList(Aggregate):
+class SyncRqList(Aggregate[_I]):
     """Base class for *SYNCRQ"""
 
     token = String(10)
@@ -67,7 +81,7 @@ class SyncRqList(Aggregate):
     requiredMutexes = [["token", "tokenonly", "refresh"]]
 
 
-class SyncRsList(Aggregate):
+class SyncRsList(Aggregate[_I]):
     """Base class for *SYNCRS"""
 
     token = String(10, required=True)

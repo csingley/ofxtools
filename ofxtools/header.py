@@ -76,18 +76,19 @@ class OFXHeaderBase:
 class OFXHeaderV1(OFXHeaderBase):
     """Header for OFX version 1"""
 
-    ofxheader = Types.OneOf(100)
-    data = Types.OneOf("OFXSGML")
-    version = Types.Integer(length=3)
-    security = Types.OneOf("NONE", "TYPE1")
-    encoding = Types.OneOf("USASCII", "UNICODE", "UTF-8")
+    # All fields are required; __init__() supplies defaults for any omitted.
+    ofxheader = Types.OneOf(100, required=True)
+    data = Types.OneOf("OFXSGML", required=True)
+    version = Types.Integer(length=3, required=True)
+    security = Types.OneOf("NONE", "TYPE1", required=True)
+    encoding = Types.OneOf("USASCII", "UNICODE", "UTF-8", required=True)
     # DRY - mapping of CHARSET: codec used below in codec()
     #  https://docs.python.org/3/library/codecs.html#standard-encodings
     codecs = {"ISO-8859-1": "latin_1", "1252": "cp1252", "NONE": "utf_8"}
-    charset = Types.OneOf(*codecs)
-    compression = Types.OneOf("NONE")
-    oldfileuid = Types.String(36)
-    newfileuid = Types.String(36)
+    charset = Types.OneOf(*codecs, required=True)
+    compression = Types.OneOf("NONE", required=True)
+    oldfileuid = Types.String(36, required=True)
+    newfileuid = Types.String(36, required=True)
 
     # 1) Although the OFX spec requires formatting OFX headers as
     # "HEADER:VALUE", apparently some FIs are inserting whitespace between
@@ -174,11 +175,12 @@ class OFXHeaderV1(OFXHeaderBase):
 class OFXHeaderV2(OFXHeaderBase):
     """Header for OFX version 2"""
 
-    ofxheader = Types.OneOf(200)
-    version = Types.OneOf(200, 201, 202, 203, 210, 211, 220)
-    security = Types.OneOf("NONE", "TYPE1")
-    oldfileuid = Types.String(36)
-    newfileuid = Types.String(36)
+    # All fields are required; __init__() supplies defaults for any omitted.
+    ofxheader = Types.OneOf(200, required=True)
+    version = Types.OneOf(200, 201, 202, 203, 210, 211, 220, required=True)
+    security = Types.OneOf("NONE", "TYPE1", required=True)
+    oldfileuid = Types.String(36, required=True)
+    newfileuid = Types.String(36, required=True)
 
     regex = re.compile(
         r"""<\?OFX\s+
