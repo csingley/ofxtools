@@ -281,6 +281,26 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
                 self.assertIsNone(root.text)
                 self.assertEqual(len(root), 1)
 
+    def testParseHeaderV1NoCompressionNonAsciiBody(self):
+        """
+        OFXv1 header omitting the optional COMPRESSION field, followed closely
+        by non-ASCII body text.  Reading the fixed 9 header lines runs into the
+        body, which must not be strictly decoded as ASCII.
+        """
+        header = str(
+            self.headerClass(self.defaultVersion, encoding="UTF-8", charset="1252")
+        )
+        # Drop COMPRESSION and the trailing blank line, leaving 8 header lines
+        # so that the 9th line read is the first line of the body.
+        header = header.replace("COMPRESSION:NONE\r\n", "").strip() + "\r\n"
+        body = "".join(line.strip() for line in self.body_cp1252.splitlines())
+        ofx = BytesIO((header + body).encode("cp1252"))
+        ofxheader, parsed_body = ofxtools.header.parse_header(ofx)
+
+        self.assertEqual(ofxheader.charset, "1252")
+        self.assertEqual(ofxheader.newfileuid, "NONE")
+        self.assertEqual(parsed_body, body)
+
     def testParseInvalid(self):
         header = str(self.headerClass(self.defaultVersion))
         with self.assertRaises(ofxtools.header.OFXHeaderError):
