@@ -333,6 +333,15 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
 
         self.assertEqual(body, self.body)
 
+    def testParseHeaderUTF8ByteOrderMark(self):
+        header = str(self.headerClass(self.defaultVersion))
+        ofx = BytesIO(b"\xef\xbb\xbf" + (header + self.body).encode("utf8"))
+        ofxheader, body = ofxtools.header.parse_header(ofx)
+
+        self.assertIsInstance(ofxheader, self.headerClass)
+        self.assertEqual(ofxheader.version, self.defaultVersion)
+        self.assertEqual(body, self.body)
+
     def testExtraWhitespaceHeaderDemarc(self):
         # Even though it breaks with the OFX spec, some FIs insert whitespace
         # after the colon demarc between an OFX header field and its value.
@@ -575,6 +584,17 @@ class OFXHeaderV2TestCase(unittest.TestCase, OFXHeaderTestMixin):
         self.assertEqual(ofxheader.oldfileuid, "NONE")
         self.assertEqual(ofxheader.newfileuid, "NONE")
 
+        self.assertEqual(body, self.body)
+
+    def testParseHeaderUTF8ByteOrderMark(self):
+        # XML 1.0 section 4.3.3 allows a UTF-8 byte order mark before the
+        # XML declaration
+        header = str(self.headerClass(self.defaultVersion))
+        ofx = BytesIO(b"\xef\xbb\xbf" + (header + self.body).encode("utf8"))
+        ofxheader, body = ofxtools.header.parse_header(ofx)
+
+        self.assertIsInstance(ofxheader, self.headerClass)
+        self.assertEqual(ofxheader.version, self.defaultVersion)
         self.assertEqual(body, self.body)
 
 
