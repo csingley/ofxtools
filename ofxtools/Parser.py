@@ -110,10 +110,15 @@ class OFXTree(ET.ElementTree):
             header, message = parse_header(source)
         return header, message
 
-    def convert(self) -> Aggregate:
+    def convert(self) -> Any:
         """
         Transform tree of `ElementTree.Element` instances into hierarchy of
         `ofxtools.models.base.Aggregate` & `ofxtools.Types.Element` instances.
+
+        For a parsed OFX document, returns an ``ofxtools.models.OFX`` instance;
+        the return type is ``Any`` because the class depends on the parsed data.
+        Annotate the result (e.g. ``ofx: OFX = tree.convert()``) for static
+        type checking.
         """
         if not isinstance(self._root, ET.Element):
             raise ValueError("Must first call parse() to have data to convert")

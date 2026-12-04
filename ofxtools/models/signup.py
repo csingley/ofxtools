@@ -116,7 +116,7 @@ class ENROLLTRNRS(TrnRs):
     enrollrs = SubAggregate(ENROLLRS)
 
 
-class ACCTINFO(Aggregate):
+class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     """
     OFX section 8.5.3
 
@@ -173,7 +173,7 @@ class ACCTINFORQ(Aggregate):
     dtacctup = DateTime(required=True)
 
 
-class ACCTINFORS(Aggregate):
+class ACCTINFORS(Aggregate[ACCTINFO]):
     """OFX section 8.5.2"""
 
     dtacctup = DateTime(required=True)
@@ -266,13 +266,13 @@ class ACCTTRNRS(TrnRs):
     acctrs = SubAggregate(ACCTRS)
 
 
-class ACCTSYNCRQ(SyncRqList):
+class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
     """OFX section 8.6.4.1"""
 
     accttrnrq = ListAggregate(ACCTTRNRQ)
 
 
-class ACCTSYNCRS(SyncRsList):
+class ACCTSYNCRS(SyncRsList[ACCTTRNRS]):
     """OFX section 8.6.4.2"""
 
     accttrnrs = ListAggregate(ACCTTRNRS)
@@ -327,19 +327,21 @@ class CHGUSERINFOTRNRS(TrnRs):
     chguserinfors = SubAggregate(CHGUSERINFORS)
 
 
-class CHGUSERINFOSYNCRQ(SyncRqList):
+class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
     """OFX section 8.7.4.1"""
 
     chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
 
 
-class CHGUSERINFOSYNCRS(SyncRsList):
+class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
     """OFX section 8.7.4.2"""
 
     chguserinfotrnrs = ListAggregate(CHGUSERINFOTRNRS)
 
 
-class SIGNUPMSGSRQV1(Aggregate):
+class SIGNUPMSGSRQV1(
+    Aggregate[ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ]
+):
     """OFX section 8.1"""
 
     enrolltrnrq = ListAggregate(ENROLLTRNRQ)
@@ -348,7 +350,9 @@ class SIGNUPMSGSRQV1(Aggregate):
     chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
 
 
-class SIGNUPMSGSRSV1(Aggregate):
+class SIGNUPMSGSRSV1(
+    Aggregate[ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS]
+):
     """OFX section 8.1"""
 
     enrolltrnrs = ListAggregate(ENROLLTRNRS)

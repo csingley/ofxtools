@@ -38,7 +38,19 @@ from ofxtools.Types import (
 DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 
 
-class BILLPAYMSGSRQV1(Aggregate):
+class BILLPAYMSGSRQV1(
+    Aggregate[
+        PMTTRNRQ
+        | RECPMTTRNRQ
+        | PAYEETRNRQ
+        | PMTINQTRNRQ
+        | PMTMAILTRNRQ
+        | PMTSYNCRQ
+        | RECPMTSYNCRQ
+        | PAYEESYNCRQ
+        | PMTMAILSYNCRQ
+    ]
+):
     """OFX section 12.11.1.1"""
 
     pmttrnrq = ListAggregate(PMTTRNRQ)
@@ -52,7 +64,19 @@ class BILLPAYMSGSRQV1(Aggregate):
     pmtmailsyncrq = ListAggregate(PMTMAILSYNCRQ)
 
 
-class BILLPAYMSGSRSV1(Aggregate):
+class BILLPAYMSGSRSV1(
+    Aggregate[
+        PMTTRNRS
+        | RECPMTTRNRS
+        | PAYEETRNRS
+        | PMTINQTRNRS
+        | PMTMAILTRNRS
+        | PMTSYNCRS
+        | RECPMTSYNCRS
+        | PAYEESYNCRS
+        | PMTMAILSYNCRS
+    ]
+):
     """OFX section 12.11.1.2"""
 
     pmttrnrs = ListAggregate(PMTTRNRS)
@@ -66,7 +90,7 @@ class BILLPAYMSGSRSV1(Aggregate):
     pmtmailsyncrs = ListAggregate(PMTMAILSYNCRS)
 
 
-class BILLPAYMSGSETV1(ElementList):
+class BILLPAYMSGSETV1(ElementList[str]):
     """OFX section 12.11.2"""
 
     msgsetcore = SubAggregate(MSGSETCORE, required=True)

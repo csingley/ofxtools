@@ -27,8 +27,6 @@ __all__ = [
 ]
 
 
-from typing import Any
-
 # local imports
 from ofxtools.models.bank.interxfer import INTERTRNRQ, INTERTRNRS
 from ofxtools.models.bank.mail import BANKMAILTRNRQ, BANKMAILTRNRS
@@ -40,14 +38,22 @@ from ofxtools.models.bank.recur import (
 )
 from ofxtools.models.bank.stmt import (
     ACCTTYPES,
+    CCSTMTRQ,
+    CCSTMTRS,
     CCSTMTTRNRQ,
     CCSTMTTRNRS,
+    STMTRQ,
+    STMTRS,
     STMTTRNRQ,
     STMTTRNRS,
 )
 from ofxtools.models.bank.stmtend import (
+    CCSTMTENDRQ,
+    CCSTMTENDRS,
     CCSTMTENDTRNRQ,
     CCSTMTENDTRNRS,
+    STMTENDRQ,
+    STMTENDRS,
     STMTENDTRNRQ,
     STMTENDTRNRS,
 )
@@ -87,7 +93,20 @@ from ofxtools.Types import (
 DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 
 
-class BANKMSGSRQV1(Aggregate):
+class BANKMSGSRQV1(
+    Aggregate[
+        STMTTRNRQ
+        | STMTENDTRNRQ
+        | STPCHKTRNRQ
+        | INTRATRNRQ
+        | RECINTRATRNRQ
+        | BANKMAILTRNRQ
+        | STPCHKSYNCRQ
+        | INTRASYNCRQ
+        | RECINTRASYNCRQ
+        | BANKMAILSYNCRQ
+    ]
+):
     """OFX section 11.13.1.1.1"""
 
     stmttrnrq = ListAggregate(STMTTRNRQ)
@@ -102,10 +121,10 @@ class BANKMSGSRQV1(Aggregate):
     bankmailsyncrq = ListAggregate(BANKMAILSYNCRQ)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[STMTRQ | STMTENDRQ]:
+        stmts: list[STMTRQ | STMTENDRQ] = []
         for trnrq in self:
-            stmtrq = None
+            stmtrq: STMTRQ | STMTENDRQ | None = None
             if isinstance(trnrq, STMTTRNRQ):
                 stmtrq = trnrq.stmtrq
             elif isinstance(trnrq, STMTENDTRNRQ):
@@ -116,7 +135,20 @@ class BANKMSGSRQV1(Aggregate):
         return stmts
 
 
-class BANKMSGSRSV1(Aggregate):
+class BANKMSGSRSV1(
+    Aggregate[
+        STMTTRNRS
+        | STMTENDTRNRS
+        | STPCHKTRNRS
+        | INTRATRNRS
+        | RECINTRATRNRS
+        | BANKMAILTRNRS
+        | STPCHKSYNCRS
+        | INTRASYNCRS
+        | RECINTRASYNCRS
+        | BANKMAILSYNCRS
+    ]
+):
     """OFX section 11.13.1.1.2"""
 
     stmttrnrs = ListAggregate(STMTTRNRS)
@@ -131,14 +163,16 @@ class BANKMSGSRSV1(Aggregate):
     bankmailsyncrs = ListAggregate(BANKMAILSYNCRS)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[STMTRS | STMTENDRS]:
+        stmts: list[STMTRS | STMTENDRS] = []
         for trnrs in self:
-            stmtrs = None
+            stmtrs: STMTRS | STMTENDRS | None
             if isinstance(trnrs, STMTTRNRS):
                 stmtrs = trnrs.stmtrs
             elif isinstance(trnrs, STMTENDTRNRS):
                 stmtrs = trnrs.stmtendrs
+            else:
+                continue
 
             if stmtrs is not None:
                 # Staple wrapper TRNUID, CLTCOOKIE onto STMTRS for convenience
@@ -148,7 +182,7 @@ class BANKMSGSRSV1(Aggregate):
         return stmts
 
 
-class XFERPROF(ElementList):
+class XFERPROF(ElementList[str]):
     """OFX section 11.13.2.2"""
 
     procdaysoff = ListElement(OneOf(*DAYS))
@@ -165,7 +199,7 @@ class XFERPROF(ElementList):
     dfltdaystopay = Integer(3, required=True)
 
 
-class STPCHKPROF(ElementList):
+class STPCHKPROF(ElementList[str]):
     """OFX section 11.13.2.3"""
 
     procdaysoff = ListElement(OneOf(*DAYS))
@@ -182,7 +216,7 @@ class EMAILPROF(Aggregate):
     cannotify = Bool(required=True)
 
 
-class BANKMSGSETV1(ElementList):
+class BANKMSGSETV1(ElementList[str]):
     """OFX section 11.13.2.1"""
 
     msgsetcore = SubAggregate(MSGSETCORE, required=True)
@@ -201,17 +235,17 @@ class BANKMSGSET(Aggregate):
     bankmsgsetv1 = SubAggregate(BANKMSGSETV1, required=True)
 
 
-class CREDITCARDMSGSRQV1(Aggregate):
+class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     """OFX section 11.13.1.1.1"""
 
     ccstmttrnrq = ListAggregate(CCSTMTTRNRQ)
     ccstmtendtrnrq = ListAggregate(CCSTMTENDTRNRQ)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[CCSTMTRQ | CCSTMTENDRQ]:
+        stmts: list[CCSTMTRQ | CCSTMTENDRQ] = []
         for trnrq in self:
-            stmtrq = None
+            stmtrq: CCSTMTRQ | CCSTMTENDRQ | None = None
             if isinstance(trnrq, CCSTMTTRNRQ):
                 stmtrq = trnrq.ccstmtrq
             elif isinstance(trnrq, CCSTMTENDTRNRQ):
@@ -222,17 +256,17 @@ class CREDITCARDMSGSRQV1(Aggregate):
         return stmts
 
 
-class CREDITCARDMSGSRSV1(Aggregate):
+class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
     """OFX section 11.13.1.1.2"""
 
     ccstmttrnrs = ListAggregate(CCSTMTTRNRS)
     ccstmtendtrnrs = ListAggregate(CCSTMTENDTRNRS)
 
     @property
-    def statements(self) -> Any:
-        stmts = []
+    def statements(self) -> list[CCSTMTRS | CCSTMTENDRS]:
+        stmts: list[CCSTMTRS | CCSTMTENDRS] = []
         for trnrs in self:
-            stmtrs = None
+            stmtrs: CCSTMTRS | CCSTMTENDRS | None = None
             if isinstance(trnrs, CCSTMTTRNRS):
                 stmtrs = trnrs.ccstmtrs
             else:
@@ -265,7 +299,9 @@ class CREDITCARDMSGSET(Aggregate):
     creditcardmsgsetv1 = SubAggregate(CREDITCARDMSGSETV1, required=True)
 
 
-class INTERXFERMSGSRQV1(Aggregate):
+class INTERXFERMSGSRQV1(
+    Aggregate[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
+):
     """OFX section 11.13.1.3.1"""
 
     intertrnrq = ListAggregate(INTERTRNRQ)
@@ -274,7 +310,9 @@ class INTERXFERMSGSRQV1(Aggregate):
     recintersyncrq = ListAggregate(RECINTERSYNCRQ)
 
 
-class INTERXFERMSGSRSV1(Aggregate):
+class INTERXFERMSGSRSV1(
+    Aggregate[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
+):
     """OFX section 11.13.1.3.2"""
 
     intertrnrs = ListAggregate(INTERTRNRS)
@@ -300,21 +338,21 @@ class INTERXFERMSGSET(Aggregate):
     interxfermsgsetv1 = SubAggregate(INTERXFERMSGSETV1, required=True)
 
 
-class WIREXFERMSGSRQV1(Aggregate):
+class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
     """OFX section 11.13.1.4.1"""
 
     wiretrnrq = ListAggregate(WIRETRNRQ)
     wiresyncrq = ListAggregate(WIRESYNCRQ)
 
 
-class WIREXFERMSGSRSV1(Aggregate):
+class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
     """OFX section 11.13.1.4.2"""
 
     wiretrnrs = ListAggregate(WIRETRNRS)
     wiresyncrs = ListAggregate(WIRESYNCRS)
 
 
-class WIREXFERMSGSETV1(ElementList):
+class WIREXFERMSGSETV1(ElementList[str]):
     """OFX section 11.13.5"""
 
     msgsetcore = SubAggregate(MSGSETCORE, required=True)

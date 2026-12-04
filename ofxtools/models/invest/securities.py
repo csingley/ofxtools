@@ -29,6 +29,7 @@ __all__ = [
 import logging
 import xml.etree.ElementTree as ET
 from copy import deepcopy
+from typing import TYPE_CHECKING
 
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY
@@ -67,6 +68,22 @@ class SECID(Aggregate):
     uniqueidtype = String(10, required=True)
 
 
+class SecidAliases:
+    """Mixin providing shortcuts to SECID attributes"""
+
+    if TYPE_CHECKING:
+        # Defined by the Aggregate subclasses that use this mixin
+        secid: SECID
+
+    @property
+    def uniqueid(self) -> str:
+        return self.secid.uniqueid
+
+    @property
+    def uniqueidtype(self) -> str:
+        return self.secid.uniqueidtype
+
+
 class SECRQ(Aggregate):
     """OFX section 13.8.2.2"""
 
@@ -77,13 +94,13 @@ class SECRQ(Aggregate):
     requiredMutexes = [["secid", "ticker", "fiid"]]
 
 
-class SECLISTRQ(Aggregate):
+class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq = ListAggregate(SECRQ)
 
 
-class SECINFO(Aggregate):
+class SECINFO(Aggregate, SecidAliases):
     """OFX Section 13.8.5.1"""
 
     secid = SubAggregate(SECID, required=True)
@@ -99,7 +116,23 @@ class SECINFO(Aggregate):
     memo = String(255)
 
 
-class DEBTINFO(Aggregate):
+class SecinfoAliases:
+    """Mixin providing shortcuts to SECINFO attributes, for *INFO wrappers"""
+
+    if TYPE_CHECKING:
+        # Defined by the Aggregate subclasses that use this mixin
+        secinfo: SECINFO
+
+    @property
+    def uniqueid(self) -> str:
+        return self.secinfo.uniqueid
+
+    @property
+    def uniqueidtype(self) -> str:
+        return self.secinfo.uniqueidtype
+
+
+class DEBTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.2"""
 
     secinfo = SubAggregate(SECINFO, required=True)
@@ -126,7 +159,7 @@ class PORTION(Aggregate):
     percent = Decimal(required=True)
 
 
-class MFASSETCLASS(Aggregate):  # pylint: disable=too-many-ancestors
+class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion = ListAggregate(PORTION)
@@ -139,13 +172,13 @@ class FIPORTION(Aggregate):
     percent = Decimal(required=True)
 
 
-class FIMFASSETCLASS(Aggregate):  # pylint: disable=too-many-ancestors
+class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion = ListAggregate(FIPORTION)
 
 
-class MFINFO(Aggregate):
+class MFINFO(Aggregate, SecinfoAliases):
     """OFX section 13.8.5.3"""
 
     secinfo = SubAggregate(SECINFO, required=True)
@@ -186,7 +219,7 @@ class MFINFO(Aggregate):
         return Aggregate.ungroom(elem)
 
 
-class OPTINFO(Aggregate):
+class OPTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.4"""
 
     secinfo = SubAggregate(SECINFO, required=True)
@@ -199,7 +232,7 @@ class OPTINFO(Aggregate):
     fiassetclass = String(32)
 
 
-class OTHERINFO(Aggregate):
+class OTHERINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.5"""
 
     secinfo = SubAggregate(SECINFO, required=True)
@@ -208,7 +241,7 @@ class OTHERINFO(Aggregate):
     fiassetclass = String(32)
 
 
-class STOCKINFO(Aggregate):
+class STOCKINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.6"""
 
     secinfo = SubAggregate(SECINFO, required=True)
@@ -250,7 +283,7 @@ class STOCKINFO(Aggregate):
         return Aggregate.ungroom(elem)
 
 
-class SECLIST(Aggregate):
+class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
     debtinfo = ListAggregate(DEBTINFO)

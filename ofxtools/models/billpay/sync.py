@@ -21,41 +21,41 @@ from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
 from ofxtools.Types import ListAggregate, SubAggregate
 
 
-class PMTSYNCRQ(SyncRqList):
+class PMTSYNCRQ(SyncRqList[PMTTRNRQ]):
     """OFX Section 12.10.1.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     pmttrnrq = ListAggregate(PMTTRNRQ)
 
 
-class PMTSYNCRS(SyncRsList):
+class PMTSYNCRS(SyncRsList[PMTTRNRS]):
     """OFX Section 12.10.1.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     pmttrnrs = ListAggregate(PMTTRNRS)
 
 
-class RECPMTSYNCRQ(SyncRqList):
+class RECPMTSYNCRQ(SyncRqList[RECPMTTRNRQ]):
     """OFX Section 12.10.2.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     recpmttrnrq = ListAggregate(RECPMTTRNRQ)
 
 
-class RECPMTSYNCRS(SyncRsList):
+class RECPMTSYNCRS(SyncRsList[RECPMTTRNRS]):
     """OFX Section 12.10.2.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     recpmttrnrs = ListAggregate(RECPMTTRNRS)
 
 
-class PAYEESYNCRQ(SyncRqList):
+class PAYEESYNCRQ(SyncRqList[PAYEETRNRQ]):
     """OFX Section 12.9.4.1"""
 
     payeetrnrq = ListAggregate(PAYEETRNRQ)
 
 
-class PAYEESYNCRS(SyncRsList):
+class PAYEESYNCRS(SyncRsList[PAYEETRNRS]):
     """OFX Section 12.9.4.2"""
 
     payeetrnrs = ListAggregate(PAYEETRNRS)

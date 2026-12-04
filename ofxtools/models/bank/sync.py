@@ -37,21 +37,21 @@ from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
 from ofxtools.Types import Bool, ListAggregate, SubAggregate
 
 
-class STPCHKSYNCRQ(SyncRqList):
+class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
     """OFX section 11.12.1.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     stpchktrnrq = ListAggregate(STPCHKTRNRQ)
 
 
-class STPCHKSYNCRS(SyncRsList):
+class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
     """OFX section 11.12.1.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     stpchktrnrs = ListAggregate(STPCHKTRNRS)
 
 
-class INTRASYNCRQ(SyncRqList):
+class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     """OFX section 11.12.2.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -61,7 +61,7 @@ class INTRASYNCRQ(SyncRqList):
     requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
 
 
-class INTRASYNCRS(SyncRsList):
+class INTRASYNCRS(SyncRsList[INTRATRNRS]):
     """OFX section 11.12.2.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -71,7 +71,7 @@ class INTRASYNCRS(SyncRsList):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
-class INTERSYNCRQ(SyncRqList):
+class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     """OFX section 11.12.3.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -81,7 +81,7 @@ class INTERSYNCRQ(SyncRqList):
     requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
 
 
-class INTERSYNCRS(SyncRsList):
+class INTERSYNCRS(SyncRsList[INTERTRNRS]):
     """OFX section 11.12.3.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -91,21 +91,21 @@ class INTERSYNCRS(SyncRsList):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
-class WIRESYNCRQ(SyncRqList):
+class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
     """OFX section 11.12.4.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     wiretrnrq = ListAggregate(WIRETRNRQ)
 
 
-class WIRESYNCRS(SyncRsList):
+class WIRESYNCRS(SyncRsList[WIRETRNRS]):
     """OFX section 11.12.4.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
     wiretrnrs = ListAggregate(WIRETRNRS)
 
 
-class RECINTRASYNCRQ(SyncRqList):
+class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     """OFX section 11.12.5.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -115,7 +115,7 @@ class RECINTRASYNCRQ(SyncRqList):
     requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
 
 
-class RECINTRASYNCRS(SyncRsList):
+class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
     """OFX section 11.12.5.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -125,7 +125,7 @@ class RECINTRASYNCRS(SyncRsList):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
-class RECINTERSYNCRQ(SyncRqList):
+class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     """OFX section 11.12.5.1"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -135,7 +135,7 @@ class RECINTERSYNCRQ(SyncRqList):
     requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
 
 
-class RECINTERSYNCRS(SyncRsList):
+class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
     """OFX section 11.12.5.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)
@@ -145,7 +145,7 @@ class RECINTERSYNCRS(SyncRsList):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
-class BANKMAILSYNCRQ(SyncRqList):
+class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     """OFX section 11.12.7.1"""
 
     incimages = Bool(required=True)
@@ -157,7 +157,7 @@ class BANKMAILSYNCRQ(SyncRqList):
     requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
 
 
-class BANKMAILSYNCRS(SyncRsList):
+class BANKMAILSYNCRS(SyncRsList[BANKMAILTRNRS]):
     """OFX section 11.12.7.2"""
 
     bankacctfrom = SubAggregate(BANKACCTFROM)

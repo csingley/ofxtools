@@ -95,7 +95,10 @@ SignoninfoReport = Mapping[str, bool]
 # Full set of profile scan results
 ScanResults = tuple[ScanResult, ScanResult, SignoninfoReport]
 
-AcctInfo = models.BANKACCTINFO | models.CCACCTINFO | models.INVACCTINFO
+# BPACCTINFO is extracted too, but ignored when parsing (see parse_acctinfos)
+AcctInfo = (
+    models.BANKACCTINFO | models.CCACCTINFO | models.BPACCTINFO | models.INVACCTINFO
+)
 ParsedAcctinfo = dict[str, str | list[Any]]
 
 
@@ -1346,7 +1349,7 @@ def verify_status(
 
 
 def _acctIsActive(acctinfo: AcctInfo) -> bool:
-    return acctinfo.svcstatus == "ACTIVE"  # type: ignore[no-any-return]
+    return acctinfo.svcstatus == "ACTIVE"
 
 
 def extract_signoninfos(markup: BytesIO) -> Iterator[models.SIGNONINFO]:
@@ -1420,8 +1423,9 @@ def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAccti
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
-            bankids.append(inf.bankid)
-            args_[inf.accttype.lower()].append(inf.acctid)
+            acctfrom = inf.bankacctfrom
+            bankids.append(acctfrom.bankid)
+            args_[acctfrom.accttype.lower()].append(acctfrom.acctid)
 
     args_["bankid"] = utils.collapseToSingle(bankids, "BANKIDs")
     return dict(args_)
@@ -1441,7 +1445,7 @@ def parse_invacctinfos(acctinfos: Sequence[models.INVACCTINFO]) -> ParsedAcctinf
 
 
 def parse_ccacctinfos(acctinfos: Sequence[models.CCACCTINFO]) -> ParsedAcctinfo:
-    return {"creditcard": [i.acctid for i in acctinfos if _acctIsActive(i)]}
+    return {"creditcard": [i.ccacctfrom.acctid for i in acctinfos if _acctIsActive(i)]}
 
 
 ###############################################################################

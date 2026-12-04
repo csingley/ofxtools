@@ -8,8 +8,6 @@ from __future__ import annotations
 __all__ = ["OFX"]
 
 
-from typing import Any
-
 # local imports
 from ofxtools.models.bank.msgsets import (
     BANKMSGSRQV1,
@@ -21,6 +19,8 @@ from ofxtools.models.bank.msgsets import (
     WIREXFERMSGSRQV1,
     WIREXFERMSGSRSV1,
 )
+from ofxtools.models.bank.stmt import CCSTMTRQ, CCSTMTRS, STMTRQ, STMTRS
+from ofxtools.models.bank.stmtend import CCSTMTENDRQ, CCSTMTENDRS, STMTENDRQ, STMTENDRS
 from ofxtools.models.base import Aggregate
 from ofxtools.models.billpay.msgsets import BILLPAYMSGSRQV1, BILLPAYMSGSRSV1
 from ofxtools.models.email import EMAILMSGSRQV1, EMAILMSGSRSV1
@@ -29,13 +29,19 @@ from ofxtools.models.invest.msgsets import (
     INVSTMTMSGSRSV1,
     SECLISTMSGSRQV1,
     SECLISTMSGSRSV1,
+    SecInfo,
 )
+from ofxtools.models.invest.stmt import INVSTMTRQ, INVSTMTRS
 from ofxtools.models.profile import PROFMSGSRQV1, PROFMSGSRSV1
-from ofxtools.models.signon import SIGNONMSGSRQV1, SIGNONMSGSRSV1
+from ofxtools.models.signon import SIGNONMSGSRQV1, SIGNONMSGSRSV1, SONRQ, SONRS
 from ofxtools.models.signup import SIGNUPMSGSRQV1, SIGNUPMSGSRSV1
 from ofxtools.models.tax1099 import TAX1099MSGSRQV1, TAX1099MSGSRSV1
 from ofxtools.Types import SubAggregate, Unsupported
 from ofxtools.utils import all_equal
+
+# Statement requests/responses returned by ``OFX.statements``
+StatementRequest = STMTRQ | STMTENDRQ | CCSTMTRQ | CCSTMTENDRQ | INVSTMTRQ
+Statement = STMTRS | STMTENDRS | CCSTMTRS | CCSTMTENDRS | INVSTMTRS
 
 
 class OFX(Aggregate):
@@ -101,7 +107,7 @@ class OFX(Aggregate):
 
     # Human-friendly attribute aliases
     @property
-    def signon(self) -> Any:
+    def signon(self) -> SONRQ | SONRS:
         if self.signonmsgsrqv1 is not None:
             return self.signonmsgsrqv1.sonrq
         else:
@@ -110,25 +116,34 @@ class OFX(Aggregate):
             return self.signonmsgsrsv1.sonrs
 
     @property
-    def securities(self) -> Any:
-        seclist = []
-        msgs = getattr(self, "seclistmsgsrsv1", None)
+    def securities(self) -> list[SecInfo]:
+        seclist: list[SecInfo] = []
+        msgs = self.seclistmsgsrsv1
         if msgs:
             seclist = msgs.securities
         return seclist
 
     @property
-    def statements(self) -> Any:
-        stmts = []
-        for msgs in (
-            "bankmsgsrqv1",
-            "creditcardmsgsrqv1",
-            "invstmtmsgsrqv1",
-            "bankmsgsrsv1",
-            "creditcardmsgsrsv1",
-            "invstmtmsgsrsv1",
-        ):
-            msg = getattr(self, msgs, None)
+    def statements(self) -> list[StatementRequest | Statement]:
+        stmts: list[StatementRequest | Statement] = []
+        msgsets: tuple[
+            BANKMSGSRQV1
+            | CREDITCARDMSGSRQV1
+            | INVSTMTMSGSRQV1
+            | BANKMSGSRSV1
+            | CREDITCARDMSGSRSV1
+            | INVSTMTMSGSRSV1
+            | None,
+            ...,
+        ] = (
+            self.bankmsgsrqv1,
+            self.creditcardmsgsrqv1,
+            self.invstmtmsgsrqv1,
+            self.bankmsgsrsv1,
+            self.creditcardmsgsrsv1,
+            self.invstmtmsgsrsv1,
+        )
+        for msg in msgsets:
             if msg:
                 stmts.extend(msg.statements)
         return stmts

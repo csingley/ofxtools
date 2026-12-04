@@ -33,8 +33,6 @@ __all__ = [
 ]
 
 
-from typing import Any
-
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import BAL, SVCSTATUSES
@@ -213,7 +211,7 @@ class STMTTRN(Aggregate, Origcurrency):
     ]
 
 
-class BANKTRANLIST(TranList):
+class BANKTRANLIST(TranList[STMTTRN]):
     """OFX section 11.4.2.2"""
 
     stmttrn = ListAggregate(STMTTRN)
@@ -233,7 +231,7 @@ class AVAILBAL(Aggregate):
     dtasof = DateTime(required=True)
 
 
-class BALLIST(Aggregate):
+class BALLIST(Aggregate[BAL]):
     """OFX section 11.4.2.2 & 13.9.2.7"""
 
     bal = ListAggregate(BAL)
@@ -253,16 +251,21 @@ class STMTRS(Aggregate):
     ballist = SubAggregate(BALLIST)
     mktginfo = String(360)
 
+    # Copied from the enclosing transaction wrapper by the message set's
+    # ``statements`` property; not set on instances obtained otherwise.
+    trnuid: str
+    cltcookie: str | None
+
     @property
-    def account(self) -> Any:
+    def account(self) -> BANKACCTFROM:
         return self.bankacctfrom
 
     @property
-    def transactions(self) -> Any:
+    def transactions(self) -> BANKTRANLIST | None:
         return self.banktranlist
 
     @property
-    def balance(self) -> Any:
+    def balance(self) -> LEDGERBAL:
         return self.ledgerbal
 
 
@@ -278,7 +281,7 @@ class STMTTRNRS(TrnRs):
     stmtrs = SubAggregate(STMTRS)
 
     @property
-    def statement(self) -> Any:
+    def statement(self) -> STMTRS | None:
         return self.stmtrs
 
 
@@ -316,16 +319,21 @@ class CCSTMTRS(Aggregate):
     ballist = SubAggregate(BALLIST)
     mktginfo = String(360)
 
+    # Copied from the enclosing transaction wrapper by the message set's
+    # ``statements`` property; not set on instances obtained otherwise.
+    trnuid: str
+    cltcookie: str | None
+
     @property
-    def account(self) -> Any:
+    def account(self) -> CCACCTFROM:
         return self.ccacctfrom
 
     @property
-    def transactions(self) -> Any:
+    def transactions(self) -> BANKTRANLIST | None:
         return self.banktranlist
 
     @property
-    def balance(self) -> Any:
+    def balance(self) -> LEDGERBAL:
         return self.ledgerbal
 
 
@@ -341,5 +349,5 @@ class CCSTMTTRNRS(TrnRs):
     ccstmtrs = SubAggregate(CCSTMTRS)
 
     @property
-    def statement(self) -> Any:
+    def statement(self) -> CCSTMTRS | None:
         return self.ccstmtrs

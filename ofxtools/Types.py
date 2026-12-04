@@ -37,11 +37,22 @@ import datetime
 import decimal
 import re
 import warnings
-from typing import Any
+from typing import Any, Generic, Literal, TypeVar, overload
 from xml.sax import saxutils
 
 # local imports
 from ofxtools import utils
+
+# Python type of the value an ``Element`` yields when read from a model instance,
+# e.g. ``decimal.Decimal`` for ``Decimal(required=True)`` or
+# ``decimal.Decimal | None`` for ``Decimal()``.
+_T = TypeVar("_T")
+# Type of the values allowed by ``OneOf``
+_V = TypeVar("_V")
+# ``Aggregate`` subclass referenced by ``SubAggregate``
+_A = TypeVar("_A")
+# ``Element`` subclass; returned when the descriptor is accessed on the class
+_E = TypeVar("_E", bound="Element[Any]")
 
 
 class OFXTypeWarning(UserWarning):
@@ -56,7 +67,7 @@ class OFXSpecError(OFXTypeError):
     """Violation of the OFX specification"""
 
 
-class Element:
+class Element(Generic[_T]):
     """Python representation of OFX 'element', i.e. *ML leaf node containing text data.
 
     Pass validation parameters (e.g. maximum string length, decimal scale,
@@ -88,6 +99,13 @@ class Element:
     Prior to setting the data value, each ``Element`` performs validation
     (using the arguments passed to ``__init__()``) and type conversion
     (using the logic implemented in ``convert()``).
+
+    For static type checkers, ``Element`` is generic in the Python type of the
+    value read from a model instance.  Subclasses overload ``__init__()`` so that
+    ``required=True`` yields that type, and an optional element yields that type
+    or ``None``; e.g. on a model instance, ``Decimal(required=True)`` reads as
+    ``decimal.Decimal`` and ``Decimal()`` reads as ``decimal.Decimal | None``.
+    Assignment accepts any value, since ``convert()`` handles raw strings.
     """
 
     def __init__(self, *, required: bool = False) -> None:
@@ -99,6 +117,12 @@ class Element:
     #  Descriptor protocol
     def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
+
+    @overload
+    def __get__(self: _E, obj: None, objtype: Any = None) -> _E: ...
+
+    @overload
+    def __get__(self, obj: object, objtype: Any = None) -> _T: ...
 
     def __get__(self, obj: Any, objtype: Any = None) -> Any:
         if obj is None:
@@ -132,9 +156,18 @@ class Element:
             raise OFXSpecError(f"{self.__class__.__name__}: Value is required")
 
 
-class Bool(Element):
+class Bool(Element[_T]):
     mapping = {"Y": True, "N": False}
     reverse_mapping = {True: "Y", False: "N"}
+
+    @overload
+    def __init__(self: Bool[bool], *, required: Literal[True]) -> None: ...
+
+    @overload
+    def __init__(self: Bool[bool | None], *, required: bool = ...) -> None: ...
+
+    def __init__(self, *, required: bool = False) -> None:
+        super().__init__(required=required)
 
     def convert(self, value: Any) -> Any:
         match value:
@@ -162,8 +195,18 @@ class Bool(Element):
                 )
 
 
-class String(Element):
+class String(Element[_T]):
     strict = True
+
+    @overload
+    def __init__(
+        self: String[str], length: int | None = None, *, required: Literal[True]
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: String[str | None], length: int | None = None, *, required: bool = ...
+    ) -> None: ...
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
@@ -209,7 +252,7 @@ class String(Element):
                 )
 
 
-class NagString(String):
+class NagString(String[_T]):
     """String that raises a warning when length is exceeded.
 
     Used to handle OFX data that violates the spec with respect to
@@ -218,13 +261,41 @@ class NagString(String):
 
     strict = False
 
+    # Restate String's overloads; type checkers can't infer NagString's type
+    # parameter through the inherited ones.
+    @overload
+    def __init__(
+        self: NagString[str], length: int | None = None, *, required: Literal[True]
+    ) -> None: ...
 
-class OneOf(Element):
+    @overload
+    def __init__(
+        self: NagString[str | None],
+        length: int | None = None,
+        *,
+        required: bool = ...,
+    ) -> None: ...
+
+    def __init__(self, length: int | None = None, *, required: bool = False) -> None:
+        # Same as String.__init__(), whose overloads are typed for String[...]
+        Element.__init__(self, required=required)
+        self.length = length
+
+
+class OneOf(Element[_T]):
     """Enum data type.
 
     Usage example from ``OPTINFO``:
     >>> opttype = OneOf("CALL", "PUT", required=True)
+
+    The value type is inferred from the valid values, e.g. ``str`` above.
     """
+
+    @overload
+    def __init__(self: OneOf[_V], *valid: _V, required: Literal[True]) -> None: ...
+
+    @overload
+    def __init__(self: OneOf[_V | None], *valid: _V, required: bool = ...) -> None: ...
 
     def __init__(self, *valid: Any, required: bool = False) -> None:
         super().__init__(required=required)
@@ -252,7 +323,17 @@ class OneOf(Element):
         return self._check(value)
 
 
-class Integer(Element):
+class Integer(Element[_T]):
+    @overload
+    def __init__(
+        self: Integer[int], length: int | None = None, *, required: Literal[True]
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Integer[int | None], length: int | None = None, *, required: bool = ...
+    ) -> None: ...
+
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
         self.length = length
@@ -293,8 +374,24 @@ class Integer(Element):
 
 #  N.B. "scale" here means "decimal places"
 #  i.e. Decimal(2).convert("12345.67890") is Decimal("12345.68")
-class Decimal(Element):
+class Decimal(Element[_T]):
     __type__ = decimal.Decimal
+
+    @overload
+    def __init__(
+        self: Decimal[decimal.Decimal],
+        scale: int | None = None,
+        *,
+        required: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Decimal[decimal.Decimal | None],
+        scale: int | None = None,
+        *,
+        required: bool = ...,
+    ) -> None: ...
 
     def __init__(self, scale: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
@@ -422,12 +519,25 @@ def format_datetime(format: str, value: datetime.datetime) -> str:
     return f"{value_bumped.strftime(format)}.{ms:03d}[{tz}]"
 
 
-class DateTime(Element):
+class DateTime(Element[_T]):
     """OFX Section 3.2.8.2"""
 
     # __type__ must be compatible with Time subclass override
     __type__: type[datetime.datetime] | type[datetime.time] = datetime.datetime
     regex = DT_REGEX
+
+    @overload
+    def __init__(
+        self: DateTime[datetime.datetime], *, required: Literal[True]
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: DateTime[datetime.datetime | None], *, required: bool = ...
+    ) -> None: ...
+
+    def __init__(self, *, required: bool = False) -> None:
+        super().__init__(required=required)
 
     def convert(self, value: Any) -> Any:
         match value:
@@ -532,11 +642,21 @@ TIME_REGEX = re.compile(
 )
 
 
-class Time(DateTime):
+class Time(DateTime[_T]):
     """OFX Section 3.2.8.3"""
 
     __type__ = datetime.time
     regex = TIME_REGEX
+
+    @overload
+    def __init__(self: Time[datetime.time], *, required: Literal[True]) -> None: ...
+
+    @overload
+    def __init__(self: Time[datetime.time | None], *, required: bool = ...) -> None: ...
+
+    def __init__(self, *, required: bool = False) -> None:
+        # Bypass DateTime's overloads, which are typed for datetime.datetime
+        Element.__init__(self, required=required)
 
     def convert(self, value: Any) -> Any:
         match value:
@@ -591,7 +711,7 @@ class Time(DateTime):
                 )
 
 
-class ListElement(Element):
+class ListElement(Element[Any]):
     """
     ``Element`` that can be repeated on the parent ``Aggregate``.
 
@@ -599,9 +719,12 @@ class ListElement(Element):
     Constraints may be passed to the underying ``Element`` type, e.g.
 
         ``ListElement(String(32))``
+
+    Values are held as items of the parent ``Aggregate`` (a ``list``),
+    not as an instance attribute, so this descriptor isn't typed by value.
     """
 
-    def __init__(self, converter: Element, *, required: bool = False) -> None:
+    def __init__(self, converter: Element[Any], *, required: bool = False) -> None:
         super().__init__(required=required)
         self.converter = converter
 
@@ -618,7 +741,7 @@ class ListElement(Element):
         return self.converter._unconvert(value)
 
 
-class SubAggregate(Element):
+class SubAggregate(Element[_T]):
     """
     Parent/child relationship between ``Aggregates`` - used for child ``Aggregates``
     that can appear at most once within the parent ``Aggregate``.
@@ -633,6 +756,19 @@ class SubAggregate(Element):
         ``SubAggregate(BANKACCTFROM, required=True)``
     """
 
+    @overload
+    def __init__(
+        self: SubAggregate[_A], aggregate_type: type[_A], *, required: Literal[True]
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: SubAggregate[_A | None],
+        aggregate_type: type[_A],
+        *,
+        required: bool = ...,
+    ) -> None: ...
+
     def __init__(self, aggregate_type: type, *, required: bool = False) -> None:
         super().__init__(required=required)
         self.aggregate_type = aggregate_type
@@ -646,10 +782,16 @@ class SubAggregate(Element):
         raise TypeError(f"'{value}' is not an instance of {self.aggregate_type}")
 
 
-class ListAggregate(SubAggregate):
+class ListAggregate(SubAggregate[Any]):
     """
     ``SubAggregate`` that can be repeated on the parent ``Aggregate``.
+
+    Values are held as items of the parent ``Aggregate`` (a ``list``),
+    not as an instance attribute, so this descriptor isn't typed by value.
     """
+
+    def __init__(self, aggregate_type: type, *, required: bool = False) -> None:
+        super().__init__(aggregate_type, required=required)
 
     def _unconvert(self, value: Any) -> Any:
         if not isinstance(value, self.aggregate_type):
@@ -657,12 +799,13 @@ class ListAggregate(SubAggregate):
         return value
 
 
-class Unsupported(Element):
+class Unsupported(Element[None]):
     """
     Null Aggregate/Element - not implemented (yet)
     """
 
-    def __get__(self, obj: Any, objtype: Any = None) -> Any:
+    # Reads as None on the class as well as on instances
+    def __get__(self, obj: Any, objtype: Any = None) -> None:  # type: ignore[override]
         return None
 
     def __set__(self, obj: Any, value: Any) -> None:

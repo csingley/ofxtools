@@ -2,6 +2,8 @@
 Investments - OFX Section 13
 """
 
+from __future__ import annotations
+
 __all__ = [
     "UNITTYPES",
     "OO",
@@ -23,9 +25,9 @@ __all__ = [
 # Local imports
 from ofxtools.models.bank import INV401KSOURCES
 from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import CURRENCY
+from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import INVSUBACCTS
-from ofxtools.models.invest.securities import SECID
+from ofxtools.models.invest.securities import SECID, SecidAliases
 from ofxtools.models.invest.transactions import (
     BUYTYPES,
     OPTBUYTYPES,
@@ -45,7 +47,7 @@ from ofxtools.Types import (
 UNITTYPES = ("SHARES", "CURRENCY")
 
 
-class OO(Aggregate):
+class OO(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.5.1 - General open order aggregate"""
 
     fitid = String(255, required=True)
@@ -146,7 +148,21 @@ class SWITCHMF(Aggregate):
     switchall = Bool(required=True)
 
 
-class INVOOLIST(Aggregate):
+class INVOOLIST(
+    Aggregate[
+        OOBUYDEBT
+        | OOBUYMF
+        | OOBUYOPT
+        | OOBUYOTHER
+        | OOBUYSTOCK
+        | OOSELLDEBT
+        | OOSELLMF
+        | OOSELLOPT
+        | OOSELLOTHER
+        | OOSELLSTOCK
+        | SWITCHMF
+    ]
+):
     """OFX section 13.9.2.2"""
 
     oobuydebt = ListAggregate(OOBUYDEBT)

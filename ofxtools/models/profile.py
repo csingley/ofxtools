@@ -17,8 +17,6 @@ __all__ = [
 ]
 
 
-from typing import Any
-
 # local imports
 from ofxtools.models.bank.msgsets import (
     BANKMSGSET,
@@ -60,7 +58,22 @@ class PROFMSGSET(Aggregate):
     profmsgsetv1 = SubAggregate(PROFMSGSETV1, required=True)
 
 
-class MSGSETLIST(Aggregate):
+class MSGSETLIST(
+    Aggregate[
+        SIGNONMSGSET
+        | SIGNUPMSGSET
+        | BANKMSGSET
+        | CREDITCARDMSGSET
+        | INVSTMTMSGSET
+        | INTERXFERMSGSET
+        | WIREXFERMSGSET
+        | BILLPAYMSGSET
+        | EMAILMSGSET
+        | SECLISTMSGSET
+        | PROFMSGSET
+        | TAX1099MSGSET
+    ]
+):
     """OFX section 7.2"""
 
     signonmsgset = ListAggregate(SIGNONMSGSET)
@@ -114,7 +127,7 @@ class SIGNONINFO(Aggregate):
     accesstokenreq = Bool()
 
 
-class SIGNONINFOLIST(Aggregate):
+class SIGNONINFOLIST(Aggregate[SIGNONINFO]):
     """OFX section 7.2"""
 
     signoninfo = ListAggregate(SIGNONINFO)
@@ -160,13 +173,13 @@ class PROFTRNRS(TrnRs):
     profrs = SubAggregate(PROFRS)
 
     @property
-    def profile(self) -> Any:
+    def profile(self) -> PROFRS | None:
         return self.profrs
 
 
-class PROFMSGSRQV1(Aggregate):
+class PROFMSGSRQV1(Aggregate[PROFTRNRQ]):
     proftrnrq = ListAggregate(PROFTRNRQ)
 
 
-class PROFMSGSRSV1(Aggregate):
+class PROFMSGSRSV1(Aggregate[PROFTRNRS]):
     proftrnrs = ListAggregate(PROFTRNRS)

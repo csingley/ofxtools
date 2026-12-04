@@ -64,7 +64,7 @@ class STPCHKNUM(Aggregate, Origcurrency):
     optionalMutexes = [["currency", "origcurrency"]]
 
 
-class STPCHKRS(Aggregate):
+class STPCHKRS(Aggregate[STPCHKNUM]):
     """OFX section 11.6.1.1"""
 
     curdef = OneOf(*CURRENCY_CODES, required=True)

@@ -2,15 +2,21 @@
 Investment positions - OFX Section 13.9.2.6
 """
 
+from __future__ import annotations
+
 __all__ = ["INVPOS", "POSDEBT", "POSMF", "POSOPT", "POSOTHER", "POSSTOCK", "INVPOSLIST"]
 
+
+# stdlib imports
+import datetime
+import decimal
 
 # Local imports
 from ofxtools.models.bank import INV401KSOURCES
 from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import CURRENCY
+from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import INVSUBACCTS
-from ofxtools.models.invest.securities import SECID
+from ofxtools.models.invest.securities import SECID, SecidAliases
 from ofxtools.Types import (
     Bool,
     DateTime,
@@ -22,7 +28,7 @@ from ofxtools.Types import (
 )
 
 
-class INVPOS(Aggregate):
+class INVPOS(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.6.1"""
 
     secid = SubAggregate(SECID, required=True)
@@ -38,13 +44,61 @@ class INVPOS(Aggregate):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
-class POSDEBT(Aggregate):
+class InvposAliases:
+    """Mixin providing shortcuts to INVPOS attributes, for POS* wrappers"""
+
+    # Annotated directly, rather than under TYPE_CHECKING, since this module
+    # doesn't otherwise import typing.
+    invpos: INVPOS
+
+    @property
+    def uniqueid(self) -> str:
+        return self.invpos.uniqueid
+
+    @property
+    def uniqueidtype(self) -> str:
+        return self.invpos.uniqueidtype
+
+    @property
+    def heldinacct(self) -> str:
+        return self.invpos.heldinacct
+
+    @property
+    def postype(self) -> str:
+        return self.invpos.postype
+
+    @property
+    def units(self) -> decimal.Decimal:
+        return self.invpos.units
+
+    @property
+    def unitprice(self) -> decimal.Decimal:
+        return self.invpos.unitprice
+
+    @property
+    def mktval(self) -> decimal.Decimal:
+        return self.invpos.mktval
+
+    @property
+    def dtpriceasof(self) -> datetime.datetime:
+        return self.invpos.dtpriceasof
+
+    @property
+    def cursym(self) -> str | None:
+        return self.invpos.cursym
+
+    @property
+    def currate(self) -> decimal.Decimal | None:
+        return self.invpos.currate
+
+
+class POSDEBT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
 
 
-class POSMF(Aggregate):
+class POSMF(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
@@ -54,20 +108,20 @@ class POSMF(Aggregate):
     reinvcg = Bool()
 
 
-class POSOPT(Aggregate):
+class POSOPT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
     secured = OneOf("NAKED", "COVERED")
 
 
-class POSOTHER(Aggregate):
+class POSOTHER(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
 
 
-class POSSTOCK(Aggregate):
+class POSSTOCK(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
@@ -76,7 +130,7 @@ class POSSTOCK(Aggregate):
     reinvdiv = Bool()
 
 
-class INVPOSLIST(Aggregate):
+class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
     posdebt = ListAggregate(POSDEBT)
