@@ -294,11 +294,17 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         rawheader = line
         # First line is OFXHEADER; need to read next 8 lines for a fixed
         # total of 9 fields required by OFX v1 spec.
+        #
+        # If the header omits optional fields (e.g. COMPRESSION), these reads
+        # run past the header into the body, which may be encoded in a non-ASCII
+        # charset.  Decode with errors="replace", which maps each byte to exactly
+        # one character, so the regex match offset still equals the byte offset
+        # used by seek() below.
         for _ in range(8):
             raw = source.readline()
             if not raw:  # EOF
                 break
-            rawheader += raw.decode("ascii")
+            rawheader += raw.decode("ascii", "replace")
 
         header, header_end_offset = OFXHeaderV1.parse(rawheader)
 

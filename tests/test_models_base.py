@@ -1,6 +1,8 @@
 """Unit tests for models/base.py"""
 
 # stdlib imports
+import copy
+import pickle
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -462,7 +464,48 @@ class AggregateTestCase(unittest.TestCase):
         )
 
     def testGetattr(self):
-        pass
+        # Attributes of SubAggregates are proxied
+        instance = self.instance_with_subagg
+        self.assertEqual(instance.data, "bar")
+        # Missing attributes raise AttributeError, with or without SubAggregate
+        with self.assertRaises(AttributeError):
+            instance.nonexistent
+        with self.assertRaises(AttributeError):
+            self.instance_no_subagg.data
+
+    def testGetattrUninitialized(self):
+        # An instance whose __dict__ hasn't been populated (as copy/pickle
+        # create them) raises AttributeError rather than RecursionError.
+        instance = TESTAGGREGATE.__new__(TESTAGGREGATE)
+        with self.assertRaises(AttributeError):
+            instance.data
+        self.assertFalse(hasattr(instance, "__setstate__"))
+
+    def testDeepcopy(self):
+        instance = self.instance_with_subagg
+        clone = copy.deepcopy(instance)
+        self.assertIsNot(clone, instance)
+        self.assertIsNot(clone.testsubaggregate, instance.testsubaggregate)
+        self.assertEqual(repr(clone), repr(instance))
+        self.assertEqual(clone.data, "bar")
+
+    def testPickle(self):
+        instance = self.instance_with_subagg
+        clone = pickle.loads(pickle.dumps(instance))
+        self.assertEqual(repr(clone), repr(instance))
+        self.assertEqual(clone.data, "bar")
+
+    def testPickleList(self):
+        instance = TESTLIST(
+            TESTAGGREGATE(metadata="foo", req00=True, req11=False),
+            TESTAGGREGATE2(metadata="bar"),
+            metadata="list",
+        )
+        for clone in (copy.deepcopy(instance), pickle.loads(pickle.dumps(instance))):
+            with self.subTest(clone=clone):
+                self.assertEqual(repr(clone), repr(instance))
+                self.assertEqual(len(clone), 2)
+                self.assertEqual(clone[1].metadata, "bar")
 
 
 class SubAggregateTestCase(unittest.TestCase):

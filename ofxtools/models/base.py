@@ -463,8 +463,16 @@ class Aggregate(list[Any]):
 
     def __getattr__(self, attr: str) -> Any:
         """Proxy access to attributes of SubAggregates"""
+        # Read SubAggregate values straight from the instance __dict__ rather
+        # than via getattr().  On an instance that hasn't been initialized
+        # (e.g. one created by copy.deepcopy() or pickle before its state is
+        # restored), getattr() on a missing SubAggregate would call back into
+        # __getattr__() and recurse without end.
+        instance_dict = self.__dict__
         for subaggregate in self.subaggregates:
-            subagg = getattr(self, subaggregate)
+            subagg = instance_dict.get(subaggregate)
+            if subagg is None:
+                continue
             try:
                 return getattr(subagg, attr)
             except AttributeError:
