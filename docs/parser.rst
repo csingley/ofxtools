@@ -110,6 +110,33 @@ you're looking for a transaction unique identifier, you want ``tx.fitid``
 (which is a shortcut to ``tx.invtran.fitid``).
 
 
+Static type checking
+--------------------
+``ofxtools`` includes type annotations for use with static type checkers such
+as mypy.  Elements are typed by their Python value, e.g. ``Decimal(required=True)``
+reads as ``decimal.Decimal`` and an optional ``DateTime()`` reads as
+``datetime.datetime | None``.  Aggregates that hold list items are typed by
+their contents, e.g. iterating a ``BANKTRANLIST`` yields ``STMTTRN``.
+
+The commonly used shortcuts shown above (``fitid``, ``dttrade``, ``memo``,
+``uniqueid``, ``uniqueidtype``, ``units``, ``unitprice``, ``total``,
+``subacctsec``, ``cursym``, ``currate``, ``curtype`` and so on) are defined as
+typed properties on the investment transaction, position and security classes.
+Other proxy access still works at runtime, but type checkers don't see it, so
+they report misspelled attribute names instead of silently accepting them.
+Under a type checker, write out the full path for those, e.g.
+``stmtrs.ledgerbal.balamt`` rather than ``stmtrs.balamt``.
+
+``OFXTree.convert()`` returns ``Any``, since the class it returns depends on the
+parsed data.  Annotate the result to check code that uses it:
+
+.. code:: python
+
+    from ofxtools.models import OFX
+
+    ofx: OFX = parser.convert()
+
+
 Deviations from the OFX specification
 -------------------------------------
 For handling multicurrency transactions per OFX section 5.2, ``Aggregates``

@@ -484,24 +484,29 @@ class Aggregate(list[_I], Generic[_I]):
             instance_repr += f", len={num_list_elements}"
         return f"<{instance_repr}>"
 
-    def __getattr__(self, attr: str) -> Any:
-        """Proxy access to attributes of SubAggregates"""
-        # Read SubAggregate values straight from the instance __dict__ rather
-        # than via getattr().  On an instance that hasn't been initialized
-        # (e.g. one created by copy.deepcopy() or pickle before its state is
-        # restored), getattr() on a missing SubAggregate would call back into
-        # __getattr__() and recurse without end.
-        instance_dict = self.__dict__
-        for subaggregate in self.subaggregates:
-            subagg = instance_dict.get(subaggregate)
-            if subagg is None:
-                continue
-            try:
-                return getattr(subagg, attr)
-            except AttributeError:
-                continue
-        cls = self.__class__.__name__
-        raise AttributeError(f"'{cls}' object has no attribute '{attr}'")
+    # Hidden from type checkers, so that they report misspelled attributes
+    # rather than typing every unknown attribute as Any.  Commonly used
+    # shortcuts are defined as typed properties on the model classes instead.
+    if not TYPE_CHECKING:
+
+        def __getattr__(self, attr: str) -> Any:
+            """Proxy access to attributes of SubAggregates"""
+            # Read SubAggregate values straight from the instance __dict__ rather
+            # than via getattr().  On an instance that hasn't been initialized
+            # (e.g. one created by copy.deepcopy() or pickle before its state is
+            # restored), getattr() on a missing SubAggregate would call back into
+            # __getattr__() and recurse without end.
+            instance_dict = self.__dict__
+            for subaggregate in self.subaggregates:
+                subagg = instance_dict.get(subaggregate)
+                if subagg is None:
+                    continue
+                try:
+                    return getattr(subagg, attr)
+                except AttributeError:
+                    continue
+            cls = self.__class__.__name__
+            raise AttributeError(f"'{cls}' object has no attribute '{attr}'")
 
 
 class ElementList(Aggregate[_I]):

@@ -27,7 +27,7 @@ from .invest.positions import *
 from .invest.securities import *
 from .invest.stmt import *
 from .invest.transactions import *
-from .ofx import OFX
+from .ofx import *
 from .profile import *
 from .signon import *
 from .signup import *

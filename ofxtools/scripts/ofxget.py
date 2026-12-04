@@ -1423,8 +1423,9 @@ def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAccti
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
-            bankids.append(inf.bankid)
-            args_[inf.accttype.lower()].append(inf.acctid)
+            acctfrom = inf.bankacctfrom
+            bankids.append(acctfrom.bankid)
+            args_[acctfrom.accttype.lower()].append(acctfrom.acctid)
 
     args_["bankid"] = utils.collapseToSingle(bankids, "BANKIDs")
     return dict(args_)
@@ -1444,7 +1445,7 @@ def parse_invacctinfos(acctinfos: Sequence[models.INVACCTINFO]) -> ParsedAcctinf
 
 
 def parse_ccacctinfos(acctinfos: Sequence[models.CCACCTINFO]) -> ParsedAcctinfo:
-    return {"creditcard": [i.acctid for i in acctinfos if _acctIsActive(i)]}
+    return {"creditcard": [i.ccacctfrom.acctid for i in acctinfos if _acctIsActive(i)]}
 
 
 ###############################################################################

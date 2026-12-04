@@ -34,16 +34,21 @@ from ofxtools.models import (
     INVTRANLIST,
     LEDGERBAL,
     MSGSETCORE,
+    OO,
+    POSSTOCK,
     PROFRS,
     PROFTRNRS,
     SECLIST,
+    SELLMF,
     SONRQ,
     SONRS,
     STATUS,
     STMTRS,
     STMTTRN,
     STMTTRNRS,
+    STOCKINFO,
     TAX1099RQ,
+    TRANSFER,
     XFERPROF,
 )
 from ofxtools.models.bank.msgsets import BANKMSGSRSV1, CREDITCARDMSGSRSV1
@@ -179,3 +184,44 @@ def check_list_items(
     assert_type(tax1099rq[0], int)
     # Aggregates without list items are still list[Any]
     assert_type(stmtrs[0], Any)
+
+
+def check_aliases(
+    buystock: BUYSTOCK,
+    sellmf: SELLMF,
+    transfer: TRANSFER,
+    invbanktran: INVBANKTRAN,
+    posstock: POSSTOCK,
+    stockinfo: STOCKINFO,
+    oo: OO,
+) -> None:
+    # Typed shortcuts to SubAggregate attributes
+    assert_type(buystock.fitid, str)
+    assert_type(buystock.dttrade, datetime.datetime)
+    assert_type(buystock.memo, str | None)
+    assert_type(buystock.uniqueid, str)
+    assert_type(buystock.units, decimal.Decimal)
+    assert_type(buystock.total, decimal.Decimal)
+    assert_type(buystock.subacctsec, str)
+    assert_type(buystock.cursym, str | None)
+    assert_type(sellmf.unitprice, decimal.Decimal)
+    assert_type(sellmf.curtype, str | None)
+    assert_type(transfer.dttrade, datetime.datetime)
+    assert_type(transfer.uniqueidtype, str)
+    assert_type(invbanktran.trnamt, decimal.Decimal)
+    assert_type(invbanktran.dtposted, datetime.datetime)
+    assert_type(posstock.mktval, decimal.Decimal)
+    assert_type(posstock.dtpriceasof, datetime.datetime)
+    assert_type(posstock.heldinacct, str)
+    assert_type(posstock.currate, decimal.Decimal | None)
+    assert_type(stockinfo.uniqueid, str)
+    assert_type(oo.uniqueid, str)
+    assert_type(oo.cursym, str | None)
+
+
+def check_misspelled_attributes(stmtrs: STMTRS, buystock: BUYSTOCK) -> None:
+    # Unknown attributes are errors, not Any
+    stmtrs.ledgerbal.balamtt  # type: ignore[attr-defined]
+    buystock.uniqeid  # type: ignore[attr-defined]
+    # Proxy access without a typed shortcut works at runtime, but isn't typed
+    stmtrs.balamt  # type: ignore[attr-defined]

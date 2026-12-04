@@ -1221,14 +1221,35 @@ class ORIGCURRENCY(Aggregate):
     cursym = OneOf(*CURRENCY_CODES, required=True)
 
 
-class Origcurrency:
+class CurrencyAliases:
+    """Mixin providing property aliases for Aggregates containing CURRENCY"""
+
+    if TYPE_CHECKING:
+        # Defined by the Aggregate subclasses that use this mixin
+        currency: CURRENCY | None
+
+    @property
+    def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
+        return self.currency
+
+    @property
+    def cursym(self) -> str | None:
+        cur = self._currency
+        return cur.cursym if cur is not None else None
+
+    @property
+    def currate(self) -> decimal.Decimal | None:
+        cur = self._currency
+        return cur.currate if cur is not None else None
+
+
+class Origcurrency(CurrencyAliases):
     """Mixin providing property aliases and CURRENCY/ORIGCURRENCY mutex"""
 
     optionalMutexes: Sequence[Sequence[str]] = [["currency", "origcurrency"]]
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        currency: CURRENCY | None
         origcurrency: ORIGCURRENCY | None
 
     @property
@@ -1242,13 +1263,3 @@ class Origcurrency:
     def curtype(self) -> str | None:
         cur = self._currency
         return cur.__class__.__name__ if cur is not None else None
-
-    @property
-    def cursym(self) -> str | None:
-        cur = self._currency
-        return cur.cursym if cur is not None else None
-
-    @property
-    def currate(self) -> decimal.Decimal | None:
-        cur = self._currency
-        return cur.currate if cur is not None else None

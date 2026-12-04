@@ -166,11 +166,13 @@ class BANKMSGSRSV1(
     def statements(self) -> list[STMTRS | STMTENDRS]:
         stmts: list[STMTRS | STMTENDRS] = []
         for trnrs in self:
-            stmtrs: STMTRS | STMTENDRS | None = None
+            stmtrs: STMTRS | STMTENDRS | None
             if isinstance(trnrs, STMTTRNRS):
                 stmtrs = trnrs.stmtrs
             elif isinstance(trnrs, STMTENDTRNRS):
                 stmtrs = trnrs.stmtendrs
+            else:
+                continue
 
             if stmtrs is not None:
                 # Staple wrapper TRNUID, CLTCOOKIE onto STMTRS for convenience
