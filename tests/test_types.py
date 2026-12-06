@@ -159,6 +159,22 @@ class StringTestCase(unittest.TestCase, Base):
             '"No soup for you!"', t.convert("&quot;No soup for you!&quot;")
         )
 
+    def test_unescape_character_references(self):
+        # XML 1.0 section 4.1 decimal and hexadecimal character references
+        t = self.type_()
+        self.assertEqual("McDonald's", t.convert("McDonald&#39;s"))
+        self.assertEqual("Café", t.convert("Caf&#xE9;"))
+        self.assertEqual("Bäckerei", t.convert("B&#228;ckerei"))
+        # An escaped ampersand stays literal text
+        self.assertEqual("&#39;", t.convert("&amp;#39;"))
+        # A character reference is decoded once, not twice
+        self.assertEqual("AT&T", t.convert("AT&#38;T"))
+        self.assertEqual("&amp;", t.convert("&#38;amp;"))
+        self.assertEqual("&lt;", t.convert("&#38;lt;"))
+        self.assertEqual("a<b", t.convert("a&#60;b"))
+        # Length is checked on the unescaped value
+        self.assertEqual("Café", self.type_(4).convert("Caf&#233;"))
+
     def test_max_length(self):
         t = self.type_(5)
         self.assertEqual("foo", t.convert("foo"))

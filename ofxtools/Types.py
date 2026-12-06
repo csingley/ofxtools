@@ -35,6 +35,7 @@ __all__ = [
 # stdlib imports
 import datetime
 import decimal
+import html
 import re
 import warnings
 from typing import Any, Generic, Literal, TypeVar, overload
@@ -195,6 +196,10 @@ class Bool(Element[_T]):
                 )
 
 
+# XML 1.0 section 4.1 character references, e.g. '&#39;' or '&#xE9;'
+CHARREF_REGEX = re.compile(r"&#(?:[0-9]+|x[0-9A-Fa-f]+);")
+
+
 class String(Element[_T]):
     strict = True
 
@@ -235,6 +240,13 @@ class String(Element[_T]):
                 # Unescape '&amp;' '&lt;' '&gt;' '&nbsp;' per OFX section 2.3
                 # Also go ahead and unescape other XML control characters,
                 # because FIs tend to mix &amp; match...
+                # Character references (e.g. '&#39;') go first, so that an
+                # escaped '&amp;#39;' stays literal text.  Their result is
+                # re-escaped so that the step below decodes it exactly once
+                # ('&#38;amp;' is the text '&amp;', not '&').
+                value = CHARREF_REGEX.sub(
+                    lambda m: saxutils.escape(html.unescape(m[0])), value
+                )
                 value = saxutils.unescape(
                     value, {"&nbsp;": " ", "&apos;": "'", "&quot;": '"'}
                 )
