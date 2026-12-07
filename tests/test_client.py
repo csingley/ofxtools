@@ -822,6 +822,15 @@ class OFXClientV1TestCase(unittest.TestCase):
 
         self.assertEqual(data, request)
 
+    def testRequestTax1099Acctnum(self):
+        data = self._testRequest(
+            self.client.request_tax1099, "t0ps3kr1t", 2025, acctnum="12345"
+        )
+        self.assertIn(
+            "<TAX1099RQ><ACCTNUM>12345</ACCTNUM><TAXYEAR>2025</TAXYEAR></TAX1099RQ>",
+            data,
+        )
+
 
 class OFXClientV2TestCase(unittest.TestCase):
     def testUnclosedTagsOFXv2(self):
