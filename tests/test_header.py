@@ -1,6 +1,7 @@
 """Unit tests for ofxtools.header"""
 
 # stdlib imports
+import time
 import unittest
 import uuid
 from collections.abc import Mapping
@@ -693,6 +694,51 @@ class MakeHeaderTestCase(unittest.TestCase):
             ofxtools.header.make_header(301)
         with self.assertRaises(ofxtools.header.OFXHeaderError):
             ofxtools.header.make_header("horses")
+
+
+class RegexComplexityTestCase(unittest.TestCase):
+    """
+    Malformed headers must be rejected in roughly linear time
+    (CWE-1333: inefficient regular expression complexity).
+    """
+
+    def assertFast(self, func, limit=1.0):
+        start = time.perf_counter()
+        func()
+        self.assertLess(time.perf_counter() - start, limit)
+
+    def test_unterminated_xml_declaration(self):
+        # Formerly ~O(n**4): 617 bytes took ~20s
+        data = b"<?xml" + b" " * 5000 + b"\n<OFX></OFX>"
+
+        def parse():
+            with self.assertRaises(ofxtools.header.OFXHeaderError):
+                ofxtools.header.parse_header(BytesIO(data))
+
+        self.assertFast(parse)
+
+    def test_xml_declaration_whitespace(self):
+        # Whitespace between/around attributes is still accepted
+        for decl in (
+            '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
+            '<?xml   version="1.0"   encoding="UTF-8"   standalone="no"   ?>',
+            '<?xml version="1.0"encoding="UTF-8"standalone="no"?>',
+            "<?xml  ?>",
+            '<?xml  encoding="UTF-8" ?>',
+            "<?xml standalone='no' ?>",
+        ):
+            with self.subTest(decl=decl):
+                self.assertIsNotNone(ofxtools.header.XML_REGEX.match(decl))
+
+    def test_v1_header_leading_whitespace(self):
+        # Formerly O(n**2) via search() with a leading \s*
+        rawheader = " " * 64000 + "X"
+
+        def parse():
+            with self.assertRaises(ofxtools.header.OFXHeaderError):
+                ofxtools.header.OFXHeaderV1.parse(rawheader)
+
+        self.assertFast(parse)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Unit tests for ofxtools.Parser"""
 
 # stdlib imports
+import time
 import unittest
 from collections import namedtuple
 from io import BytesIO
@@ -668,6 +669,26 @@ class OFXTreeTestCase(TestCase):
         # raises ValueError
         with self.assertRaises(ValueError):
             self.tree.convert()
+
+
+class TreeBuilderCDATATestCase(TestCase):
+    """Unterminated CDATA sections (CWE-1333)."""
+
+    def test_unterminated_cdata_raises(self):
+        with self.assertRaises(ParseError):
+            TreeBuilder().feed("<TAG><![CDATA[never closed")
+
+    def test_unterminated_cdata_after_terminated_raises(self):
+        with self.assertRaises(ParseError):
+            TreeBuilder().feed("<A><![CDATA[ok]]></A><B><![CDATA[never closed")
+
+    def test_unterminated_cdata_fast(self):
+        # Formerly O(n**2): 192 KB took ~17s
+        data = "<A><![CDATA[" * 20000
+        start = time.perf_counter()
+        with self.assertRaises(ParseError):
+            TreeBuilder().feed(data)
+        self.assertLess(time.perf_counter() - start, 1.0)
 
 
 if __name__ == "__main__":
