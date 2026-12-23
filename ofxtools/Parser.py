@@ -151,6 +151,13 @@ class TreeBuilder(ET.TreeBuilder):
         Iterate through all tags matched by regex.
         """
         logger.info("Building Element tree from markup body")
+        # An unterminated CDATA section makes the regex's lazy ``.*?`` scan
+        # to the end of the data for every "<![CDATA[" that follows,
+        # i.e. quadratic time.  If the last CDATA opener comes after the last
+        # "]]>", some section is unterminated; reject it up front.
+        cdata_start = data.rfind("<![CDATA[")
+        if cdata_start > data.rfind("]]>"):
+            raise ParseError(f"Unterminated CDATA section at position {cdata_start}")
         for match in self.regex.finditer(data):
             try:
                 groupdict = match.groupdict()

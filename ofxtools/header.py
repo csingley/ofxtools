@@ -104,8 +104,7 @@ class OFXHeaderV1(OFXHeaderBase):
     # Therefore the regex doesn't capture whitespace at the end of the header;
     # instead ``parse_header()`` strips whitespace from the start of the data.
     regex = re.compile(
-        r"""\s*
-            OFXHEADER:\s*(?P<OFXHEADER>\d+)\s*
+        r"""OFXHEADER:\s*(?P<OFXHEADER>\d+)\s*
             DATA:\s*(?P<DATA>[A-Z]+)\s*
             VERSION:\s*(?P<VERSION>\d+)\s*
             SECURITY:\s*(?P<SECURITY>[\w]+)\s*
@@ -233,9 +232,9 @@ OFXHeaderType: TypeAlias = OFXHeaderBase
 
 XML_REGEX = re.compile(
     r"""(<\?xml\s+
-        (version=(?P<versionquote>[\"'])(?P<xmlversion>[\d.]+)(?P=versionquote))?\s*
-        (encoding=(?P<encodingquote>[\"'])(?P<encoding>[\w-]+)(?P=encodingquote))?\s*
-        (standalone=(?P<standalonequote>[\"'])(?P<standalone>[\w]+)(?P=standalonequote))?\s*
+        (version=(?P<versionquote>[\"'])(?P<xmlversion>[\d.]+)(?P=versionquote)\s*)?
+        (encoding=(?P<encodingquote>[\"'])(?P<encoding>[\w-]+)(?P=encodingquote)\s*)?
+        (standalone=(?P<standalonequote>[\"'])(?P<standalone>[\w]+)(?P=standalonequote)\s*)?
         \?>)\s*""",
     re.VERBOSE,
 )
