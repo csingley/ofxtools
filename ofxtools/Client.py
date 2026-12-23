@@ -61,6 +61,7 @@ from typing import (
     Any,
     BinaryIO,
     NamedTuple,
+    cast,
 )
 
 # 3rd party libs
@@ -958,7 +959,7 @@ def wrap_stmtrq(
             return (
                 BANKMSGSRQV1,
                 [
-                    client.stmttrnrq(**dict(rq._asdict(), bankid=client.bankid))
+                    client.stmttrnrq(**rq._asdict(), bankid=cast(str, client.bankid))
                     for rq in rqs
                 ],
             )
@@ -971,7 +972,9 @@ def wrap_stmtrq(
             return (
                 INVSTMTMSGSRQV1,
                 [
-                    client.invstmttrnrq(**dict(r._asdict(), brokerid=client.brokerid))
+                    client.invstmttrnrq(
+                        **r._asdict(), brokerid=cast(str, client.brokerid)
+                    )
                     for r in rqs
                 ],
             )
@@ -979,7 +982,7 @@ def wrap_stmtrq(
             return (
                 BANKMSGSRQV1,
                 [
-                    client.stmtendtrnrq(**dict(rq._asdict(), bankid=client.bankid))
+                    client.stmtendtrnrq(**rq._asdict(), bankid=cast(str, client.bankid))
                     for rq in rqs
                 ],
             )
