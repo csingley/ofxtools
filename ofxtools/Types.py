@@ -589,7 +589,11 @@ class DateTime(Element[_T]):
                 )
             gmt_offset_hours = utils.TZS[tz_name]
 
-        return utils.gmt_offset(gmt_offset_hours, int(minutes or 0))
+        gmt_offset = utils.gmt_offset(gmt_offset_hours, int(minutes or 0))
+        # int("-0") is 0, so an offset such as "-0.30" loses its sign above
+        if gmt_offset_hours == 0 and hours is not None and hours.startswith("-"):
+            gmt_offset = -gmt_offset
+        return gmt_offset
 
     def _normalize_to_gmt(
         self, value: datetime.datetime, gmt_offset: datetime.timedelta

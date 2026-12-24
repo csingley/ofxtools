@@ -609,6 +609,11 @@ class DateTimeTestCase(unittest.TestCase, Base):
         # Accept YYYYMMDDHHMM (seconds optional)
         check = datetime.datetime(2011, 11, 17, 3, 30, 0, tzinfo=UTC)
         self.assertEqual(check, t.convert("201111170330"))
+        # Offsets between -1 and 0 hours keep their sign
+        check = datetime.datetime(2011, 11, 17, 4, 0, 45, 150000, tzinfo=UTC)
+        self.assertEqual(check, t.convert("20111117033045.150[-0.30]"))
+        check = datetime.datetime(2011, 11, 17, 3, 0, 45, 150000, tzinfo=UTC)
+        self.assertEqual(check, t.convert("20111117033045.150[+0.30]"))
 
     def test_convert_illegal(self):
         t = self.type_()
@@ -684,6 +689,13 @@ class DateTimeTestCase(unittest.TestCase, Base):
         original = datetime.datetime(2007, 1, 1, tzinfo=UTC)
         result = original
         self.assertEqual(t.convert(t.unconvert(original)), result)
+
+    def test_unconvert_roundtrip_negative_offset_under_one_hour(self):
+        t = self.type_()
+        tz = TestingTimezone("XXX", datetime.timedelta(minutes=-30))
+        original = datetime.datetime(2007, 1, 1, 12, tzinfo=tz)
+        self.assertEqual(t.unconvert(original), "20070101120000.000[-0.30:XXX]")
+        self.assertEqual(t.convert(t.unconvert(original)), original)
 
 
 class TimeTestCase(unittest.TestCase, Base):
@@ -818,6 +830,11 @@ class TimeTestCase(unittest.TestCase, Base):
         original = datetime.time(23, 3, 1, tzinfo=UTC)
         result = original
         self.assertEqual(t.convert(t.unconvert(original)), result)
+
+    def test_convert_negative_offset_under_one_hour(self):
+        t = self.type_()
+        check = datetime.time(12, 30, tzinfo=UTC)
+        self.assertEqual(check, t.convert("120000.000[-0.30]"))
 
 
 if __name__ == "__main__":
