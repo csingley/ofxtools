@@ -434,7 +434,9 @@ class Decimal(Element[_T]):
             case decimal.Decimal():
                 if self.scale is not None and not value.same_quantum(self.scale):
                     raise ValueError(f"'{value}' doesn't match scale={self.scale}")
-                return str(value)
+                # OFX section 3.2.9.1 requires decimal notation; str() can use an
+                # exponent, e.g. "0E-7" for Decimal("0.0000000")
+                return f"{value:f}"
             case _:
                 raise TypeError(
                     f"{value!r} is not an instance of {self.__class__.__name__}"

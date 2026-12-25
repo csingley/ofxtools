@@ -544,6 +544,17 @@ class DecimalTestCase(unittest.TestCase, Base):
         with self.assertRaises(ValueError):
             t.unconvert(decimal.Decimal("0.123"))
 
+    def test_unconvert_decimal_notation(self):
+        # OFX section 3.2.9.1 - no exponent
+        t = self.type_()
+        for value in ("0.0000000", "0.00000012", "-0.00000012", "1.50", "1000"):
+            with self.subTest(value=value):
+                self.assertEqual(t.unconvert(t.convert(value)), value)
+        self.assertEqual(t.unconvert(decimal.Decimal("1E+3")), "1000")
+
+        t = self.type_(8)
+        self.assertEqual(t.unconvert(t.convert("0")), "0.00000000")
+
     def test_convert_roundtrip(self):
         t = self.type_()
         value = "21.52"
