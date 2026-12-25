@@ -180,6 +180,27 @@ class IsinTestCase(unittest.TestCase):
             with self.subTest(isin=isin):
                 self.assertTrue(validate_isin(isin))
 
+    def test_validate_isin_more_country_codes(self):
+        for isin in (
+            "BMG9456A1009",  # Golar LNG, Bermuda
+            "IM00B5VQMV65",  # Entain, Isle of Man
+            "JE00B4T3BW64",  # Glencore, Jersey
+            "KE1000001402",  # Safaricom, Kenya
+            "KYG017191142",  # Alibaba, Cayman Islands
+            "LR0008862868",  # Royal Caribbean, Liberia
+            "NZFAPE0001S2",  # Fisher & Paykel Healthcare, New Zealand
+            "PR3186727065",  # First BanCorp, Puerto Rico
+            "QA0006929895",  # Qatar National Bank, Qatar
+            "SA14TG012N13",  # Saudi Aramco, Saudi Arabia
+            "VGG6564A1057",  # Nomad Foods, British Virgin Islands
+            "VN000000VNM8",  # Vinamilk, Viet Nam
+        ):
+            with self.subTest(isin=isin):
+                self.assertTrue(validate_isin(isin))
+
+    def test_numbering_agencies_macao(self):
+        self.assertIn("MO", NUMBERING_AGENCIES)
+
     def test_numbering_agencies_are_two_letter_codes(self):
         for code in NUMBERING_AGENCIES:
             with self.subTest(code=code):
