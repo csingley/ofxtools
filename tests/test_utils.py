@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 # local imports
 import ofxtools.utils
+from ofxtools.lib import NUMBERING_AGENCIES
 from ofxtools.utils import (
     NYSEcalendar,
     collapseToSingle,
@@ -167,6 +168,22 @@ class IsinTestCase(unittest.TestCase):
         self.assertFalse(validate_isin("US0846701087"))
         self.assertFalse(validate_isin("US084670108"))
         self.assertFalse(validate_isin("US08467010866"))
+
+    def test_validate_isin_country_codes(self):
+        for isin in (
+            "AU000000BHP4",  # BHP, Australia
+            "HU0000061726",  # OTP Bank, Hungary
+            "LU1778762911",  # Spotify, Luxembourg
+            "MA0000012445",  # Attijariwafa Bank, Morocco
+            "RU0007661625",  # Gazprom, Russia
+        ):
+            with self.subTest(isin=isin):
+                self.assertTrue(validate_isin(isin))
+
+    def test_numbering_agencies_are_two_letter_codes(self):
+        for code in NUMBERING_AGENCIES:
+            with self.subTest(code=code):
+                self.assertRegex(code, r"^[A-Z]{2}$")
 
     def test_validate_isin_bad_country(self):
         self.assertFalse(validate_isin("XX0846701086"))
