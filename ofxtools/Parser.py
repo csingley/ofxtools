@@ -80,7 +80,8 @@ class OFXTree(ET.ElementTree):
         """
         logger.info(f"Parsing OFX from {source}")
         # Stash the converted OFX header
-        self.header, message = self._read(source)
+        header, message = self._read(source)
+        self.header: OFXHeaderType = header
         logger.debug(f"Parsed OFX header: {self.header}")
 
         # If no parser specified, create default `ofxtools.Parser.TreeBuilder`
@@ -91,7 +92,7 @@ class OFXTree(ET.ElementTree):
         # ElementTree.TreeBuilder.close() returns the root.
         # Follow ElementTree API and stash as self._root (so all normal
         # ElementTree methods e.g. find() work normally on our subclass).
-        self._root = cast(ET.Element, parser.close())
+        self._root: ET.Element = cast(ET.Element, parser.close())
         logger.debug(f"Parsed Element tree root: {self._root}")
 
         return self._root
@@ -139,7 +140,7 @@ class TreeBuilder(ET.TreeBuilder):
     # The body of an OFX document consists of a series of tags.
     # Each start tag may be followed by text (if a data-bearing element)
     # and optionally an end tag (not mandatory for OFXv1 syntax).
-    regex = re.compile(
+    regex: re.Pattern[str] = re.compile(
         r"""<(?P<tag>[A-Z0-9./_ ]+?)>
                 ((<!\[CDATA\[(?P<cdata>.*?)\]\]>)|(?P<text>[^<]+))?
             (</(?P<closetag>(?P=tag))>)?

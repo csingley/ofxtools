@@ -291,7 +291,7 @@ class OFXClient:
         useragent: str | None = None,
         persist_cookies: bool | None = None,
     ):
-        self.url = url
+        self.url: str = url
 
         for attr in [
             "userid",
@@ -318,7 +318,7 @@ class OFXClient:
 
         # Allow persistent cookies in case PROFRS sets cookies that are needed by
         # subsequent STMTRQ or what have you.
-        self.cookiejar = http.cookiejar.CookieJar()
+        self.cookiejar: http.cookiejar.CookieJar = http.cookiejar.CookieJar()
 
     @classmethod
     def uuid(cls) -> str:

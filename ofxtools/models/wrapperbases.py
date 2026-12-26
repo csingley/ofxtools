@@ -10,6 +10,8 @@ from __future__ import annotations
 __all__ = ["TrnRq", "TrnRs", "SyncRqList", "SyncRsList"]
 
 
+import datetime
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 # local imports
@@ -38,10 +40,10 @@ class TrnRq(Aggregate):
     OFX section 2.4.6.1
     """
 
-    trnuid = String(36, required=True)
-    cltcookie = String(32)
-    tan = String(80)
-    ofxextension = SubAggregate(OFXEXTENSION)
+    trnuid: String[str] = String(36, required=True)
+    cltcookie: String[str | None] = String(32)
+    tan: String[str | None] = String(80)
+    ofxextension: SubAggregate[OFXEXTENSION | None] = SubAggregate(OFXEXTENSION)
 
 
 class TrnRs(Aggregate):
@@ -51,10 +53,10 @@ class TrnRs(Aggregate):
     OFX section 2.4.6.1
     """
 
-    trnuid = String(36, required=True)
-    status = SubAggregate(STATUS, required=True)
-    cltcookie = String(32)
-    ofxextension = SubAggregate(OFXEXTENSION)
+    trnuid: String[str] = String(36, required=True)
+    status: SubAggregate[STATUS] = SubAggregate(STATUS, required=True)
+    cltcookie: String[str | None] = String(32)
+    ofxextension: SubAggregate[OFXEXTENSION | None] = SubAggregate(OFXEXTENSION)
 
 
 class TranList(Aggregate[_I]):
@@ -64,8 +66,8 @@ class TranList(Aggregate[_I]):
     Cf. OFX section 3.2.7
     """
 
-    dtstart = DateTime(required=True)
-    dtend = DateTime(required=True)
+    dtstart: DateTime[datetime.datetime] = DateTime(required=True)
+    dtend: DateTime[datetime.datetime] = DateTime(required=True)
 
     @override
     def __repr__(self) -> str:
@@ -75,16 +77,16 @@ class TranList(Aggregate[_I]):
 class SyncRqList(Aggregate[_I]):
     """Base class for *SYNCRQ"""
 
-    token = String(10)
-    tokenonly = Bool()
-    refresh = Bool()
-    rejectifmissing = Bool(required=True)
+    token: String[str | None] = String(10)
+    tokenonly: Bool[bool | None] = Bool()
+    refresh: Bool[bool | None] = Bool()
+    rejectifmissing: Bool[bool] = Bool(required=True)
 
-    requiredMutexes = [["token", "tokenonly", "refresh"]]
+    requiredMutexes: Sequence[Sequence[str]] = [["token", "tokenonly", "refresh"]]
 
 
 class SyncRsList(Aggregate[_I]):
     """Base class for *SYNCRS"""
 
-    token = String(10, required=True)
-    lostsync = Bool()
+    token: String[str] = String(10, required=True)
+    lostsync: Bool[bool | None] = Bool()

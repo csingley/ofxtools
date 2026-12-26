@@ -517,6 +517,8 @@ class ElementList(Aggregate[_I]):
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """
 
+    listaggregates: Mapping[str, Any]
+
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
         # Override: listaggregates returns ListElements instead of ListAggregates

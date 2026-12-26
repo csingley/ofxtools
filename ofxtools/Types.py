@@ -110,7 +110,7 @@ class Element(Generic[_T]):
     """
 
     def __init__(self, *, required: bool = False) -> None:
-        self.required = required
+        self.required: bool = required
 
     @override
     def __repr__(self) -> str:
@@ -118,7 +118,7 @@ class Element(Generic[_T]):
 
     #  Descriptor protocol
     def __set_name__(self, owner: type, name: str) -> None:
-        self.name = name
+        self.name: str = name
 
     @overload
     def __get__(self: _E, obj: None, objtype: Any = None) -> _E: ...
@@ -201,7 +201,7 @@ class Bool(Element[_T]):
 
 
 class String(Element[_T]):
-    strict = True
+    strict: bool = True
 
     @overload
     def __init__(
@@ -215,7 +215,7 @@ class String(Element[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.length = length
+        self.length: int | None = length
 
     @override
     def __repr__(self) -> str:
@@ -308,7 +308,7 @@ class OneOf(Element[_T]):
 
     def __init__(self, *valid: Any, required: bool = False) -> None:
         super().__init__(required=required)
-        self.valid = valid
+        self.valid: tuple[Any, ...] = valid
 
     @override
     def __repr__(self) -> str:
@@ -348,7 +348,7 @@ class Integer(Element[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.length = length
+        self.length: int | None = length
 
     @override
     def __repr__(self) -> str:
@@ -390,7 +390,7 @@ class Integer(Element[_T]):
 #  N.B. "scale" here means "decimal places"
 #  i.e. Decimal(2).convert("12345.67890") is Decimal("12345.68")
 class Decimal(Element[_T]):
-    __type__ = decimal.Decimal
+    __type__: type[decimal.Decimal] = decimal.Decimal
 
     @overload
     def __init__(
@@ -544,7 +544,7 @@ class DateTime(Element[_T]):
 
     # __type__ must be compatible with Time subclass override
     __type__: type[datetime.datetime] | type[datetime.time] = datetime.datetime
-    regex = DT_REGEX
+    regex: re.Pattern[str] = DT_REGEX
 
     @overload
     def __init__(
@@ -756,7 +756,7 @@ class ListElement(Element[Any]):
 
     def __init__(self, converter: Element[Any], *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.converter = converter
+        self.converter: Element[Any] = converter
 
     @override
     def __repr__(self) -> str:
@@ -804,7 +804,7 @@ class SubAggregate(Element[_T]):
 
     def __init__(self, aggregate_type: type, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.aggregate_type = aggregate_type
+        self.aggregate_type: type = aggregate_type
 
     @override
     def __repr__(self) -> str:

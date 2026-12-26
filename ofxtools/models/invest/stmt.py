@@ -29,6 +29,8 @@ __all__ = [
 ]
 
 
+import datetime
+import decimal
 from typing import final
 
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
@@ -213,14 +215,14 @@ class LOANINFO(Aggregate):
 
 
 class Inv401kSubaccountMixin:
-    pretax = Decimal()
-    aftertax = Decimal()
-    match = Decimal()
-    profitsharing = Decimal()
-    rollover = Decimal()
-    othervest = Decimal()
-    othernonvest = Decimal()
-    total = Decimal(required=True)
+    pretax: Decimal[decimal.Decimal | None] = Decimal()
+    aftertax: Decimal[decimal.Decimal | None] = Decimal()
+    match: Decimal[decimal.Decimal | None] = Decimal()
+    profitsharing: Decimal[decimal.Decimal | None] = Decimal()
+    rollover: Decimal[decimal.Decimal | None] = Decimal()
+    othervest: Decimal[decimal.Decimal | None] = Decimal()
+    othernonvest: Decimal[decimal.Decimal | None] = Decimal()
+    total: Decimal[decimal.Decimal] = Decimal(required=True)
 
 
 class CONTRIBUTIONS(Aggregate, Inv401kSubaccountMixin):
@@ -236,11 +238,11 @@ class EARNINGS(Aggregate, Inv401kSubaccountMixin):
 
 
 class ToDateMixin:
-    dtstart = DateTime(required=True)
-    dtend = DateTime(required=True)
-    contributions = SubAggregate(CONTRIBUTIONS)
-    withdrawals = SubAggregate(WITHDRAWALS)
-    earnings = SubAggregate(EARNINGS)
+    dtstart: DateTime[datetime.datetime] = DateTime(required=True)
+    dtend: DateTime[datetime.datetime] = DateTime(required=True)
+    contributions: SubAggregate[CONTRIBUTIONS | None] = SubAggregate(CONTRIBUTIONS)
+    withdrawals: SubAggregate[WITHDRAWALS | None] = SubAggregate(WITHDRAWALS)
+    earnings: SubAggregate[EARNINGS | None] = SubAggregate(EARNINGS)
 
 
 class YEARTODATE(Aggregate, ToDateMixin):
