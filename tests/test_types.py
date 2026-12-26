@@ -566,7 +566,7 @@ class DecimalTestCase(unittest.TestCase, Base):
         self.assertEqual(t.convert(t.unconvert(value)), value)
 
 
-class TestingTimezone(datetime.tzinfo):
+class FixedOffsetTimezone(datetime.tzinfo):
     """Timezone info class for testing purposes"""
 
     def __init__(self, name: str, offset: datetime.timedelta):
@@ -583,9 +583,9 @@ class TestingTimezone(datetime.tzinfo):
         return self.name
 
 
-CST = TestingTimezone("CST", datetime.timedelta(hours=-6))
-IST = TestingTimezone("IST", datetime.timedelta(hours=5, minutes=30))
-NST = TestingTimezone("NST", datetime.timedelta(hours=-3.5))
+CST = FixedOffsetTimezone("CST", datetime.timedelta(hours=-6))
+IST = FixedOffsetTimezone("IST", datetime.timedelta(hours=5, minutes=30))
+NST = FixedOffsetTimezone("NST", datetime.timedelta(hours=-3.5))
 
 
 class DateTimeTestCase(unittest.TestCase, Base):
@@ -703,7 +703,7 @@ class DateTimeTestCase(unittest.TestCase, Base):
 
     def test_unconvert_roundtrip_negative_offset_under_one_hour(self):
         t = self.type_()
-        tz = TestingTimezone("XXX", datetime.timedelta(minutes=-30))
+        tz = FixedOffsetTimezone("XXX", datetime.timedelta(minutes=-30))
         original = datetime.datetime(2007, 1, 1, 12, tzinfo=tz)
         self.assertEqual(t.unconvert(original), "20070101120000.000[-0.30:XXX]")
         self.assertEqual(t.convert(t.unconvert(original)), original)

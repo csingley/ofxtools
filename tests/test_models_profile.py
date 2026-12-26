@@ -9,7 +9,7 @@ from xml.etree.ElementTree import Element, SubElement
 import base
 
 # local imports
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, PrivateTagWarning
 from ofxtools.models.profile import (
     MSGSETLIST,
     PROFRQ,
@@ -233,7 +233,8 @@ class ProfrsTestCase(unittest.TestCase, base.TestAggregate):
         root = self.etree
         SubElement(root, "INTU.BANKID").text = "12345678"
 
-        profrs = Aggregate.from_etree(root)
+        with self.assertWarns(PrivateTagWarning):
+            profrs = Aggregate.from_etree(root)
         self.assertIsInstance(profrs, PROFRS)
         # Converted Aggregate should still have 16 values, not 17
         self.assertEqual(len(profrs._spec_repr), 16)
