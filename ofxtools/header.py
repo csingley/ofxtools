@@ -262,7 +262,8 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
     # Skip empty lines at the beginning
     # If we can't find any content in the first 8 lines, there's
     # something wrong with the data.
-    found_header = False
+    header_start = 0
+    line = ""
     for _ in range(8):
         # Remember the position within the file where the header begins
         # We'll need this, plus the offset to the end of the regex, to seek() to the
@@ -281,10 +282,9 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
             header_start += len(codecs.BOM_UTF8)
         line = raw.decode("ascii", "replace")
         if line.strip():
-            found_header = True
             break
 
-    if not found_header:
+    if not line.strip():
         raise OFXHeaderError(f"Invalid OFX header - {source}")
 
     # If the first non-empty line contains an XML declaration, it's OFX v2
