@@ -500,6 +500,7 @@ class OFXClient:
         """Request/cache OFX profiles (PROFRS).
 
         ofxget.scan_profile() overrides version/prettyprint/close_elements.
+        Pass ``persist=False`` to leave the on-disk profile cache unchanged.
         """
         filename = f"{self.org}-{self.fid}.profrs"
         persistdir = config.DATADIR / "fiprofiles"
@@ -561,9 +562,10 @@ class OFXClient:
                 )
 
             # Cache the updated PROFRS sent by the server
-            response.seek(0)
-            with open(persistpath, "wb") as f:
-                f.write(response.read())
+            if persist:
+                response.seek(0)
+                with open(persistpath, "wb") as f:
+                    f.write(response.read())
 
         # Rewind PROFRS so it can be returned cleanly after having been parsed.
         response.seek(0)
@@ -638,6 +640,7 @@ class OFXClient:
 
         return self.download(
             ofx,
+            version=version,
             newfileuid=newfileuid,
             dryrun=dryrun,
             timeout=timeout,
