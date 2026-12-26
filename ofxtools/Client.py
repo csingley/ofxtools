@@ -461,7 +461,9 @@ class OFXClient:
             CREDITCARDMSGSET: CcStmtRq,
             INVSTMTMSGSET: InvStmtRq,
         }
-        urls = {
+        urls: dict[
+            type[StmtRq | CcStmtRq | InvStmtRq | StmtEndRq | CcStmtEndRq], str
+        ] = {
             RqCls: msgset.url  # proxy access to SubAggregate attributes
             for msgset in msgsetlist
             if (RqCls := classmap.get(type(msgset), None)) is not None
