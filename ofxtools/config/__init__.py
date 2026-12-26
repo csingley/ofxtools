@@ -29,37 +29,43 @@ PKGNAME = "ofxtools"
 system = sys.platform.lower()
 environ = os.environ
 
-if system.startswith("win"):  # Windows
-    if "APPDATA" in environ:
-        CONFIGHOME = Path(environ["APPDATA"]).expanduser().resolve()
-    else:
-        CONFIGHOME = HOME / "AppData" / "Roaming"
 
-    LOGDIR = CONFIGHOME / PKGNAME / "Logs"
-    DATAHOME = CONFIGHOME
+def _platform_dirs() -> tuple[Path, Path, Path]:
+    """Return (config home, log directory, data home) for this platform."""
+    if system.startswith("win"):  # Windows
+        if "APPDATA" in environ:
+            confighome = Path(environ["APPDATA"]).expanduser().resolve()
+        else:
+            confighome = HOME / "AppData" / "Roaming"
+        return confighome, confighome / PKGNAME / "Logs", confighome
 
-elif system.startswith("darwin"):  # Mac
-    CONFIGHOME = HOME / "Library" / "Preferences"
-    LOGDIR = HOME / "Library" / "Logs"
-    DATAHOME = HOME / "Library" / "Application Support"
+    if system.startswith("darwin"):  # Mac
+        return (
+            HOME / "Library" / "Preferences",
+            HOME / "Library" / "Logs",
+            HOME / "Library" / "Application Support",
+        )
 
-else:  # Linux
+    # Linux
     if "XDG_CONFIG_HOME" in environ:
-        CONFIGHOME = Path(environ["XDG_CONFIG_HOME"]).expanduser().resolve()
+        confighome = Path(environ["XDG_CONFIG_HOME"]).expanduser().resolve()
     else:
-        CONFIGHOME = HOME / ".config"
+        confighome = HOME / ".config"
 
     if "XDG_CACHE_HOME" in environ:
-        LOGHOME = Path(environ["XDG_CACHE_HOME"]).expanduser().resolve()
+        loghome = Path(environ["XDG_CACHE_HOME"]).expanduser().resolve()
     else:
-        LOGHOME = HOME / ".cache"
-
-    LOGDIR = LOGHOME / PKGNAME / "log"
+        loghome = HOME / ".cache"
 
     if "XDG_DATA_HOME" in environ:
-        DATAHOME = Path(environ["XDG_DATA_HOME"]).expanduser().resolve()
+        datahome = Path(environ["XDG_DATA_HOME"]).expanduser().resolve()
     else:
-        DATAHOME = HOME / ".local" / "share"
+        datahome = HOME / ".local" / "share"
+
+    return confighome, loghome / PKGNAME / "log", datahome
+
+
+CONFIGHOME, LOGDIR, DATAHOME = _platform_dirs()
 
 
 USERCONFIGDIR = CONFIGHOME / PKGNAME
