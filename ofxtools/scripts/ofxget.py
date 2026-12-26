@@ -73,6 +73,10 @@ logger = logging.getLogger(__name__)
 ###############################################################################
 # TYPE ALIASES
 ###############################################################################
+# argparse doesn't export the types of argument groups and subparser actions
+ArgumentGroup = argparse._ArgumentGroup  # pyright: ignore[reportPrivateUsage]
+SubParsersAction = argparse._SubParsersAction  # pyright: ignore[reportPrivateUsage]
+
 # Parsed ArgParser arg
 ArgType = list[str] | bool | int | str
 
@@ -189,7 +193,7 @@ def make_argparser() -> OfxgetArgumentParser:
 
 
 def add_subparser(
-    subparsers: argparse._SubParsersAction[Any],
+    subparsers: SubParsersAction[Any],
     cmd: str,
     server: bool = False,
     format: bool = False,
@@ -285,7 +289,7 @@ def add_subparser(
     return cast(argparse.ArgumentParser, parser)
 
 
-def add_format_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_format_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="format options")
     group.add_argument("--version", help="OFX version", type=int)
     group.add_argument(
@@ -310,7 +314,7 @@ def add_format_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
     return group
 
 
-def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_signon_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="signon options")
     group.add_argument("-u", "--user", help="FI login username")
     group.add_argument(
@@ -335,7 +339,7 @@ def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
     return group
 
 
-def add_bank_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_bank_acct_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="bank/CC account options")
     group.add_argument("--bankid", help="ABA routing#")
     group.add_argument(
@@ -385,7 +389,7 @@ def add_bank_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGr
     return group
 
 
-def add_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_stmt_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(
         title="general statement options (both bank and investment)"
     )
@@ -406,7 +410,7 @@ def add_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
     return group
 
 
-def add_stmt_args(group: argparse._ArgumentGroup) -> argparse._ArgumentGroup:
+def add_stmt_args(group: ArgumentGroup) -> ArgumentGroup:
     group.add_argument(
         "-a",
         "--asof",
@@ -432,7 +436,7 @@ def add_stmt_args(group: argparse._ArgumentGroup) -> argparse._ArgumentGroup:
     return group
 
 
-def add_inv_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_inv_acct_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="investment account options")
     group.add_argument("--brokerid", help="Broker ID string")
     group.add_argument(
@@ -445,7 +449,7 @@ def add_inv_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGro
     return group
 
 
-def add_inv_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_inv_stmt_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="investment statement options")
     group.add_argument(
         "--no-positions",
@@ -464,7 +468,7 @@ def add_inv_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGro
     return group
 
 
-def add_acctinforq_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_acctinforq_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="account info request options")
     group.add_argument(
         "--dtacctup",
@@ -475,7 +479,7 @@ def add_acctinforq_group(parser: argparse.ArgumentParser) -> argparse._ArgumentG
     return group
 
 
-def add_tax_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_tax_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="tax form options")
     group.add_argument(
         "-y",

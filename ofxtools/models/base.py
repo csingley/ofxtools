@@ -519,8 +519,10 @@ class ElementList(Aggregate[_I]):
 
     listaggregates: Mapping[str, Any]
 
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
+    @classmethod
+    @override
+    def _init_class_attrs(cls) -> None:
+        super()._init_class_attrs()
         # Override: listaggregates returns ListElements instead of ListAggregates
         cls.listaggregates = {
             k: v for k, v in cls._superdict.items() if isinstance(v, Types.ListElement)
@@ -552,8 +554,5 @@ class ElementList(Aggregate[_I]):
 # Bootstrap cached attr mappings for the base classes themselves.
 # __init_subclass__ handles all subclasses automatically; these two calls
 # cover Aggregate and ElementList since they are not their own subclasses.
-Aggregate._init_class_attrs()
-ElementList._init_class_attrs()
-ElementList.listaggregates = {
-    k: v for k, v in ElementList._superdict.items() if isinstance(v, Types.ListElement)
-}
+Aggregate._init_class_attrs()  # pyright: ignore[reportPrivateUsage]
+ElementList._init_class_attrs()  # pyright: ignore[reportPrivateUsage]
