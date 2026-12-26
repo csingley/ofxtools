@@ -68,6 +68,12 @@ class OFXTree(ET.ElementTree):
     the root node of the hierarchy.
     """
 
+    # The OFX header, set by parse(); None until then
+    header: OFXHeaderType | None = None
+
+    # Set to None by ElementTree.__init__(), and to the root element by parse()
+    _root: ET.Element | None = None
+
     @override
     def parse(self, source: Any, parser: Any = None) -> ET.Element:
         """
@@ -81,7 +87,7 @@ class OFXTree(ET.ElementTree):
         logger.info(f"Parsing OFX from {source}")
         # Stash the converted OFX header
         header, message = self._read(source)
-        self.header: OFXHeaderType = header
+        self.header = header
         logger.debug(f"Parsed OFX header: {self.header}")
 
         # If no parser specified, create default `ofxtools.Parser.TreeBuilder`
@@ -92,10 +98,11 @@ class OFXTree(ET.ElementTree):
         # ElementTree.TreeBuilder.close() returns the root.
         # Follow ElementTree API and stash as self._root (so all normal
         # ElementTree methods e.g. find() work normally on our subclass).
-        self._root: ET.Element = cast(ET.Element, parser.close())
-        logger.debug(f"Parsed Element tree root: {self._root}")
+        root = cast(ET.Element, parser.close())
+        self._root = root
+        logger.debug(f"Parsed Element tree root: {root}")
 
-        return self._root
+        return root
 
     @staticmethod
     def _read(source: Any) -> tuple[OFXHeaderType, str]:
