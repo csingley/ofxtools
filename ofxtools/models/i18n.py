@@ -21,7 +21,7 @@ from ofxtools.Types import Decimal, OneOf, SubAggregate
 from ofxtools.utils import override
 
 # 3-letter language codes
-ISO639_2 = (
+ISO639_2: tuple[str, ...] = (
     "AAR",
     "ABK",
     "ACE",

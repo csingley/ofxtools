@@ -287,7 +287,7 @@ class NagString(String[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         # Same as String.__init__(), whose overloads are typed for String[...]
-        Element.__init__(self, required=required)
+        super(String, self).__init__(required=required)
         self.length = length
 
 
@@ -683,7 +683,7 @@ class Time(DateTime[_T]):
 
     def __init__(self, *, required: bool = False) -> None:
         # Bypass DateTime's overloads, which are typed for datetime.datetime
-        Element.__init__(self, required=required)
+        super(DateTime, self).__init__(required=required)
 
     @override
     def convert(self, value: Any) -> Any:

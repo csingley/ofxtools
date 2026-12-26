@@ -25,7 +25,6 @@ __all__ = ["Aggregate", "ElementList"]
 import logging
 import warnings
 import xml.etree.ElementTree as ET
-from collections import ChainMap
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
@@ -143,7 +142,7 @@ class Aggregate(list[_I], Generic[_I]):
         Positional args interepreted as list items (of variable #).
         kwargs interpreted as singular sub-elements.
         """
-        list.__init__(self)
+        super().__init__()
         self.validate_args(*args, **kwargs)
 
         for attr in self.spec_no_listaggregates:
@@ -418,12 +417,13 @@ class Aggregate(list[_I], Generic[_I]):
 
         Called once at class definition time (via ``__init_subclass__``) rather
         than recomputing on every attribute access.  Ordering is significant for
-        OFX messages and is preserved by combining PEP 520 insertion-order dicts,
-        ``ChainMap``, and Python's MRO.
+        OFX messages and is preserved by merging the classes' PEP 520
+        insertion-order dicts along Python's MRO, from the base classes down:
+        keys keep base-to-derived order, and the most derived class's value wins.
         """
-        # MappingProxyType (from type.__dict__) is read-only; ChainMap stubs
-        # require MutableMapping but only mutates the first map at runtime.
-        superdict: Mapping[str, Any] = ChainMap(*[base.__dict__ for base in cls.mro()])  # type: ignore[arg-type]
+        superdict: dict[str, Any] = {}
+        for base in reversed(cls.mro()):
+            superdict.update(vars(base))
         cls._superdict = superdict
         cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Types.Element)}
         cls.spec_no_listaggregates = {
