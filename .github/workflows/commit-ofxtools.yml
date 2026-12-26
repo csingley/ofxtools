@@ -34,3 +34,33 @@ jobs:
       uses: coverallsapp/github-action@v2
       with:
         path-to-lcov: coverage.lcov
+
+  wheel:
+    # Test the built release artifacts, not the source checkout:
+    # install the wheel normally (not editable) and run the sdist's tests
+    # from outside the repository.
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - name: Build sdist and wheel
+      run: |
+        pip install build
+        python -m build
+    - name: Install the wheel
+      run: pip install "$(ls dist/*.whl)[net]" pytest
+    - name: Check package data
+      working-directory: ${{ runner.temp }}
+      run: |
+        python -c "from importlib.resources import files; p = files('ofxtools'); missing = [f for f in ('py.typed', 'config/fi.cfg', 'config/ofxget_example.cfg') if not (p / f).is_file()]; assert not missing, missing"
+        ofxget list > /dev/null
+    - name: Run the sdist's tests against the installed wheel
+      run: |
+        tar xzf dist/*.tar.gz -C "$RUNNER_TEMP"
+        cd "$RUNNER_TEMP"/ofxtools-*/tests
+        python -c "import ofxtools; assert 'site-packages' in ofxtools.__file__, ofxtools.__file__"
+        pytest -p no:cacheprovider
