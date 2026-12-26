@@ -142,7 +142,7 @@ class Element(Generic[_T]):
             obj.__dict__[self.name] = self.convert(value)
 
     def convert(self, value: Any) -> Any:
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} can't convert {value!r}")
 
     def unconvert(self, value: Any) -> Any:
         if value is None:
@@ -151,7 +151,7 @@ class Element(Generic[_T]):
         return self._unconvert(value)
 
     def _unconvert(self, value: Any) -> Any:
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} can't unconvert {value!r}")
 
     def enforce_required(self, value: Any) -> None:
         if value is None and self.required:
@@ -571,7 +571,7 @@ class DateTime(Element[_T]):
             case _:
                 raise TypeError(
                     f"{value!r} is type '{type(value).__name__}'; "
-                    f"can't convert to {self.__type__}"
+                    + f"can't convert to {self.__type__}"
                 )
 
     def _convert_str(self, value: str) -> datetime.datetime:
@@ -697,7 +697,7 @@ class Time(DateTime[_T]):
             case _:
                 raise TypeError(
                     f"{value!r} is type '{type(value).__name__}'; "
-                    f"can't convert to {self.__type__}"
+                    + f"can't convert to {self.__type__}"
                 )
 
     @override

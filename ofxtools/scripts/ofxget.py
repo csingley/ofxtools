@@ -14,7 +14,6 @@ import getpass
 import itertools
 import json
 import logging
-import logging.config
 import pydoc
 import sys
 import warnings
@@ -317,7 +316,7 @@ def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
     group.add_argument(
         "--password",
         help="Password. Used for scripting. Eg: --password $(/usr/bin/pass mybank/login). Use with "
-        "caution to avoid exposing passwords to the shell and its history.",
+        + "caution to avoid exposing passwords to the shell and its history.",
     )
     group.add_argument(
         "--clientuid",
@@ -325,7 +324,7 @@ def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
         action=UuidAction,
         metavar="UUID4",
         help="Override default CLIENTUID with the specified ID, or with a random ID if "
-        "left unspecified",
+        + "left unspecified",
     )
     group.add_argument("--org", help="FI.ORG")
     group.add_argument("--fid", help="FI.FID")
@@ -523,7 +522,7 @@ def scan_profile(args: ArgsType) -> None:
         timeout=timeout,
     )
 
-    v1, v2, signoninfo = scan_results
+    v1, v2, _ = scan_results
     if (not v2["versions"]) and (not v1["versions"]):
         msg = f"Scan found no working formats for {url}"
         print(msg)
@@ -545,7 +544,7 @@ def _best_scan_format(scan_results: ScanResults) -> MutableMapping[str, Any]:
     False (the default) over True.
     """
     logger.info(f"Choosing best scan result from {scan_results}")
-    v1, v2, signoninfo = scan_results
+    v1, v2, _ = scan_results
     if v2["versions"]:
         logger.debug("Found working OFX version 2")
         result = v2
@@ -662,7 +661,7 @@ def _merge_acctinfo(args: ArgsType, markup: BytesIO) -> None:
             "INVACCTINFO": parse_invacctinfos,
         }
 
-        def _noop(x: Any) -> Any:
+        def _noop(_acctinfos: Any) -> Any:
             return {}
 
         parser_fn = dispatcher.get(clsName, _noop)
@@ -1166,7 +1165,7 @@ def _scan_profile(
     """
     logger.info(
         f"Scanning url={url} org={org} fid={fid} "
-        f"max_workers={max_workers} timeout={timeout}"
+        + f"max_workers={max_workers} timeout={timeout}"
     )
     client = OFXClient(url, org=org, fid=fid, useragent=useragent)
     futures = _queue_scans(client, gen_newfileuid, max_workers, timeout)

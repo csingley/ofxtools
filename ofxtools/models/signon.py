@@ -151,7 +151,7 @@ class SONRQ(Aggregate[MFACHALLENGEA]):
         if not ((userid and userpass) or userkey) or ((userid or userpass) and userkey):
             raise ValueError(
                 f"{cls.__name__} must contain either <USERID> and <USERPASS> "
-                "or <USERKEY>, but not both"
+                + "or <USERKEY>, but not both"
             )
 
         super().validate_args(*args, **kwargs)

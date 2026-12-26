@@ -220,7 +220,7 @@ class Aggregate(list[_I], Generic[_I]):
                 # inherit from ElementList — a model definition error.
                 raise TypeError(
                     f"{clsnm}: non-Aggregate list member {member!r}; "
-                    "classes with ListElement attributes must subclass ElementList"
+                    + "classes with ListElement attributes must subclass ElementList"
                 )
             # Type checked against listaggregates above
             self.append(cast("_I", member))
@@ -309,8 +309,8 @@ class Aggregate(list[_I], Generic[_I]):
             if index <= prev_index and not (is_listmember and prev_is_listmember):
                 raise OFXSpecError(
                     f"Elements out of order: According to the class spec for {clsnm}, "
-                    f"{attrname.upper()} should occur before "
-                    f"{spec[prev_index].upper()}, not after it."
+                    + f"{attrname.upper()} should occur before "
+                    + f"{spec[prev_index].upper()}, not after it."
                 )
 
             # Parse attribute value
