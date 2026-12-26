@@ -137,7 +137,9 @@ def cusip_checksum(base: str) -> str:
     """
 
     def encode(index: int, char: str) -> str:
-        num = {"*": 36, "@": 37, "#": 38}.get(char, int(char, 36))
+        # int() only knows digits and letters, so handle these separately
+        special = {"*": 36, "@": 37, "#": 38}
+        num = special[char] if char in special else int(char, 36)
         return str(num * 2) if index % 2 else str(num)
 
     if len(base) != 8:
