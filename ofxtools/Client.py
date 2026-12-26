@@ -885,7 +885,7 @@ class OFXClient:
 
         else:
             logger.info("Using urllib to post request")
-            handlers = []
+            handlers: list[urllib_request.BaseHandler] = []
             if self.persist_cookies:
                 handlers.append(urllib_request.HTTPCookieProcessor(self.cookiejar))
             opener = urllib_request.build_opener(*handlers)

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
-from typing import TYPE_CHECKING, Any, final
+from typing import TYPE_CHECKING, Any, TypeVar, final
 from xml.etree.ElementTree import indent as indent
 from xml.sax.saxutils import escape
 
@@ -29,6 +29,9 @@ else:
         """Stand-in for ``typing.override`` (Python 3.12+), which only marks
         methods for type checkers and does nothing at runtime."""
         return method
+
+
+_T = TypeVar("_T")
 
 
 class classproperty(property):
@@ -97,8 +100,8 @@ def all_equal(iterable: Iterable[Any]) -> bool:
 
 
 def partition(
-    pred: Callable[..., Any], iterable: Iterable[Any]
-) -> tuple[Iterator[Any], Iterator[Any]]:
+    pred: Callable[[_T], object], iterable: Iterable[_T]
+) -> tuple[Iterator[_T], Iterator[_T]]:
     """
     Use a predicate to partition entries into false entries and true entries
     """

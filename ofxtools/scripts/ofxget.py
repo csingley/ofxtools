@@ -30,7 +30,7 @@ from collections.abc import (
 )
 from io import BytesIO
 from operator import attrgetter
-from typing import Any, cast
+from typing import Any, cast, final
 from urllib import parse as urllib_parse
 from urllib.error import HTTPError, URLError
 
@@ -119,14 +119,26 @@ class UuidAction(argparse.Action):
         setattr(namespace, self.dest, uuid)
 
 
-def make_argparser() -> argparse.ArgumentParser:
-    main_parser = argparse.ArgumentParser(
+@final
+class OfxgetArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that keeps each command's subparser, for printing help"""
+
+    def __init__(self, description: str, prog: str) -> None:
+        super().__init__(description=description, prog=prog)
+        self.subparsers: dict[str, argparse.ArgumentParser] = {}
+
+
+def make_argparser() -> OfxgetArgumentParser:
+    main_parser = OfxgetArgumentParser(
         description="Download OFX financial data", prog="ofxget"
     )
     subparsers_ = main_parser.add_subparsers(
-        title="commands", description=None, help=None
+        title="commands",
+        description=None,
+        help=None,
+        parser_class=argparse.ArgumentParser,
     )
-    subparsers = {}
+    subparsers: dict[str, argparse.ArgumentParser] = {}
 
     subparsers["list"] = add_subparser(
         subparsers_, "list", help="List known reachable OFX servers"
@@ -168,7 +180,7 @@ def make_argparser() -> argparse.ArgumentParser:
         tax=True,
         help=("(EXPERIMENTAL) Download US income tax data on f1099"),
     )
-    main_parser.subparsers = subparsers  # type: ignore[attr-defined]
+    main_parser.subparsers = subparsers
     return main_parser
 
 
@@ -947,7 +959,7 @@ def read_config(cfg: configparser.ConfigParser, section: str) -> Mapping[str, Ar
         return args
 
     proxy = cfg[section]
-    handlers: dict[type | None, Callable[..., ArgType | None]] = {
+    handlers: dict[type | None, Callable[[str], ArgType | None]] = {
         bool: proxy.getboolean,
         int: proxy.getint,
         list: proxy.getlist,
@@ -1099,10 +1111,10 @@ def merge_config(
             msg = f"{err} - please provide a server nickname, or configure 'url'\n"
             print(msg)
             command = merged["request"]
-            make_argparser().subparsers[command].print_help()  # type: ignore[attr-defined]
+            make_argparser().subparsers[command].print_help()
             sys.exit()
 
-        server = _args["server"]
+        server: str = _args["server"]
         # Allow sloppy CLI args - passing URL as "server" positional arg
         if urllib_parse.urlparse(server).scheme:
             merged["url"] = server
@@ -1121,7 +1133,7 @@ def extrargs(args: ArgsType) -> dict[str, Any]:
     return {k: v for k, v in args.items() if v not in NULL_ARGS}
 
 
-def extractns(ns: Any) -> dict[str, Any]:
+def extractns(ns: argparse.Namespace) -> dict[str, Any]:
     """Extract non-null argparse.Namespace"""
     return {k: v for k, v in vars(ns).items() if v is not None}
 
@@ -1204,7 +1216,7 @@ def _queue_scans(
 
     BOOLS = (False, True)
 
-    futures = {}
+    futures: dict[concurrent.futures.Future[Any], ScanMetadata] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers) as executor:
         for version, pretty, close in itertools.product(ofxv1, BOOLS, BOOLS):
             future = executor.submit(
@@ -1421,7 +1433,7 @@ def extract_acctinfos(markup: BytesIO) -> Iterator[AcctInfo]:
 
 
 def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAcctinfo:
-    bankids = []
+    bankids: list[str] = []
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
@@ -1434,7 +1446,7 @@ def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAccti
 
 
 def parse_invacctinfos(acctinfos: Sequence[models.INVACCTINFO]) -> ParsedAcctinfo:
-    brokerids = []
+    brokerids: list[str] = []
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
