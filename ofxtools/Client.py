@@ -58,6 +58,7 @@ from collections.abc import Iterable, Iterator
 from io import BytesIO
 from operator import attrgetter, itemgetter
 from typing import (
+    TYPE_CHECKING,
     Any,
     BinaryIO,
     NamedTuple,
@@ -65,12 +66,17 @@ from typing import (
 )
 
 # 3rd party libs
-try:
+if TYPE_CHECKING:
     import requests
 
-    USE_REQUESTS = True
-except ImportError:
-    USE_REQUESTS = False
+    USE_REQUESTS: bool
+else:
+    try:
+        import requests
+
+        USE_REQUESTS = True
+    except ImportError:
+        USE_REQUESTS = False
 
 
 # local imports

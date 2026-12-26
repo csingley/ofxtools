@@ -30,18 +30,23 @@ from collections.abc import (
 )
 from io import BytesIO
 from operator import attrgetter
-from typing import Any, cast, final
+from typing import TYPE_CHECKING, Any, cast, final
 from urllib import parse as urllib_parse
 from urllib.error import HTTPError, URLError
 
 # 3rd party imports
-try:
-    # No library stub file for module 'keyring'
+if TYPE_CHECKING:
+    # keyring is optional, and not installed for type checking
     import keyring  # type: ignore[import-not-found]
 
-    HAS_KEYRING = True
-except ImportError:
-    HAS_KEYRING = False
+    HAS_KEYRING: bool
+else:
+    try:
+        import keyring
+
+        HAS_KEYRING = True
+    except ImportError:
+        HAS_KEYRING = False
 
 
 # local imports
