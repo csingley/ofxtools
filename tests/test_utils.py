@@ -139,6 +139,30 @@ class CusipTestCase(unittest.TestCase):
         self.assertFalse(validate_cusip("08467020"))
         self.assertFalse(validate_cusip("0846702077"))
 
+    def test_private_placement_numbers(self):
+        # Private placement numbers use "*", "@" or "#" in positions 6 to 8
+        for cusip in (
+            "70432*AA9",  # Paychex of New York, Series A senior notes
+            "70432*AB7",  # Paychex of New York, Series B senior notes
+        ):
+            with self.subTest(cusip=cusip):
+                self.assertEqual(cusip_checksum(cusip[:8]), cusip[8])
+                self.assertTrue(validate_cusip(cusip))
+        self.assertFalse(validate_cusip("70432*AA8"))
+
+    def test_cusip_checksum_special_characters(self):
+        # "*" is 36, "@" is 37 and "#" is 38; doubled in even positions
+        for base, checksum in (
+            ("000000*0", "1"),
+            ("000000@0", "0"),
+            ("000000#0", "9"),
+            ("0000000*", "1"),
+            ("0000000@", "9"),
+            ("0000000#", "7"),
+        ):
+            with self.subTest(base=base):
+                self.assertEqual(cusip_checksum(base), checksum)
+
     def test_cusip2isin(self):
         self.assertEqual(cusip2isin("084670108"), "US0846701086")
 
