@@ -8,6 +8,8 @@ from __future__ import annotations
 __all__ = ["OFX"]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.msgsets import (
     BANKMSGSRQV1,
@@ -44,6 +46,7 @@ StatementRequest = STMTRQ | STMTENDRQ | CCSTMTRQ | CCSTMTENDRQ | INVSTMTRQ
 Statement = STMTRS | STMTENDRS | CCSTMTRS | CCSTMTENDRS | INVSTMTRS
 
 
+@final
 class OFX(Aggregate):
     """OFX Section 2.4.3"""
 

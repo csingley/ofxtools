@@ -29,7 +29,7 @@ __all__ = [
 import logging
 import xml.etree.ElementTree as ET
 from copy import deepcopy
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY
@@ -61,6 +61,7 @@ ASSETCLASSES = (
 )
 
 
+@final
 class SECID(Aggregate):
     """OFX section 13.8.1"""
 
@@ -84,6 +85,7 @@ class SecidAliases:
         return self.secid.uniqueidtype
 
 
+@final
 class SECRQ(Aggregate):
     """OFX section 13.8.2.2"""
 
@@ -94,12 +96,14 @@ class SECRQ(Aggregate):
     requiredMutexes = [["secid", "ticker", "fiid"]]
 
 
+@final
 class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq = ListAggregate(SECRQ)
 
 
+@final
 class SECINFO(Aggregate, SecidAliases):
     """OFX Section 13.8.5.1"""
 
@@ -132,6 +136,7 @@ class SecinfoAliases:
         return self.secinfo.uniqueidtype
 
 
+@final
 class DEBTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.2"""
 
@@ -152,6 +157,7 @@ class DEBTINFO(Aggregate, SecinfoAliases):
     fiassetclass = String(32)
 
 
+@final
 class PORTION(Aggregate):
     """OFX section 13.8.5.3"""
 
@@ -159,12 +165,14 @@ class PORTION(Aggregate):
     percent = Decimal(required=True)
 
 
+@final
 class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion = ListAggregate(PORTION)
 
 
+@final
 class FIPORTION(Aggregate):
     """OFX section 13.8.5.3"""
 
@@ -172,12 +180,14 @@ class FIPORTION(Aggregate):
     percent = Decimal(required=True)
 
 
+@final
 class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion = ListAggregate(FIPORTION)
 
 
+@final
 class MFINFO(Aggregate, SecinfoAliases):
     """OFX section 13.8.5.3"""
 
@@ -219,6 +229,7 @@ class MFINFO(Aggregate, SecinfoAliases):
         return Aggregate.ungroom(elem)
 
 
+@final
 class OPTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.4"""
 
@@ -232,6 +243,7 @@ class OPTINFO(Aggregate, SecinfoAliases):
     fiassetclass = String(32)
 
 
+@final
 class OTHERINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.5"""
 
@@ -241,6 +253,7 @@ class OTHERINFO(Aggregate, SecinfoAliases):
     fiassetclass = String(32)
 
 
+@final
 class STOCKINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.6"""
 
@@ -283,6 +296,7 @@ class STOCKINFO(Aggregate, SecinfoAliases):
         return Aggregate.ungroom(elem)
 
 
+@final
 class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
@@ -293,6 +307,7 @@ class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     stockinfo = ListAggregate(STOCKINFO)
 
 
+@final
 class SECLISTTRNRQ(TrnRq):
     """OFX section 13.8.2.1"""
 
@@ -307,6 +322,7 @@ class SECLISTRS(Aggregate):
     """
 
 
+@final
 class SECLISTTRNRS(TrnRs):
     """OFX section 13.8.2.1"""
 

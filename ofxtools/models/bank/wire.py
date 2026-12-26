@@ -17,6 +17,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO
 from ofxtools.models.base import Aggregate
@@ -25,6 +27,7 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import DateTime, Decimal, OneOf, String, SubAggregate
 
 
+@final
 class WIREBENEFICIARY(Aggregate):
     """OFX section 11.9.1.1.1"""
 
@@ -33,6 +36,7 @@ class WIREBENEFICIARY(Aggregate):
     memo = String(255)
 
 
+@final
 class EXTBANKDESC(Aggregate):
     """OFX section 11.9.1.1.2"""
 
@@ -48,12 +52,14 @@ class EXTBANKDESC(Aggregate):
     phone = String(32)
 
 
+@final
 class WIREDESTBANK(Aggregate):
     """OFX section 11.9.1.1.1"""
 
     extbankdesc = SubAggregate(EXTBANKDESC, required=True)
 
 
+@final
 class WIRERQ(Aggregate):
     """OFX section 11.9.1.1.1"""
 
@@ -65,6 +71,7 @@ class WIRERQ(Aggregate):
     payinstruct = String(255)
 
 
+@final
 class WIRERS(Aggregate):
     """OFX section 11.9.1.2"""
 
@@ -84,18 +91,21 @@ class WIRERS(Aggregate):
     optionalMutexes = [["dtxferprj", "dtposted"]]
 
 
+@final
 class WIRECANRQ(Aggregate):
     """OFX section 11.9.2.1"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class WIRECANRS(Aggregate):
     """OFX section 11.9.2.2"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class WIRETRNRQ(TrnRq):
     """OFX section 11.9.2.1"""
 
@@ -105,6 +115,7 @@ class WIRETRNRQ(TrnRq):
     requiredMutexes = [["wirerq", "wirecanrq"]]
 
 
+@final
 class WIRETRNRS(TrnRs):
     """OFX section 11.9.2.2"""
 

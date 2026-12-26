@@ -35,6 +35,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.base import Aggregate, ElementList
 from ofxtools.models.common import MSGSETCORE
@@ -52,6 +54,7 @@ from ofxtools.Types import (
 )
 
 
+@final
 class PAYERADDR(Aggregate):
     """OFX tax extensions section 2.2.7"""
 
@@ -66,6 +69,7 @@ class PAYERADDR(Aggregate):
     phone = String(32)
 
 
+@final
 class RECADDR(Aggregate):
     """OFX tax extensions section 2.2.8"""
 
@@ -81,6 +85,7 @@ class RECADDR(Aggregate):
     phone = String(32)
 
 
+@final
 class ADDLSTTAXWHAGG(Aggregate):
     """OFX tax extensions section 2.2.9"""
 
@@ -90,6 +95,7 @@ class ADDLSTTAXWHAGG(Aggregate):
     stincome = Decimal()
 
 
+@final
 class STTAXWHAGG(Aggregate):
     """OFX tax extensions section 2.2.10"""
 
@@ -99,6 +105,7 @@ class STTAXWHAGG(Aggregate):
     stdist = Decimal()
 
 
+@final
 class LCLTAXWHAGG(Aggregate):
     """OFX tax extensions section 2.2.10"""
 
@@ -107,6 +114,7 @@ class LCLTAXWHAGG(Aggregate):
     lcldist = Decimal()
 
 
+@final
 class PROCDET_V100(Aggregate):
     """OFX tax extensions section 2.2.11.2"""
 
@@ -141,6 +149,7 @@ class PROCDET_V100(Aggregate):
     requiredMutexes = [["dtaqd", "dtvar"]]
 
 
+@final
 class PROCSUM_V100(Aggregate):
     """OFX tax extensions section 2.2.11.3"""
 
@@ -152,6 +161,7 @@ class PROCSUM_V100(Aggregate):
     sumdescription = String(120)
 
 
+@final
 class EXTDBINFO_V100(Aggregate[PROCSUM_V100 | PROCDET_V100]):
     """OFX tax extensions section 2.2.11.1"""
 
@@ -159,6 +169,7 @@ class EXTDBINFO_V100(Aggregate[PROCSUM_V100 | PROCDET_V100]):
     procdet_v100 = ListAggregate(PROCDET_V100)
 
 
+@final
 class STKBND(Aggregate):
     """OFX tax extensions section 2.2.11"""
 
@@ -167,6 +178,7 @@ class STKBND(Aggregate):
     sbgrosless = Bool()
 
 
+@final
 class FORINCOME(Aggregate):
     """OFX tax extensions section 2.2.12"""
 
@@ -174,6 +186,7 @@ class FORINCOME(Aggregate):
     forincomeallocamt = Decimal()
 
 
+@final
 class FIDIRECTDEPOSITINFO(Aggregate):
     """OFX tax extensions section 2.2.16"""
 
@@ -183,6 +196,7 @@ class FIDIRECTDEPOSITINFO(Aggregate):
     fiaccountnickname = String(32)
 
 
+@final
 class ORIGSTATE(Aggregate):
     """OFX tax extensions section 2.2.12"""
 
@@ -190,6 +204,7 @@ class ORIGSTATE(Aggregate):
     origstateallocamt = Decimal()
 
 
+@final
 class ADDLSTATETAXWHAGG(Aggregate):
     """OFX tax extensions section 2.2.12"""
 
@@ -198,6 +213,7 @@ class ADDLSTATETAXWHAGG(Aggregate):
     statetaxwheld = Decimal(required=True)
 
 
+@final
 class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
     """OFX tax extensions section 2.2.9"""
 
@@ -243,6 +259,7 @@ class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     """OFX tax extensions section 2.2.10"""
 
@@ -291,6 +308,7 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099B_V100(Aggregate):
     """OFX tax extensions section 2.2.11"""
 
@@ -317,6 +335,7 @@ class TAX1099B_V100(Aggregate):
     tinnot = Bool()
 
 
+@final
 class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
     """OFX tax extensions section 2.2.12"""
 
@@ -361,6 +380,7 @@ class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
     ]
 
 
+@final
 class TAX1099DIV_V100(Aggregate[FORINCOME]):
     """OFX tax extensions section 2.2.13"""
 
@@ -402,6 +422,7 @@ class TAX1099DIV_V100(Aggregate[FORINCOME]):
     optionalMutexes = [["forcnt", "forincome"], ["statetaxwheld", "addlstatetaxwhagg"]]
 
 
+@final
 class TAX1099OID_V100(Aggregate[ORIGSTATE]):
     """OFX tax extensions section 2.2.14"""
 
@@ -441,6 +462,7 @@ class TAX1099OID_V100(Aggregate[ORIGSTATE]):
     ]
 
 
+@final
 class TAX1099RQ(ElementList[int]):
     """OFX tax extensions section 2.2.5"""
 
@@ -449,6 +471,7 @@ class TAX1099RQ(ElementList[int]):
     taxyear = ListElement(Integer(4))
 
 
+@final
 class TAX1099RS(
     Aggregate[
         FIDIRECTDEPOSITINFO
@@ -483,18 +506,21 @@ class TAX1099RS(
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099TRNRQ(TrnRq):
     """OFX tax extensions section 2.2.3"""
 
     tax1099rq = SubAggregate(TAX1099RQ, required=True)
 
 
+@final
 class TAX1099TRNRS(TrnRs):
     """OFX tax extensions section 2.2.4"""
 
     tax1099rs = SubAggregate(TAX1099RS)
 
 
+@final
 class TAX1099MSGSRQV1(Aggregate[TAX1099TRNRQ]):
     """OFX tax extensions section 2.2.1"""
 
@@ -511,6 +537,7 @@ class TAX1099MSGSRQV1(Aggregate[TAX1099TRNRQ]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099MSGSRSV1(Aggregate[TAX1099TRNRS]):
     """OFX tax extensions section 2.2.2"""
 
@@ -527,6 +554,7 @@ class TAX1099MSGSRSV1(Aggregate[TAX1099TRNRS]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099MSGSETV1(ElementList[int]):
     """OFX tax extensions section 2.1"""
 
@@ -546,6 +574,7 @@ class TAX1099MSGSETV1(ElementList[int]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class TAX1099MSGSET(Aggregate):
     """OFX tax extensions section 2.1"""
 

@@ -16,6 +16,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.xfer import XFERINFO, XFERPRCSTS
 from ofxtools.models.base import Aggregate
@@ -24,12 +26,14 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import DateTime, OneOf, String, SubAggregate
 
 
+@final
 class INTERRQ(Aggregate):
     """OFX section 11.8.2.1"""
 
     xferinfo = SubAggregate(XFERINFO, required=True)
 
 
+@final
 class INTERRS(Aggregate):
     """OFX section 11.8.2.2"""
 
@@ -45,6 +49,7 @@ class INTERRS(Aggregate):
     optionalMutexes = [["dtxferprj", "dtposted"]]
 
 
+@final
 class INTERMODRQ(Aggregate):
     """OFX section 11.8.3.1"""
 
@@ -52,12 +57,14 @@ class INTERMODRQ(Aggregate):
     xferinfo = SubAggregate(XFERINFO, required=True)
 
 
+@final
 class INTERCANRQ(Aggregate):
     """OFX section 11.8.4.1"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class INTERMODRS(Aggregate):
     """OFX section 11.8.3.2"""
 
@@ -66,12 +73,14 @@ class INTERMODRS(Aggregate):
     xferprcsts = SubAggregate(XFERPRCSTS)
 
 
+@final
 class INTERCANRS(Aggregate):
     """OFX section 11.8.4.2"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class INTERTRNRQ(TrnRq):
     """OFX section 11.8.2.1"""
 
@@ -82,6 +91,7 @@ class INTERTRNRQ(TrnRq):
     requiredMutexes = [["interrq", "intermodrq", "intercanrq"]]
 
 
+@final
 class INTERTRNRS(TrnRs):
     """OFX section 11.8.2.2"""
 

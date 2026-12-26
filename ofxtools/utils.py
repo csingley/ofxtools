@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
-from typing import Any
+from typing import Any, final
 from xml.etree.ElementTree import indent as indent
 from xml.sax.saxutils import escape
 
@@ -282,6 +282,7 @@ def findEaster(year: int) -> datetime.date:
     return datetime.date(y, m, d)
 
 
+@final
 class NYSEcalendar:
     """
     NYSE holiday calendar.

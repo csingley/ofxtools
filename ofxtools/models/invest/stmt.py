@@ -29,6 +29,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY_CODES
@@ -66,6 +68,7 @@ LOANPMTFREQUENCIES = (
 )
 
 
+@final
 class INCPOS(Aggregate):
     """OFX section 13.9.1.2"""
 
@@ -73,6 +76,7 @@ class INCPOS(Aggregate):
     include = Bool(required=True)
 
 
+@final
 class INVSTMTRQ(Aggregate):
     """OFX section 13.9.1.2"""
 
@@ -86,6 +90,7 @@ class INVSTMTRQ(Aggregate):
     inctranimg = Bool()
 
 
+@final
 class INVBAL(Aggregate):
     """OFX section 13.9.2.7"""
 
@@ -96,6 +101,7 @@ class INVBAL(Aggregate):
     ballist = SubAggregate(BALLIST)
 
 
+@final
 class INV401KBAL(Aggregate):
     """OFX section 13.9.2.9"""
 
@@ -111,6 +117,7 @@ class INV401KBAL(Aggregate):
     ballist = SubAggregate(BALLIST)
 
 
+@final
 class MATCHINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -122,6 +129,7 @@ class MATCHINFO(Aggregate):
     basematchpct = Decimal()
 
 
+@final
 class CONTRIBSECURITY(Aggregate):
     """OFX section 13.9.3"""
 
@@ -158,6 +166,7 @@ class CONTRIBSECURITY(Aggregate):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
@@ -172,6 +181,7 @@ class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class VESTINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -179,6 +189,7 @@ class VESTINFO(Aggregate):
     vestpct = Decimal(required=True)
 
 
+@final
 class LOANINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -242,6 +253,7 @@ class PERIODTODATE(Aggregate, ToDateMixin):
     """OFX section 13.9.3"""
 
 
+@final
 class INV401KSUMMARY(Aggregate):
     """OFX section 13.9.3"""
 
@@ -250,6 +262,7 @@ class INV401KSUMMARY(Aggregate):
     periodtodate = SubAggregate(PERIODTODATE)
 
 
+@final
 class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
@@ -268,6 +281,7 @@ class INV401K(Aggregate[VESTINFO | LOANINFO]):
     inv401ksummary = SubAggregate(INV401KSUMMARY)
 
 
+@final
 class INVSTMTRS(Aggregate):
     """OFX section 13.9.2.1"""
 
@@ -304,12 +318,14 @@ class INVSTMTRS(Aggregate):
         return self.invbal
 
 
+@final
 class INVSTMTTRNRQ(TrnRq):
     """OFX section 13.9.1.1"""
 
     invstmtrq = SubAggregate(INVSTMTRQ, required=True)
 
 
+@final
 class INVSTMTTRNRS(TrnRs):
     """OFX section 13.9.2.1"""
 

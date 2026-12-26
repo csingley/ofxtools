@@ -37,7 +37,7 @@ import datetime
 import decimal
 import re
 import warnings
-from typing import Any, Generic, Literal, TypeVar, overload
+from typing import Any, Generic, Literal, TypeVar, final, overload
 from xml.sax import saxutils
 
 # local imports
@@ -156,6 +156,7 @@ class Element(Generic[_T]):
             raise OFXSpecError(f"{self.__class__.__name__}: Value is required")
 
 
+@final
 class Bool(Element[_T]):
     mapping = {"Y": True, "N": False}
     reverse_mapping = {True: "Y", False: "N"}
@@ -252,6 +253,7 @@ class String(Element[_T]):
                 )
 
 
+@final
 class NagString(String[_T]):
     """String that raises a warning when length is exceeded.
 
@@ -648,6 +650,7 @@ TIME_REGEX = re.compile(
 )
 
 
+@final
 class Time(DateTime[_T]):
     """OFX Section 3.2.8.3"""
 

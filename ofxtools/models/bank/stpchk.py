@@ -15,6 +15,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM
 from ofxtools.models.base import Aggregate
@@ -23,6 +25,7 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import DateTime, Decimal, ListAggregate, OneOf, String, SubAggregate
 
 
+@final
 class CHKRANGE(Aggregate):
     """OFX section 11.6.1.1.1"""
 
@@ -30,6 +33,7 @@ class CHKRANGE(Aggregate):
     chknumend = String(12)
 
 
+@final
 class CHKDESC(Aggregate):
     """OFX section 11.6.1.1.2"""
 
@@ -39,6 +43,7 @@ class CHKDESC(Aggregate):
     trnamt = Decimal()
 
 
+@final
 class STPCHKRQ(Aggregate):
     """OFX section 11.6.1.1"""
 
@@ -49,6 +54,7 @@ class STPCHKRQ(Aggregate):
     requiredMutexes = [["chkrange", "chkdesc"]]
 
 
+@final
 class STPCHKNUM(Aggregate, Origcurrency):
     """OFX section 11.6.1.2.1"""
 
@@ -64,6 +70,7 @@ class STPCHKNUM(Aggregate, Origcurrency):
     optionalMutexes = [["currency", "origcurrency"]]
 
 
+@final
 class STPCHKRS(Aggregate[STPCHKNUM]):
     """OFX section 11.6.1.1"""
 
@@ -74,12 +81,14 @@ class STPCHKRS(Aggregate[STPCHKNUM]):
     feemsg = String(80, required=True)
 
 
+@final
 class STPCHKTRNRQ(TrnRq):
     """OFX section 11.6.1.1"""
 
     stpchkrq = SubAggregate(STPCHKRQ, required=True)
 
 
+@final
 class STPCHKTRNRS(TrnRs):
     """OFX section 11.6.1.2"""
 

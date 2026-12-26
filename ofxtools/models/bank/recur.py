@@ -24,6 +24,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.interxfer import INTERRQ, INTERRS
 from ofxtools.models.bank.xfer import INTRARQ, INTRARS
@@ -44,6 +46,7 @@ FREQUENCIES = (
 )
 
 
+@final
 class RECURRINST(Aggregate):
     """OFX section 10.2"""
 
@@ -51,6 +54,7 @@ class RECURRINST(Aggregate):
     freq = OneOf(*FREQUENCIES, required=True)
 
 
+@final
 class RECINTRARQ(Aggregate):
     """OFX section 11.10.1.1"""
 
@@ -58,6 +62,7 @@ class RECINTRARQ(Aggregate):
     intrarq = SubAggregate(INTRARQ, required=True)
 
 
+@final
 class RECINTRARS(Aggregate):
     """OFX section 11.10.1.2"""
 
@@ -66,6 +71,7 @@ class RECINTRARS(Aggregate):
     intrars = SubAggregate(INTRARS, required=True)
 
 
+@final
 class RECINTRAMODRQ(Aggregate):
     """OFX section 11.10.2.1"""
 
@@ -75,6 +81,7 @@ class RECINTRAMODRQ(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECINTRAMODRS(Aggregate):
     """OFX section 11.10.2.2"""
 
@@ -84,6 +91,7 @@ class RECINTRAMODRS(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECINTRACANRQ(Aggregate):
     """OFX section 11.10.3.1"""
 
@@ -91,6 +99,7 @@ class RECINTRACANRQ(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECINTRACANRS(Aggregate):
     """OFX section 11.10.3.2"""
 
@@ -98,6 +107,7 @@ class RECINTRACANRS(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECINTRATRNRQ(TrnRq):
     """OFX section 11.10.1.1"""
 
@@ -108,6 +118,7 @@ class RECINTRATRNRQ(TrnRq):
     requiredMutexes = [["recintrarq", "recintramodrq", "recintracanrq"]]
 
 
+@final
 class RECINTRATRNRS(TrnRs):
     """OFX section 11.10.1.2"""
 
@@ -118,6 +129,7 @@ class RECINTRATRNRS(TrnRs):
     optionalMutexes = [["recintrars", "recintramodrs", "recintracanrs"]]
 
 
+@final
 class RECINTERRQ(Aggregate):
     """OFX section 11.10.4.1"""
 
@@ -125,6 +137,7 @@ class RECINTERRQ(Aggregate):
     interrq = SubAggregate(INTERRQ, required=True)
 
 
+@final
 class RECINTERRS(Aggregate):
     """OFX section 11.10.4.2"""
 
@@ -133,6 +146,7 @@ class RECINTERRS(Aggregate):
     interrs = SubAggregate(INTERRS, required=True)
 
 
+@final
 class RECINTERMODRQ(Aggregate):
     """OFX section 11.10.5.1"""
 
@@ -142,6 +156,7 @@ class RECINTERMODRQ(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECINTERMODRS(Aggregate):
     """OFX section 11.10.5.2"""
 
@@ -151,6 +166,7 @@ class RECINTERMODRS(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECINTERCANRQ(Aggregate):
     """OFX section 11.10.6.1"""
 
@@ -158,6 +174,7 @@ class RECINTERCANRQ(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECINTERCANRS(Aggregate):
     """OFX section 11.10.6.2"""
 
@@ -165,6 +182,7 @@ class RECINTERCANRS(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECINTERTRNRQ(TrnRq):
     """OFX section 11.10.5.1"""
 
@@ -175,6 +193,7 @@ class RECINTERTRNRQ(TrnRq):
     requiredMutexes = [["recinterrq", "recintermodrq", "recintercanrq"]]
 
 
+@final
 class RECINTERTRNRS(TrnRs):
     """OFX section 11.10.5.2"""
 

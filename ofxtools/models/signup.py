@@ -42,6 +42,7 @@ __all__ = [
 # stdlib imports
 import itertools
 import operator
+from typing import final
 
 from ofxtools.models.bank import (
     BANKACCTFROM,
@@ -65,6 +66,7 @@ from ofxtools.Types import Bool, DateTime, ListAggregate, OneOf, String, SubAggr
 SVCS = ("BANKSVC", "BPSVC", "INVSVC", "PRESSVC")
 
 
+@final
 class ENROLLRQ(Aggregate):
     """OFX section 8.4.2"""
 
@@ -96,6 +98,7 @@ class ENROLLRQ(Aggregate):
     ]
 
 
+@final
 class ENROLLRS(Aggregate):
     """OFX section 8.4.3"""
 
@@ -104,18 +107,21 @@ class ENROLLRS(Aggregate):
     dtexpire = DateTime()
 
 
+@final
 class ENROLLTRNRQ(TrnRq):
     """OFX section 8.4.2"""
 
     enrollrq = SubAggregate(ENROLLRQ, required=True)
 
 
+@final
 class ENROLLTRNRS(TrnRs):
     """OFX section 8.4.3"""
 
     enrollrs = SubAggregate(ENROLLRS)
 
 
+@final
 class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     """
     OFX section 8.5.3
@@ -167,12 +173,14 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
         return f"<{self.__class__.__name__} desc='{self.desc}' phone='{self.phone}' len={len(self)}>"
 
 
+@final
 class ACCTINFORQ(Aggregate):
     """OFX section 8.5.1"""
 
     dtacctup = DateTime(required=True)
 
 
+@final
 class ACCTINFORS(Aggregate[ACCTINFO]):
     """OFX section 8.5.2"""
 
@@ -183,18 +191,21 @@ class ACCTINFORS(Aggregate[ACCTINFO]):
         return f"<{self.__class__.__name__} dtacctup='{self.dtacctup}' len={len(self)}>"
 
 
+@final
 class ACCTINFOTRNRQ(TrnRq):
     """OFX section 8.5"""
 
     acctinforq = SubAggregate(ACCTINFORQ, required=True)
 
 
+@final
 class ACCTINFOTRNRS(TrnRs):
     """OFX section 8.5.2"""
 
     acctinfors = SubAggregate(ACCTINFORS)
 
 
+@final
 class SVCADD(Aggregate):
     """OFX section 8.6.1.1"""
 
@@ -205,6 +216,7 @@ class SVCADD(Aggregate):
     requiredMutexes = [["bankacctto", "ccacctto", "invacctto"]]
 
 
+@final
 class SVCCHG(Aggregate):
     """OFX section 8.6.1.2"""
 
@@ -221,6 +233,7 @@ class SVCCHG(Aggregate):
     ]
 
 
+@final
 class SVCDEL(Aggregate):
     """OFX section 8.6.1.1"""
 
@@ -231,6 +244,7 @@ class SVCDEL(Aggregate):
     requiredMutexes = [["bankacctfrom", "ccacctfrom", "invacctfrom"]]
 
 
+@final
 class ACCTRQ(Aggregate):
     """OFX section 8.6.1"""
 
@@ -242,6 +256,7 @@ class ACCTRQ(Aggregate):
     requiredMutexes = [["svcadd", "svcchg", "svcdel"]]
 
 
+@final
 class ACCTRS(Aggregate):
     """OFX section 8.6.2"""
 
@@ -254,30 +269,35 @@ class ACCTRS(Aggregate):
     requiredMutexes = [["svcadd", "svcchg", "svcdel"]]
 
 
+@final
 class ACCTTRNRQ(TrnRq):
     """OFX section 8.6.1"""
 
     acctrq = SubAggregate(ACCTRQ, required=True)
 
 
+@final
 class ACCTTRNRS(TrnRs):
     """OFX section 8.6.2"""
 
     acctrs = SubAggregate(ACCTRS)
 
 
+@final
 class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
     """OFX section 8.6.4.1"""
 
     accttrnrq = ListAggregate(ACCTTRNRQ)
 
 
+@final
 class ACCTSYNCRS(SyncRsList[ACCTTRNRS]):
     """OFX section 8.6.4.2"""
 
     accttrnrs = ListAggregate(ACCTTRNRS)
 
 
+@final
 class CHGUSERINFORQ(Aggregate):
     """OFX section 8.7.1"""
 
@@ -296,6 +316,7 @@ class CHGUSERINFORQ(Aggregate):
     email = String(80)
 
 
+@final
 class CHGUSERINFORS(Aggregate):
     """OFX section 8.7.2"""
 
@@ -315,30 +336,35 @@ class CHGUSERINFORS(Aggregate):
     dtinfochg = DateTime(required=True)
 
 
+@final
 class CHGUSERINFOTRNRQ(TrnRq):
     """OFX section 8.7"""
 
     chguserinforq = SubAggregate(CHGUSERINFORQ, required=True)
 
 
+@final
 class CHGUSERINFOTRNRS(TrnRs):
     """OFX section 8.7"""
 
     chguserinfors = SubAggregate(CHGUSERINFORS)
 
 
+@final
 class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
     """OFX section 8.7.4.1"""
 
     chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
 
 
+@final
 class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
     """OFX section 8.7.4.2"""
 
     chguserinfotrnrs = ListAggregate(CHGUSERINFOTRNRS)
 
 
+@final
 class SIGNUPMSGSRQV1(
     Aggregate[ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ]
 ):
@@ -350,6 +376,7 @@ class SIGNUPMSGSRQV1(
     chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
 
 
+@final
 class SIGNUPMSGSRSV1(
     Aggregate[ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS]
 ):
@@ -361,24 +388,28 @@ class SIGNUPMSGSRSV1(
     chguserinfotrnrs = ListAggregate(CHGUSERINFOTRNRS)
 
 
+@final
 class CLIENTENROLL(Aggregate):
     """OFX section 8.8"""
 
     acctrequired = Bool(required=True)
 
 
+@final
 class WEBENROLL(Aggregate):
     """OFX section 8.8"""
 
     url = String(255, required=True)
 
 
+@final
 class OTHERENROLL(Aggregate):
     """OFX section 8.8"""
 
     message = String(80, required=True)
 
 
+@final
 class SIGNUPMSGSETV1(Aggregate):
     """OFX section 8.8"""
 
@@ -397,6 +428,7 @@ class SIGNUPMSGSETV1(Aggregate):
     ]
 
 
+@final
 class SIGNUPMSGSET(Aggregate):
     """OFX section 8.8"""
 

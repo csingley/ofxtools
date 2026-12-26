@@ -9,7 +9,7 @@ __all__ = ["LANG_CODES", "CURRENCY_CODES", "COUNTRY_CODES", "CURRENCY", "ORIGCUR
 
 # stdlib imports
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 if TYPE_CHECKING:
     import decimal
@@ -1207,6 +1207,7 @@ ISO3166_1a3 = (
 COUNTRY_CODES = ISO3166_1a3
 
 
+@final
 class CURRENCY(Aggregate):
     """OFX section 5.2"""
 
@@ -1214,6 +1215,7 @@ class CURRENCY(Aggregate):
     cursym = OneOf(*CURRENCY_CODES, required=True)
 
 
+@final
 class ORIGCURRENCY(Aggregate):
     """OFX section 5.2"""
 

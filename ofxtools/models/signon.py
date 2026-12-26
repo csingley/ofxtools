@@ -31,6 +31,8 @@ __all__ = [
 
 # stdlib imports
 
+from typing import final
+
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import MSGSETCORE, STATUS
@@ -90,6 +92,7 @@ MFAPHRASEIDS = {
 }
 
 
+@final
 class FI(Aggregate):
     """OFX section 2.5.1.8"""
 
@@ -97,6 +100,7 @@ class FI(Aggregate):
     fid = String(32)
 
 
+@final
 class MFACHALLENGE(Aggregate):
     """OFX Section 2.5.4.2"""
 
@@ -104,6 +108,7 @@ class MFACHALLENGE(Aggregate):
     mfaphraselabel = String(64)
 
 
+@final
 class MFACHALLENGEA(Aggregate):
     """OFX Section 2.5.4.5"""
 
@@ -111,6 +116,7 @@ class MFACHALLENGEA(Aggregate):
     mfaphrasea = String(64, required=True)
 
 
+@final
 class SONRQ(Aggregate[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
@@ -149,6 +155,7 @@ class SONRQ(Aggregate[MFACHALLENGEA]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class SONRS(Aggregate):
     """OFX section 2.5.1.3"""
 
@@ -178,6 +185,7 @@ class SONRS(Aggregate):
         return self.fi.fid
 
 
+@final
 class PINCHRQ(Aggregate):
     """OFX Section 2.5.2.1"""
 
@@ -185,6 +193,7 @@ class PINCHRQ(Aggregate):
     newuserpass = String(32, required=True)
 
 
+@final
 class PINCHRS(Aggregate):
     """OFX Section 2.5.2.2"""
 
@@ -192,18 +201,21 @@ class PINCHRS(Aggregate):
     dtchanged = DateTime()
 
 
+@final
 class PINCHTRNRQ(TrnRq):
     """OFX Section 2.5.2.1"""
 
     pinchrq = SubAggregate(PINCHRQ, required=True)
 
 
+@final
 class PINCHTRNRS(TrnRs):
     """OFX Section 2.5.2.2"""
 
     pinchrs = SubAggregate(PINCHRS, required=True)
 
 
+@final
 class CHALLENGERQ(Aggregate):
     """OFX Section 2.5.3.1"""
 
@@ -211,6 +223,7 @@ class CHALLENGERQ(Aggregate):
     ficertid = String(64)
 
 
+@final
 class CHALLENGERS(Aggregate):
     """OFX Section 2.5.3.2"""
 
@@ -219,24 +232,28 @@ class CHALLENGERS(Aggregate):
     ficertid = String(64, required=True)
 
 
+@final
 class CHALLENGETRNRQ(TrnRq):
     """OFX Section 2.5.3.1"""
 
     challengerq = SubAggregate(CHALLENGERQ, required=True)
 
 
+@final
 class CHALLENGETRNRS(TrnRs):
     """OFX Section 2.5.3.2"""
 
     challengers = SubAggregate(CHALLENGERS, required=True)
 
 
+@final
 class MFACHALLENGERQ(Aggregate):
     """OFX Section 2.5.4.1"""
 
     dtclient = DateTime(required=True)
 
 
+@final
 class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
@@ -251,18 +268,21 @@ class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class MFACHALLENGETRNRQ(TrnRq):
     """OFX Section 2.5.4.1"""
 
     mfachallengerq = SubAggregate(MFACHALLENGERQ, required=True)
 
 
+@final
 class MFACHALLENGETRNRS(TrnRs):
     """OFX Section 2.5.4.2"""
 
     mfachallengers = SubAggregate(MFACHALLENGERS, required=True)
 
 
+@final
 class SIGNONMSGSRQV1(Aggregate):
     """OFX Section 2.5"""
 
@@ -272,6 +292,7 @@ class SIGNONMSGSRQV1(Aggregate):
     mfachallengetrnrq = SubAggregate(MFACHALLENGETRNRQ)
 
 
+@final
 class SIGNONMSGSRSV1(Aggregate):
     """OFX Section 2.5"""
 
@@ -281,12 +302,14 @@ class SIGNONMSGSRSV1(Aggregate):
     mfachallengetrnrs = SubAggregate(MFACHALLENGETRNRS)
 
 
+@final
 class SIGNONMSGSETV1(Aggregate):
     """OFX section 2.5.5"""
 
     msgsetcore = SubAggregate(MSGSETCORE, required=True)
 
 
+@final
 class SIGNONMSGSET(Aggregate):
     """OFX section 2.5.5"""
 

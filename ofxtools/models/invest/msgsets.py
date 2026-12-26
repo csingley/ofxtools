@@ -16,6 +16,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import MSGSETCORE
@@ -47,6 +49,7 @@ from ofxtools.Types import Bool, ListAggregate, SubAggregate, Unsupported
 SecInfo = DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO
 
 
+@final
 class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
     """OFX section 13.7.1.2.1"""
 
@@ -65,6 +68,7 @@ class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
         return stmts
 
 
+@final
 class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
     """OFX section 13.7.1.2.2"""
 
@@ -86,6 +90,7 @@ class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
         return stmts
 
 
+@final
 class INVSTMTMSGSETV1(Aggregate):
     """OFX section 13.7.1.1"""
 
@@ -100,18 +105,21 @@ class INVSTMTMSGSETV1(Aggregate):
     imageprof = Unsupported()
 
 
+@final
 class INVSTMTMSGSET(Aggregate):
     """OFX section 13.7.1.1"""
 
     invstmtmsgsetv1 = SubAggregate(INVSTMTMSGSETV1, required=True)
 
 
+@final
 class SECLISTMSGSRQV1(Aggregate[SECLISTTRNRQ]):
     """OFX section 13.7.2.2.1"""
 
     seclisttrnrq = ListAggregate(SECLISTTRNRQ)
 
 
+@final
 class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
     """OFX section 13.7.2.2.2"""
 
@@ -132,6 +140,7 @@ class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
         return securities
 
 
+@final
 class SECLISTMSGSETV1(Aggregate):
     """OFX section 13.7.2.1"""
 
@@ -139,6 +148,7 @@ class SECLISTMSGSETV1(Aggregate):
     seclistrqdnld = Bool(required=True)
 
 
+@final
 class SECLISTMSGSET(Aggregate):
     """OFX section 13.7.2.1"""
 

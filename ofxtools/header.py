@@ -32,7 +32,7 @@ __all__ = [
 import codecs
 import logging
 import re
-from typing import Any, BinaryIO, TypeAlias, cast
+from typing import Any, BinaryIO, TypeAlias, cast, final
 
 # local imports
 from ofxtools import Types
@@ -73,6 +73,7 @@ class OFXHeaderBase:
         return header, headermatch.end()
 
 
+@final
 class OFXHeaderV1(OFXHeaderBase):
     """Header for OFX version 1"""
 
@@ -171,6 +172,7 @@ class OFXHeaderV1(OFXHeaderBase):
         return lines
 
 
+@final
 class OFXHeaderV2(OFXHeaderBase):
     """Header for OFX version 2"""
 
