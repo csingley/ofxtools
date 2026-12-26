@@ -58,7 +58,7 @@ class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     intratrnrq = ListAggregate(INTRATRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
 class INTRASYNCRS(SyncRsList[INTRATRNRS]):
@@ -78,7 +78,7 @@ class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     intertrnrq = ListAggregate(INTERTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
 class INTERSYNCRS(SyncRsList[INTERTRNRS]):
@@ -112,7 +112,7 @@ class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     recintratrnrq = ListAggregate(RECINTRATRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
 class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
@@ -132,7 +132,7 @@ class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     recintertrnrq = ListAggregate(RECINTERTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
 class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
@@ -154,7 +154,7 @@ class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     bankmailtrnrq = ListAggregate(BANKMAILTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
 class BANKMAILSYNCRS(SyncRsList[BANKMAILTRNRS]):

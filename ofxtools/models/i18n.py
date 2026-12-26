@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 from ofxtools.models.base import Aggregate
 
 # local imports
-from ofxtools.Types import Decimal, OneOf
+from ofxtools.Types import Decimal, OneOf, SubAggregate
 
 # 3-letter language codes
 ISO639_2 = (
@@ -1226,7 +1226,7 @@ class CurrencyAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        currency: CURRENCY | None
+        currency: SubAggregate[CURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
@@ -1250,7 +1250,7 @@ class Origcurrency(CurrencyAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        origcurrency: ORIGCURRENCY | None
+        origcurrency: SubAggregate[ORIGCURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:

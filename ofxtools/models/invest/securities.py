@@ -73,7 +73,7 @@ class SecidAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        secid: SECID
+        secid: SubAggregate[SECID]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:
@@ -121,7 +121,7 @@ class SecinfoAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        secinfo: SECINFO
+        secinfo: SubAggregate[SECINFO]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:

@@ -47,9 +47,8 @@ class INVPOS(Aggregate, SecidAliases, CurrencyAliases):
 class InvposAliases:
     """Mixin providing shortcuts to INVPOS attributes, for POS* wrappers"""
 
-    # Annotated directly, rather than under TYPE_CHECKING, since this module
-    # doesn't otherwise import typing.
-    invpos: INVPOS
+    # Defined by the POS* Aggregate subclasses that use this mixin
+    invpos: SubAggregate[INVPOS]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:

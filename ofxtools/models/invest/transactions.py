@@ -112,7 +112,7 @@ class InvtranAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invtran: INVTRAN
+        invtran: SubAggregate[INVTRAN]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def fitid(self) -> str:
@@ -239,7 +239,7 @@ class InvbuyAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invbuy: INVBUY
+        invbuy: SubAggregate[INVBUY]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _trade(self) -> INVBUY:
@@ -251,7 +251,7 @@ class InvsellAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invsell: INVSELL
+        invsell: SubAggregate[INVSELL]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _trade(self) -> INVSELL:
