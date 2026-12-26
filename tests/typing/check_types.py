@@ -126,7 +126,7 @@ def check_properties(
     assert_type(stmtrs.account, BANKACCTFROM)
     assert_type(stmtrs.transactions, BANKTRANLIST | None)
     assert_type(stmtrs.balance, LEDGERBAL)
-    assert_type(stmtrs.trnuid, str)
+    assert_type(stmtrs.trnuid, str | None)
     assert_type(stmtrs.cltcookie, str | None)
     assert_type(ccstmtrs.account, CCACCTFROM)
     assert_type(invstmtrs.account, INVACCTFROM)

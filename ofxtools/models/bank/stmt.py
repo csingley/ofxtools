@@ -269,9 +269,9 @@ class STMTRS(Aggregate):
     mktginfo = String(360)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
     @property
     def account(self) -> BANKACCTFROM:
@@ -342,9 +342,9 @@ class CCSTMTRS(Aggregate):
     mktginfo = String(360)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
     @property
     def account(self) -> CCACCTFROM:

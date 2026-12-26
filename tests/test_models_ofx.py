@@ -235,6 +235,15 @@ class OfxTestCase(unittest.TestCase, base.TestAggregate):
             self.assertEqual(stmt.trnuid, "DEADBEEF")
             self.assertEqual(stmt.cltcookie, "B00B135")
 
+    def testTrnuidWithoutStatementsProperty(self):
+        # A *RS reached without going through ``statements`` has no
+        # TRNUID/CLTCOOKIE copied onto it; they read as None
+        instance = Aggregate.from_etree(self.root)
+        stmtrs = instance.bankmsgsrsv1[0].stmtrs
+        self.assertIsInstance(stmtrs, STMTRS)
+        self.assertIsNone(stmtrs.trnuid)
+        self.assertIsNone(stmtrs.cltcookie)
+
 
 if __name__ == "__main__":
     unittest.main()

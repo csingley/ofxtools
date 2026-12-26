@@ -78,9 +78,9 @@ class STMTENDRS(Aggregate[CLOSING]):
     closing = ListAggregate(CLOSING)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
 
 @final
@@ -159,9 +159,9 @@ class CCSTMTENDRS(Aggregate[CCCLOSING]):
     ccclosing = ListAggregate(CCCLOSING)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
 
 @final
