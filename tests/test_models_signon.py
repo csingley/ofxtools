@@ -10,7 +10,7 @@ from xml.etree.ElementTree import Element, SubElement
 import base
 
 # local imports
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, PrivateTagWarning
 from ofxtools.models.common import STATUS
 from ofxtools.models.i18n import LANG_CODES
 from ofxtools.models.signon import (
@@ -264,7 +264,8 @@ class SonrsTestCase(unittest.TestCase, base.TestAggregate):
         root = deepcopy(cls.etree)
         SubElement(root, "INTU.BANKID").text = "12345678"
 
-        sonrs = Aggregate.from_etree(root)
+        with cls.assertWarns(PrivateTagWarning):
+            sonrs = Aggregate.from_etree(root)
         cls.assertIsInstance(sonrs, SONRS)
         # Converted Aggregate should still have 10 values, not 11
         cls.assertEqual(len(sonrs._spec_repr), 10)
