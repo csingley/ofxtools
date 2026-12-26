@@ -56,6 +56,7 @@ ofxget = "ofxtools.scripts.ofxget:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["ofxtools*"]
 
 [tool.setuptools.package-data]
 ofxtools = ["py.typed", "config/*"]
