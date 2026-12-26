@@ -36,6 +36,7 @@ from typing import Any, BinaryIO, TypeAlias, cast, final
 
 # local imports
 from ofxtools import Types
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,7 @@ class OFXHeaderV1(OFXHeaderBase):
     )
 
     @property
+    @override
     def codec(self) -> str:
         """
         String codec used to decode OFX message body.
@@ -152,6 +154,7 @@ class OFXHeaderV1(OFXHeaderBase):
         except ValueError as err:
             raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
 
+    @override
     def __str__(self) -> str:
         # Flat text header
         fields = (
@@ -214,6 +217,7 @@ class OFXHeaderV2(OFXHeaderBase):
         except ValueError as err:
             raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
 
+    @override
     def __str__(self) -> str:
         # XML header
         xml_decl = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>'

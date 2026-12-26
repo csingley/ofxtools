@@ -46,6 +46,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -199,6 +200,7 @@ class MFINFO(Aggregate, SecinfoAliases):
     fimfassetclass = SubAggregate(FIMFASSETCLASS)
 
     @staticmethod
+    @override
     def groom(elem: ET.Element) -> ET.Element:
         """
         Rename all Elements tagged YIELD (reserved Python keyword) to YLD
@@ -214,6 +216,7 @@ class MFINFO(Aggregate, SecinfoAliases):
         return Aggregate.groom(elem)
 
     @staticmethod
+    @override
     def ungroom(elem: ET.Element) -> ET.Element:
         """
         Rename YLD back to YIELD
@@ -266,6 +269,7 @@ class STOCKINFO(Aggregate, SecinfoAliases):
     fiassetclass = String(32)
 
     @staticmethod
+    @override
     def groom(elem: ET.Element) -> ET.Element:
         """
         Rename all Elements tagged YIELD (reserved Python keyword) to YLD
@@ -281,6 +285,7 @@ class STOCKINFO(Aggregate, SecinfoAliases):
         return Aggregate.groom(elem)
 
     @staticmethod
+    @override
     def ungroom(elem: ET.Element) -> ET.Element:
         """
         Rename YLD back to YIELD

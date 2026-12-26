@@ -59,6 +59,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 BUYTYPES = ("BUY", "BUYTOCOVER")
 SELLTYPES = ("SELL", "SELLSHORT")
@@ -246,6 +247,7 @@ class InvbuyAliases(_TradeAliases):
         invbuy: SubAggregate[INVBUY]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _trade(self) -> INVBUY:
         return self.invbuy
 
@@ -258,6 +260,7 @@ class InvsellAliases(_TradeAliases):
         invsell: SubAggregate[INVSELL]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _trade(self) -> INVSELL:
         return self.invsell
 

@@ -51,7 +51,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
-from ofxtools.utils import all_equal
+from ofxtools.utils import all_equal, override
 
 #  OFX section 13.9.3
 LOANPMTFREQUENCIES = (
@@ -150,6 +150,7 @@ class CONTRIBSECURITY(Aggregate):
     othernonvestamt = Decimal()
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         """
         Specify either <xxxPCT> or <xxxAMT>.  The new contributions to each
@@ -173,6 +174,7 @@ class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     contribsecurity = ListAggregate(CONTRIBSECURITY)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         #  "current contribution allocation for a security (1 or more)"
         if len(args) == 0:

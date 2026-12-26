@@ -44,6 +44,7 @@ import ofxtools.models
 
 # local imports
 from ofxtools import Types
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -468,6 +469,7 @@ class Aggregate(list[_I], Generic[_I]):
             if (v := getattr(self, attr)) is not None
         ]
 
+    @override
     def __hash__(self) -> int:  # type: ignore[override]
         """
         Aggregate subclasses list, so it inherits list's __hash__ = None.
@@ -476,6 +478,7 @@ class Aggregate(list[_I], Generic[_I]):
         """
         return object.__hash__(self)
 
+    @override
     def __repr__(self) -> str:
         attrs = [f"{k}={v}" for k, v in self._spec_repr]
         instance_repr = f"{self.__class__.__name__}({', '.join(attrs)})"
@@ -521,6 +524,7 @@ class ElementList(Aggregate[_I]):
             k: v for k, v in cls._superdict.items() if isinstance(v, Types.ListElement)
         }
 
+    @override
     def _apply_args(self, *args: object) -> None:
         # Interpret positional args as contained list items (of variable #)
         if len(self.listaggregates) != 1:
@@ -531,6 +535,7 @@ class ElementList(Aggregate[_I]):
         for member in args:
             self.append(converter.convert(member))
 
+    @override
     def _listAppend(self, root: ET.Element, member: Any) -> None:
         if len(self.listaggregates) != 1:
             raise ValueError(

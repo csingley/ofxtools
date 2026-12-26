@@ -47,6 +47,7 @@ from ofxtools.Types import (
     SubAggregate,
     Unsupported,
 )
+from ofxtools.utils import override
 
 MFAPHRASEIDS = {
     "MFA1": "City of birth",
@@ -141,6 +142,7 @@ class SONRQ(Aggregate[MFACHALLENGEA]):
     ofxextension = Unsupported()
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         #  "Either <USERID> and <USERPASS> or <USERKEY>, but not both"
         userid = kwargs.get("userid", None)
@@ -260,6 +262,7 @@ class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     mfachallenge = ListAggregate(MFACHALLENGE)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "Challenge question aggregate (1 or more)"
         if len(args) == 0:

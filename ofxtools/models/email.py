@@ -35,6 +35,7 @@ from ofxtools.models.wrapperbases import SyncRqList, SyncRsList, TrnRq, TrnRs
 
 # local imports
 from ofxtools.Types import Bool, DateTime, ListAggregate, String, SubAggregate
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,7 @@ class MAIL(Aggregate):
     usehtml = Bool(required=True)
 
     @staticmethod
+    @override
     def groom(elem: ET.Element) -> ET.Element:
         """
         Rename all Elements tagged FROM (reserved Python keyword) to FROM
@@ -68,6 +70,7 @@ class MAIL(Aggregate):
         return Aggregate.groom(elem)
 
     @staticmethod
+    @override
     def ungroom(elem: ET.Element) -> ET.Element:
         """
         Rename FRM back to FROM

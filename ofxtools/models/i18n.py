@@ -18,6 +18,7 @@ from ofxtools.models.base import Aggregate
 
 # local imports
 from ofxtools.Types import Decimal, OneOf, SubAggregate
+from ofxtools.utils import override
 
 # 3-letter language codes
 ISO639_2 = (
@@ -1255,6 +1256,7 @@ class Origcurrency(CurrencyAliases):
         origcurrency: SubAggregate[ORIGCURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
         # N.B. test against None; an Aggregate is a list, so may be falsey
         if self.currency is not None:

@@ -7,21 +7,34 @@ import calendar
 import datetime
 import math
 import os
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
-from typing import Any, final
+from typing import TYPE_CHECKING, Any, final
 from xml.etree.ElementTree import indent as indent
 from xml.sax.saxutils import escape
 
 # local imports
 from ofxtools.lib import NUMBERING_AGENCIES
 
+if sys.version_info >= (3, 12):
+    from typing import override as override
+elif TYPE_CHECKING:
+    from typing_extensions import override as override
+else:
+
+    def override(method):
+        """Stand-in for ``typing.override`` (Python 3.12+), which only marks
+        methods for type checkers and does nothing at runtime."""
+        return method
+
 
 class classproperty(property):
     """Descriptor that makes a classmethod behave like a property."""
 
+    @override
     def __get__(self, cls: Any, owner: type) -> Any:  # type: ignore[override]
         return self.fget.__get__(None, owner)()  # type: ignore[union-attr]
 
@@ -231,14 +244,17 @@ try:
 except ImportError:
     # Otherwise create our own UTC tzinfo.
     class _UTC(datetime.tzinfo):
+        @override
         def tzname(self, dt: datetime.datetime | None) -> str | None:
             """datetime -> string name of time zone."""
             return "UTC"
 
+        @override
         def utcoffset(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
             """datetime -> minutes east of UTC (negative for west of UTC)"""
             return datetime.timedelta(0)
 
+        @override
         def dst(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
             """datetime -> DST offset in minutes east of UTC.
 
@@ -247,6 +263,7 @@ except ImportError:
             """
             return datetime.timedelta(0)
 
+        @override
         def __repr__(self) -> str:
             return "<UTC>"
 

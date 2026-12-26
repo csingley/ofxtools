@@ -57,6 +57,7 @@ from ofxtools.Client import (
 from ofxtools.header import OFXHeaderError
 from ofxtools.Parser import OFXTree, ParseError
 from ofxtools.Types import DateTime
+from ofxtools.utils import override
 
 CONFIGPATH = config.CONFIGDIR / "fi.cfg"
 USERCONFIGPATH = config.USERCONFIGDIR / "ofxget.cfg"
@@ -110,6 +111,7 @@ class UuidAction(argparse.Action):
     Generates a random UUID4 each time called
     """
 
+    @override
     def __call__(
         self, parser: Any, namespace: Any, values: Any, option_string: Any = None
     ) -> None:

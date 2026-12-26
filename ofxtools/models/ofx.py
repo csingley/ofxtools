@@ -39,7 +39,7 @@ from ofxtools.models.signon import SIGNONMSGSRQV1, SIGNONMSGSRSV1, SONRQ, SONRS
 from ofxtools.models.signup import SIGNUPMSGSRQV1, SIGNUPMSGSRSV1
 from ofxtools.models.tax1099 import TAX1099MSGSRQV1, TAX1099MSGSRSV1
 from ofxtools.Types import SubAggregate, Unsupported
-from ofxtools.utils import all_equal
+from ofxtools.utils import all_equal, override
 
 # Statement requests/responses returned by ``OFX.statements``
 StatementRequest = STMTRQ | STMTENDRQ | CCSTMTRQ | CCSTMTENDRQ | INVSTMTRQ
@@ -91,6 +91,7 @@ class OFX(Aggregate):
     requiredMutexes = [["signonmsgsrqv1", "signonmsgsrsv1"]]
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Don't allow mixed *RQ and *RS in the same OFX
         if not all_equal(key[-7:] for key in kwargs):
@@ -99,6 +100,7 @@ class OFX(Aggregate):
 
         super().validate_args(*args, **kwargs)
 
+    @override
     def __repr__(self) -> str:
         s = f"<{self.__class__.__name__} "
         signon = self.signon

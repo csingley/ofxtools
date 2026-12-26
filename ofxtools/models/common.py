@@ -23,6 +23,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 SVCSTATUSES = ["AVAIL", "PEND", "ACTIVE"]
 
@@ -82,6 +83,7 @@ class MSGSETCORE(ElementList[str]):
     ofxextension = SubAggregate(OFXEXTENSION)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         if len(args) == 0:
             raise ValueError(f"{cls.__name__} must contain at least one item")

@@ -118,7 +118,7 @@ from ofxtools.models.tax1099 import (
     TAX1099TRNRQ,
 )
 from ofxtools.Parser import OFXTree
-from ofxtools.utils import UTC
+from ofxtools.utils import UTC, override
 
 AUTH_PLACEHOLDER = f"{'anonymous':0<32}"
 
@@ -260,6 +260,7 @@ class OFXClient:
     brokerid: str | None = None
     persist_cookies: bool = True
 
+    @override
     def __repr__(self) -> str:
         r = (
             "{cls}(url={url!r}, userid={userid!r}, clientuid={clientuid!r}, "

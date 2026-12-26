@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import OFXEXTENSION, STATUS
 from ofxtools.Types import Bool, DateTime, String, SubAggregate
+from ofxtools.utils import override
 
 if TYPE_CHECKING:
     from typing import Any
@@ -66,6 +67,7 @@ class TranList(Aggregate[_I]):
     dtstart = DateTime(required=True)
     dtend = DateTime(required=True)
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} dtstart='{self.dtstart}' dtend='{self.dtend}' len={len(self)}>"
 

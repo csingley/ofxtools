@@ -35,6 +35,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 #  PAYEE is defined in ``ofxtools.models.bank.stmt`` to avoid circular imports.
 
@@ -114,6 +115,7 @@ class EXTDPMT(Aggregate[EXTDPMTINV]):
     extdpmtinv = ListAggregate(EXTDPMTINV)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "At least one of the following: <EXTDPMTDSC>, or <EXTDPMTINV>"
         listitems = [arg.__class__.__name__ for arg in args]
@@ -155,6 +157,7 @@ class EXTDPAYEE(Aggregate):
     daystopay = Integer(3, required=True)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "If <PAYEEID> is present, <IDSCOPE> and <NAME> are required."
         payeeid = kwargs.get("payeeid", None)

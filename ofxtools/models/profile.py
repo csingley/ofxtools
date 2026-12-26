@@ -46,6 +46,7 @@ from ofxtools.Types import (
     SubAggregate,
     Unsupported,
 )
+from ofxtools.utils import override
 
 
 @final
@@ -99,6 +100,7 @@ class MSGSETLIST(
     tax1099msgset = ListAggregate(TAX1099MSGSET)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         #  "[MSGSETLIST contents] One or more message set aggregates"
         if len(args) == 0:

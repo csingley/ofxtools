@@ -38,6 +38,7 @@ from typing import Any, cast
 # local imports
 from ofxtools.header import OFXHeaderType, parse_header
 from ofxtools.models.base import Aggregate
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,7 @@ class OFXTree(ET.ElementTree):
     the root node of the hierarchy.
     """
 
+    @override
     def parse(self, source: Any, parser: Any = None) -> ET.Element:
         """
         Deserialize OFX document into tree of `ElementTree.Element` instances.

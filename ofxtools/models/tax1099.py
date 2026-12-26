@@ -52,6 +52,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 
 @final
@@ -251,6 +252,7 @@ class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
     optionalMutexes = [["sttaxwh", "addlsttaxwhagg"]]
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         if "sttaxwh" in kwargs and "payerstate" not in kwargs:
             raise ValueError(
@@ -294,6 +296,7 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     dtbenefitpmt = DateTime()
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "[IRASEPSIMP] is required if any of the following tags are present in
         # the 1099R aggregate: GROSSDIST, TAXAMT, FEDTAXWH, STTAXWH,
@@ -496,6 +499,7 @@ class TAX1099RS(
     tax1099oid_v100 = ListAggregate(TAX1099OID_V100)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Must contain at least one TAX1099x_Vy
         if len([a for a in args if a.__class__.__name__.startswith("TAX1099")]) == 0:
@@ -527,6 +531,7 @@ class TAX1099MSGSRQV1(Aggregate[TAX1099TRNRQ]):
     tax1099trnrq = ListAggregate(TAX1099TRNRQ)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Must contain at least one TAX1099TRNRQ
         if len(args) == 0:
@@ -544,6 +549,7 @@ class TAX1099MSGSRSV1(Aggregate[TAX1099TRNRS]):
     tax1099trnrs = ListAggregate(TAX1099TRNRS)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Must contain at least one TAX1099TRNRS
         if len(args) == 0:
@@ -564,6 +570,7 @@ class TAX1099MSGSETV1(ElementList[int]):
     taxyearsupported = ListElement(Integer(4))
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Must contain at least one TAXYEARSUPPORTED
         if len(args) == 0:

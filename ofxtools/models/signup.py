@@ -61,6 +61,7 @@ from ofxtools.models.wrapperbases import SyncRqList, SyncRsList, TrnRq, TrnRs
 
 # local imports
 from ofxtools.Types import Bool, DateTime, ListAggregate, OneOf, String, SubAggregate
+from ofxtools.utils import override
 
 # Enums used in aggregate validation
 SVCS = ("BANKSVC", "BPSVC", "INVSVC", "PRESSVC")
@@ -151,6 +152,7 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     #  presacctinfo = ListAggregate(PRESACCTINFO)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # Must contain at least one <xxxACCTINFO>
         if len(args) == 0:
@@ -169,6 +171,7 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
 
         super().validate_args(*args, **kwargs)
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} desc='{self.desc}' phone='{self.phone}' len={len(self)}>"
 
@@ -187,6 +190,7 @@ class ACCTINFORS(Aggregate[ACCTINFO]):
     dtacctup = DateTime(required=True)
     acctinfo = ListAggregate(ACCTINFO)
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} dtacctup='{self.dtacctup}' len={len(self)}>"
 
