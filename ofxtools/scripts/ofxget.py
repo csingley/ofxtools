@@ -35,13 +35,14 @@ from urllib.error import HTTPError, URLError
 
 # 3rd party imports
 if TYPE_CHECKING:
-    # keyring is optional, and not installed for type checking
-    import keyring  # type: ignore[import-not-found]
+    import keyring
+    import keyring.errors
 
     HAS_KEYRING: bool
 else:
     try:
         import keyring
+        import keyring.errors
 
         HAS_KEYRING = True
     except ImportError:
@@ -1544,7 +1545,7 @@ def get_passwd(args: ArgsType) -> str:
             )
         ):
             server = args["server"]
-            logger.debug("Found python-keyring; loading password for {server}")
+            logger.debug(f"Found python-keyring; loading password for {server}")
             try:
                 password = keyring.get_password("ofxtools", server) or ""
             except keyring.errors.KeyringError as err:
