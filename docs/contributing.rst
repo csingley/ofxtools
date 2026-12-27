@@ -23,7 +23,7 @@ Also run the linter and type checkers before submitting:
 
     ruff check ofxtools/ tests/
     mypy
-    pyright ofxtools/ tests/typing/
+    pyright ofxtools/ tests/typing/ tools/
 
 Feel free to `create pull requests`_ on `ofxtools repository on GitHub`_.
 
@@ -646,6 +646,49 @@ Finally, we add the funds transfer profile to the message set.
 All done!
 
 
+Updating to a new OFX Tax Extension
+===================================
+FDX publishes a new version of the `OFX Tax Extension`_ most years, with
+XML schemas (``*.xsd``) alongside the PDF spec.  ``tools/audit_tax_schema.py``
+compares ``ofxtools.models.tax1099`` with them.  Download and unzip the
+schemas, then point the script at the folder holding them:
+
+.. code:: bash
+
+    python tools/audit_tax_schema.py ~/Downloads/OFXTax.v2026.1
+
+It walks the 1099 message set down from ``TAX1099RQ``, ``TAX1099RS`` and
+``TAX1099MSGSETV1``, comparing each model class with the schema type its
+parent uses there, and lists:
+
+* elements missing from the models (``*`` marks required ones), and elements
+  the schemas no longer have;
+* elements out of order, or repeating in one but not the other;
+* value types that differ;
+* where a model is stricter than the schema, which makes ofxtools reject
+  valid data: an element the model requires but the schema doesn't, or a
+  shorter maximum length;
+* schema choices that no ``optionalMutexes``/``requiredMutexes`` group covers.
+
+It exits with status 1 if it lists anything.  Differences ofxtools keeps on
+purpose are in the script's ``ACCEPTED``, which it lists separately.
+
+Keep an element the schema has dropped, as optional, so that files for earlier
+tax years still parse.  The PDF spec says when an element was added or
+dropped (e.g. "New for TY2026"), which the schemas don't.
+
+For a new form, ``--skeleton`` prints a draft model class for a schema type,
+to finish by hand - the ``TODO`` comments at its end flag what it can't
+express, such as choices and repeated elements:
+
+.. code:: bash
+
+    python tools/audit_tax_schema.py ~/Downloads/OFXTax.v2026.1 --skeleton Tax1099NEC_V100
+
+Add its sample to ``tests/test_spec_tax1099_2026.py`` too.
+
+
+.. _OFX Tax Extension: https://financialdataexchange.org/about-fdx/ofx-work-group/
 .. _create pull requests: https://help.github.com/articles/using-pull-requests/
 .. _ofxtools repository on GitHub: https://github.com/csingley/ofxtools
 .. _OFXv2.03: https://financialdataexchange.org/ofx
