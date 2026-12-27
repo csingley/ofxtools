@@ -1,1 +1,2 @@
 recursive-include tests *.py *.ofx
+recursive-include tools *.py
