@@ -2,6 +2,12 @@
 Type converters / validators for OFX data content text, used as attributes
 of OFX model classes.
 
+Model classes (``ofxtools.models``) declare their elements by annotation,
+which ``ofxtools.models.base.Aggregate`` turns into these descriptors; the
+``Length`` and ``Scale`` classes here are metadata for those annotations,
+e.g. ``Annotated[str, Length(32)]``.  The OFX header classes
+(``ofxtools.header``) use the descriptors directly.
+
 Most of the ``ofxtools.Types`` classes correspond to OFX "elements" as defined
 in OFX section 1.3.8, i.e. leaf nodes in the SGML/XML hierarcy that bear textual
 data content.  These Types implement the data types described in OFX section 3.2.8.
@@ -29,6 +35,8 @@ __all__ = [
     "SubAggregate",
     "ListAggregate",
     "Unsupported",
+    "Length",
+    "Scale",
 ]
 
 
@@ -763,6 +771,39 @@ class Time(DateTime[_T]):
                 raise TypeError(
                     f"{value!r} is not an instance of {self.__class__.__name__}"
                 )
+
+
+@final
+class Length:
+    """
+    Maximum length of an element declared by annotation, e.g.
+    ``fitid: Annotated[str, Length(255)]``: characters for ``str``, digits for
+    ``int``.  With ``strict=False``, a ``str`` that's too long only warns (as
+    ``NagString`` does), for data that FIs often send longer than the spec allows.
+    """
+
+    def __init__(self, length: int, *, strict: bool = True) -> None:
+        self.length: int = length
+        self.strict: bool = strict
+
+    @override
+    def __repr__(self) -> str:
+        return f"Length({self.length}, strict={self.strict})"
+
+
+@final
+class Scale:
+    """
+    Decimal places to round to, for a ``decimal.Decimal`` element declared by
+    annotation, e.g. ``Annotated[decimal.Decimal, Scale(2)]``
+    """
+
+    def __init__(self, scale: int) -> None:
+        self.scale: int = scale
+
+    @override
+    def __repr__(self) -> str:
+        return f"Scale({self.scale})"
 
 
 class ListElement(Element[object]):

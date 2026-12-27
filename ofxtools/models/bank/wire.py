@@ -17,109 +17,120 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO
-from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import COUNTRY_CODES, CURRENCY_CODES
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.i18n import CountryCode, CurrencyCode
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
-from ofxtools.Types import DateTime, Decimal, OneOf, String, SubAggregate
+from ofxtools.Types import Length
 
 
 @final
+@typed_init
 class WIREBENEFICIARY(Aggregate):
     """OFX section 11.9.1.1.1"""
 
-    name = String(32, required=True)
-    bankacctto = SubAggregate(BANKACCTTO, required=True)
-    memo = String(255)
+    name: Annotated[str, Length(32)]
+    bankacctto: BANKACCTTO
+    memo: Annotated[str | None, Length(255)] = None
 
 
 @final
+@typed_init
 class EXTBANKDESC(Aggregate):
     """OFX section 11.9.1.1.2"""
 
-    name = String(32, required=True)
-    bankid = String(9, required=True)
-    addr1 = String(32, required=True)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32, required=True)
-    state = String(5, required=True)
-    postalcode = String(11, required=True)
-    country = OneOf(*COUNTRY_CODES)
-    phone = String(32)
+    name: Annotated[str, Length(32)]
+    bankid: Annotated[str, Length(9)]
+    addr1: Annotated[str, Length(32)]
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str, Length(32)]
+    state: Annotated[str, Length(5)]
+    postalcode: Annotated[str, Length(11)]
+    country: CountryCode | None = None
+    phone: Annotated[str | None, Length(32)] = None
 
 
 @final
+@typed_init
 class WIREDESTBANK(Aggregate):
     """OFX section 11.9.1.1.1"""
 
-    extbankdesc = SubAggregate(EXTBANKDESC, required=True)
+    extbankdesc: EXTBANKDESC
 
 
 @final
+@typed_init
 class WIRERQ(Aggregate):
     """OFX section 11.9.1.1.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    wirebeneficiary = SubAggregate(WIREBENEFICIARY, required=True)
-    wiredestbank = SubAggregate(WIREDESTBANK)
-    trnamt = Decimal(required=True)
-    dtdue = DateTime()
-    payinstruct = String(255)
+    bankacctfrom: BANKACCTFROM
+    wirebeneficiary: WIREBENEFICIARY
+    wiredestbank: WIREDESTBANK | None = None
+    trnamt: decimal.Decimal
+    dtdue: datetime.datetime | None = None
+    payinstruct: Annotated[str | None, Length(255)] = None
 
 
 @final
+@typed_init
 class WIRERS(Aggregate):
     """OFX section 11.9.1.2"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    srvrtid = String(10, required=True)
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    wirebeneficiary = SubAggregate(WIREBENEFICIARY, required=True)
-    wiredestbank = SubAggregate(WIREDESTBANK)
-    trnamt = Decimal(required=True)
-    dtdue = DateTime()
-    payinstruct = String(255)
-    dtxferprj = DateTime()
-    dtposted = DateTime()
-    fee = Decimal()
-    confmsg = String(255)
+    curdef: CurrencyCode
+    srvrtid: Annotated[str, Length(10)]
+    bankacctfrom: BANKACCTFROM
+    wirebeneficiary: WIREBENEFICIARY
+    wiredestbank: WIREDESTBANK | None = None
+    trnamt: decimal.Decimal
+    dtdue: datetime.datetime | None = None
+    payinstruct: Annotated[str | None, Length(255)] = None
+    dtxferprj: datetime.datetime | None = None
+    dtposted: datetime.datetime | None = None
+    fee: decimal.Decimal | None = None
+    confmsg: Annotated[str | None, Length(255)] = None
 
     optionalMutexes = [["dtxferprj", "dtposted"]]
 
 
 @final
+@typed_init
 class WIRECANRQ(Aggregate):
     """OFX section 11.9.2.1"""
 
-    srvrtid = String(10, required=True)
+    srvrtid: Annotated[str, Length(10)]
 
 
 @final
+@typed_init
 class WIRECANRS(Aggregate):
     """OFX section 11.9.2.2"""
 
-    srvrtid = String(10, required=True)
+    srvrtid: Annotated[str, Length(10)]
 
 
 @final
+@typed_init
 class WIRETRNRQ(TrnRq):
     """OFX section 11.9.2.1"""
 
-    wirerq = SubAggregate(WIRERQ)
-    wirecanrq = SubAggregate(WIRECANRQ)
+    wirerq: WIRERQ | None = None
+    wirecanrq: WIRECANRQ | None = None
 
     requiredMutexes = [["wirerq", "wirecanrq"]]
 
 
 @final
+@typed_init
 class WIRETRNRS(TrnRs):
     """OFX section 11.9.2.2"""
 
-    wirers = SubAggregate(WIRERS)
-    wirecanrs = SubAggregate(WIRECANRS)
+    wirers: WIRERS | None = None
+    wirecanrs: WIRECANRS | None = None
 
     optionalMutexes = [["wirers", "wirecanrs"]]

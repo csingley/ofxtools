@@ -4,11 +4,24 @@ International support - OFX Section 5
 
 from __future__ import annotations
 
-__all__ = ["LANG_CODES", "CURRENCY_CODES", "COUNTRY_CODES", "CURRENCY", "ORIGCURRENCY"]
+__all__ = [
+    "LANG_CODES",
+    "LangCode",
+    "CURRENCY_CODES",
+    "CurrencyCode",
+    "COUNTRY_CODES",
+    "CountryCode",
+    "CURRENCY",
+    "ORIGCURRENCY",
+]
 
 
 # stdlib imports
-from typing import TYPE_CHECKING, final
+import decimal
+from typing import TYPE_CHECKING, Annotated, final
+
+from ofxtools.models.base import typed_init
+from ofxtools.Types import OneOf
 
 if TYPE_CHECKING:
     import decimal
@@ -16,7 +29,6 @@ if TYPE_CHECKING:
 from ofxtools.models.base import Aggregate
 
 # local imports
-from ofxtools.Types import Decimal, OneOf, SubAggregate
 from ofxtools.utils import override
 
 # 3-letter language codes
@@ -1210,21 +1222,29 @@ ISO3166_1a3 = (
 # Typed as str: pyright infers Any for a OneOf of this many literals
 COUNTRY_CODES: tuple[str, ...] = ISO3166_1a3
 
+# Elements whose values are codes from the lists above; too many choices
+# for Literal types to be useful
+CurrencyCode = Annotated[str, OneOf(*CURRENCY_CODES)]
+CountryCode = Annotated[str, OneOf(*COUNTRY_CODES)]
+LangCode = Annotated[str, OneOf(*LANG_CODES)]
+
 
 @final
+@typed_init
 class CURRENCY(Aggregate):
     """OFX section 5.2"""
 
-    currate = Decimal(required=True)
-    cursym = OneOf(*CURRENCY_CODES, required=True)
+    currate: decimal.Decimal
+    cursym: CurrencyCode
 
 
 @final
+@typed_init
 class ORIGCURRENCY(Aggregate):
     """OFX section 5.2"""
 
-    currate = Decimal(required=True)
-    cursym = OneOf(*CURRENCY_CODES, required=True)
+    currate: decimal.Decimal
+    cursym: CurrencyCode
 
 
 class CurrencyAliases:
@@ -1232,7 +1252,7 @@ class CurrencyAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        currency: SubAggregate[CURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
+        currency: CURRENCY | None  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
@@ -1260,7 +1280,7 @@ class Origcurrency(CurrencyAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        origcurrency: SubAggregate[ORIGCURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
+        origcurrency: ORIGCURRENCY | None  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     @override

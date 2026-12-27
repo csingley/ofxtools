@@ -6,10 +6,15 @@ from __future__ import annotations
 
 __all__ = [
     "BUYTYPES",
+    "BuyType",
     "SELLTYPES",
+    "SellType",
     "OPTBUYTYPES",
+    "OptBuyType",
     "OPTSELLTYPES",
+    "OptSellType",
     "INCOMETYPES",
+    "IncomeType",
     "INVBANKTRAN",
     "INVTRAN",
     "INVBUY",
@@ -41,38 +46,39 @@ __all__ = [
 # Local imports
 import datetime
 import decimal
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, final, get_args
 
-from ofxtools.models.bank import INV401KSOURCES, STMTTRN
-from ofxtools.models.base import Aggregate
+from ofxtools.models.bank import STMTTRN
+from ofxtools.models.bank.stmt import Inv401kSource
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, Origcurrency
-from ofxtools.models.invest.acct import INVACCTFROM, INVSUBACCTS
+from ofxtools.models.invest.acct import INVACCTFROM, InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
 from ofxtools.models.wrapperbases import TranList
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
-    Integer,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
 )
 from ofxtools.utils import override
 
-BUYTYPES = ("BUY", "BUYTOCOVER")
-SELLTYPES = ("SELL", "SELLSHORT")
-OPTBUYTYPES = ("BUYTOOPEN", "BUYTOCLOSE")
-OPTSELLTYPES = ("SELLTOCLOSE", "SELLTOOPEN")
-INCOMETYPES = ("CGLONG", "CGSHORT", "DIV", "INTEREST", "MISC")
+BuyType = Literal["BUY", "BUYTOCOVER"]
+BUYTYPES: tuple[BuyType, ...] = get_args(BuyType)
+SellType = Literal["SELL", "SELLSHORT"]
+SELLTYPES: tuple[SellType, ...] = get_args(SellType)
+OptBuyType = Literal["BUYTOOPEN", "BUYTOCLOSE"]
+OPTBUYTYPES: tuple[OptBuyType, ...] = get_args(OptBuyType)
+OptSellType = Literal["SELLTOCLOSE", "SELLTOOPEN"]
+OPTSELLTYPES: tuple[OptSellType, ...] = get_args(OptSellType)
+IncomeType = Literal["CGLONG", "CGSHORT", "DIV", "INTEREST", "MISC"]
+INCOMETYPES: tuple[IncomeType, ...] = get_args(IncomeType)
 
 
 @final
+@typed_init
 class INVBANKTRAN(Aggregate):
     """OFX section 13.9.2.3"""
 
-    stmttrn = SubAggregate(STMTTRN, required=True)
+    stmttrn: STMTTRN
 
     # Shortcuts to STMTTRN attributes
     @property
@@ -95,19 +101,20 @@ class INVBANKTRAN(Aggregate):
     def memo(self) -> str | None:
         return self.stmttrn.memo
 
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
+    subacctfund: InvSubAcct
 
 
 @final
+@typed_init
 class INVTRAN(Aggregate):
     """OFX section 13.9.2.4.2"""
 
-    fitid = String(255, required=True)
-    srvrtid = String(10)
-    dttrade = DateTime(required=True)
-    dtsettle = DateTime()
-    reversalfitid = String(255)
-    memo = String(255)
+    fitid: Annotated[str, Length(255)]
+    srvrtid: Annotated[str | None, Length(10)] = None
+    dttrade: datetime.datetime
+    dtsettle: datetime.datetime | None = None
+    reversalfitid: Annotated[str | None, Length(255)] = None
+    memo: Annotated[str | None, Length(255)] = None
 
 
 class InvtranAliases:
@@ -115,7 +122,7 @@ class InvtranAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invtran: SubAggregate[INVTRAN]  # pyright: ignore[reportUninitializedInstanceVariable]
+        invtran: INVTRAN  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def fitid(self) -> str:
@@ -131,56 +138,58 @@ class InvtranAliases:
 
 
 @final
+@typed_init
 class INVBUY(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.3"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    units = Decimal(required=True)
-    unitprice = Decimal(required=True)
-    markup = Decimal()
-    commission = Decimal()
-    taxes = Decimal()
-    fees = Decimal()
-    load = Decimal()
-    total = Decimal(required=True)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    loanid = String(32)
-    loanprincipal = Decimal()
-    loaninterest = Decimal()
-    inv401ksource = OneOf(*INV401KSOURCES)
-    dtpayroll = DateTime()
-    prioryearcontrib = Bool()
+    invtran: INVTRAN
+    secid: SECID
+    units: decimal.Decimal
+    unitprice: decimal.Decimal
+    markup: decimal.Decimal | None = None
+    commission: decimal.Decimal | None = None
+    taxes: decimal.Decimal | None = None
+    fees: decimal.Decimal | None = None
+    load: decimal.Decimal | None = None
+    total: decimal.Decimal
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    subacctsec: InvSubAcct
+    subacctfund: InvSubAcct
+    loanid: Annotated[str | None, Length(32)] = None
+    loanprincipal: decimal.Decimal | None = None
+    loaninterest: decimal.Decimal | None = None
+    inv401ksource: Inv401kSource | None = None
+    dtpayroll: datetime.datetime | None = None
+    prioryearcontrib: bool | None = None
 
 
 @final
+@typed_init
 class INVSELL(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.3"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    units = Decimal(required=True)
-    unitprice = Decimal(required=True)
-    markdown = Decimal()
-    commission = Decimal()
-    taxes = Decimal()
-    fees = Decimal()
-    load = Decimal()
-    withholding = Decimal()
-    taxexempt = Bool()
-    total = Decimal(required=True)
-    gain = Decimal()
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    loanid = String(32)
-    statewithholding = Decimal()
-    penalty = Decimal()
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    units: decimal.Decimal
+    unitprice: decimal.Decimal
+    markdown: decimal.Decimal | None = None
+    commission: decimal.Decimal | None = None
+    taxes: decimal.Decimal | None = None
+    fees: decimal.Decimal | None = None
+    load: decimal.Decimal | None = None
+    withholding: decimal.Decimal | None = None
+    taxexempt: bool | None = None
+    total: decimal.Decimal
+    gain: decimal.Decimal | None = None
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    subacctsec: InvSubAcct
+    subacctfund: InvSubAcct
+    loanid: Annotated[str | None, Length(32)] = None
+    statewithholding: decimal.Decimal | None = None
+    penalty: decimal.Decimal | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 class _TradeAliases:
@@ -244,7 +253,7 @@ class InvbuyAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invbuy: SubAggregate[INVBUY]  # pyright: ignore[reportUninitializedInstanceVariable]
+        invbuy: INVBUY  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     @override
@@ -257,7 +266,7 @@ class InvsellAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invsell: SubAggregate[INVSELL]  # pyright: ignore[reportUninitializedInstanceVariable]
+        invsell: INVSELL  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     @override
@@ -266,240 +275,261 @@ class InvsellAliases(_TradeAliases):
 
 
 @final
+@typed_init
 class BUYDEBT(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
-    invbuy = SubAggregate(INVBUY, required=True)
-    accrdint = Decimal()
+    invbuy: INVBUY
+    accrdint: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class BUYMF(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
-    invbuy = SubAggregate(INVBUY, required=True)
-    buytype = OneOf(*BUYTYPES, required=True)
-    relfitid = String(255)
+    invbuy: INVBUY
+    buytype: BuyType
+    relfitid: Annotated[str | None, Length(255)] = None
 
 
 @final
+@typed_init
 class BUYOPT(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
-    invbuy = SubAggregate(INVBUY, required=True)
-    optbuytype = OneOf(*OPTBUYTYPES, required=True)
-    shperctrct = Integer(required=True)
+    invbuy: INVBUY
+    optbuytype: OptBuyType
+    shperctrct: int
 
 
 @final
+@typed_init
 class BUYOTHER(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
-    invbuy = SubAggregate(INVBUY, required=True)
+    invbuy: INVBUY
 
 
 @final
+@typed_init
 class BUYSTOCK(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
-    invbuy = SubAggregate(INVBUY, required=True)
-    buytype = OneOf(*BUYTYPES, required=True)
+    invbuy: INVBUY
+    buytype: BuyType
 
 
 @final
+@typed_init
 class CLOSUREOPT(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    optaction = OneOf("EXERCISE", "ASSIGN", "EXPIRE", required=True)
-    units = Decimal(required=True)
-    shperctrct = Integer(required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    relfitid = String(255)
-    gain = Decimal()
+    invtran: INVTRAN
+    secid: SECID
+    optaction: Literal["EXERCISE", "ASSIGN", "EXPIRE"]
+    units: decimal.Decimal
+    shperctrct: int
+    subacctsec: InvSubAcct
+    relfitid: Annotated[str | None, Length(255)] = None
+    gain: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class INCOME(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    incometype = OneOf(*INCOMETYPES, required=True)
-    total = Decimal(required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    taxexempt = Bool()
-    withholding = Decimal()
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    incometype: IncomeType
+    total: decimal.Decimal
+    subacctsec: InvSubAcct
+    subacctfund: InvSubAcct
+    taxexempt: bool | None = None
+    withholding: decimal.Decimal | None = None
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class INVEXPENSE(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    total = Decimal(required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    total: decimal.Decimal
+    subacctsec: InvSubAcct
+    subacctfund: InvSubAcct
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class JRNLFUND(Aggregate, InvtranAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    subacctto = OneOf(*INVSUBACCTS, required=True)
-    subacctfrom = OneOf(*INVSUBACCTS, required=True)
-    total = Decimal(required=True)
+    invtran: INVTRAN
+    subacctto: InvSubAcct
+    subacctfrom: InvSubAcct
+    total: decimal.Decimal
 
 
 @final
+@typed_init
 class JRNLSEC(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    subacctto = OneOf(*INVSUBACCTS, required=True)
-    subacctfrom = OneOf(*INVSUBACCTS, required=True)
-    units = Decimal(required=True)
+    invtran: INVTRAN
+    secid: SECID
+    subacctto: InvSubAcct
+    subacctfrom: InvSubAcct
+    units: decimal.Decimal
 
 
 @final
+@typed_init
 class MARGININTEREST(Aggregate, Origcurrency, InvtranAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    total = Decimal(required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
+    invtran: INVTRAN
+    total: decimal.Decimal
+    subacctfund: InvSubAcct
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
 
 
 @final
+@typed_init
 class REINVEST(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    incometype = OneOf(*INCOMETYPES, required=True)
-    total = Decimal(required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    units = Decimal(required=True)
-    unitprice = Decimal(required=True)
-    commission = Decimal()
-    taxes = Decimal()
-    fees = Decimal()
-    load = Decimal()
-    taxexempt = Bool()
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    incometype: IncomeType
+    total: decimal.Decimal
+    subacctsec: InvSubAcct
+    units: decimal.Decimal
+    unitprice: decimal.Decimal
+    commission: decimal.Decimal | None = None
+    taxes: decimal.Decimal | None = None
+    fees: decimal.Decimal | None = None
+    load: decimal.Decimal | None = None
+    taxexempt: bool | None = None
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class RETOFCAP(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    total = Decimal(required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    subacctfund = OneOf(*INVSUBACCTS, required=True)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    total: decimal.Decimal
+    subacctsec: InvSubAcct
+    subacctfund: InvSubAcct
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class SELLDEBT(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
-    invsell = SubAggregate(INVSELL, required=True)
-    sellreason = OneOf("CALL", "SELL", "MATURITY", required=True)
-    accrdint = Decimal()
+    invsell: INVSELL
+    sellreason: Literal["CALL", "SELL", "MATURITY"]
+    accrdint: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class SELLMF(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
-    invsell = SubAggregate(INVSELL, required=True)
-    selltype = OneOf(*SELLTYPES, required=True)
-    avgcostbasis = Decimal()
-    relfitid = String(255)
+    invsell: INVSELL
+    selltype: SellType
+    avgcostbasis: decimal.Decimal | None = None
+    relfitid: Annotated[str | None, Length(255)] = None
 
 
 @final
+@typed_init
 class SELLOPT(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
-    invsell = SubAggregate(INVSELL, required=True)
-    optselltype = OneOf(*OPTSELLTYPES, required=True)
-    shperctrct = Integer(required=True)
-    relfitid = String(255)
-    reltype = OneOf("SPREAD", "STRADDLE", "NONE", "OTHER")
-    secured = OneOf("NAKED", "COVERED")
+    invsell: INVSELL
+    optselltype: OptSellType
+    shperctrct: int
+    relfitid: Annotated[str | None, Length(255)] = None
+    reltype: Literal["SPREAD", "STRADDLE", "NONE", "OTHER"] | None = None
+    secured: Literal["NAKED", "COVERED"] | None = None
 
 
 @final
+@typed_init
 class SELLOTHER(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
-    invsell = SubAggregate(INVSELL, required=True)
+    invsell: INVSELL
 
 
 @final
+@typed_init
 class SELLSTOCK(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
-    invsell = SubAggregate(INVSELL, required=True)
-    selltype = OneOf(*SELLTYPES, required=True)
+    invsell: INVSELL
+    selltype: SellType
 
 
 @final
+@typed_init
 class SPLIT(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    oldunits = Decimal(required=True)
-    newunits = Decimal(required=True)
-    numerator = Decimal(required=True)
-    denominator = Decimal(required=True)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    fraccash = Decimal()
-    subacctfund = OneOf(*INVSUBACCTS)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    subacctsec: InvSubAcct
+    oldunits: decimal.Decimal
+    newunits: decimal.Decimal
+    numerator: decimal.Decimal
+    denominator: decimal.Decimal
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    fraccash: decimal.Decimal | None = None
+    subacctfund: InvSubAcct | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class TRANSFER(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
-    invtran = SubAggregate(INVTRAN, required=True)
-    secid = SubAggregate(SECID, required=True)
-    subacctsec = OneOf(*INVSUBACCTS, required=True)
-    units = Decimal(required=True)
-    tferaction = OneOf("IN", "OUT", required=True)
-    postype = OneOf("SHORT", "LONG", required=True)
-    invacctfrom = SubAggregate(INVACCTFROM)
-    avgcostbasis = Decimal()
-    unitprice = Decimal()
-    dtpurchase = DateTime()
-    inv401ksource = OneOf(*INV401KSOURCES)
+    invtran: INVTRAN
+    secid: SECID
+    subacctsec: InvSubAcct
+    units: decimal.Decimal
+    tferaction: Literal["IN", "OUT"]
+    postype: Literal["SHORT", "LONG"]
+    invacctfrom: INVACCTFROM | None = None
+    avgcostbasis: decimal.Decimal | None = None
+    unitprice: decimal.Decimal | None = None
+    dtpurchase: datetime.datetime | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class INVTRANLIST(
     TranList[
         INVBANKTRAN
@@ -527,24 +557,53 @@ class INVTRANLIST(
 ):
     """OFX section 13.9.2.2"""
 
-    invbanktran = ListAggregate(INVBANKTRAN)
-    buydebt = ListAggregate(BUYDEBT)
-    buymf = ListAggregate(BUYMF)
-    buyopt = ListAggregate(BUYOPT)
-    buyother = ListAggregate(BUYOTHER)
-    buystock = ListAggregate(BUYSTOCK)
-    closureopt = ListAggregate(CLOSUREOPT)
-    income = ListAggregate(INCOME)
-    invexpense = ListAggregate(INVEXPENSE)
-    jrnlfund = ListAggregate(JRNLFUND)
-    jrnlsec = ListAggregate(JRNLSEC)
-    margininterest = ListAggregate(MARGININTEREST)
-    reinvest = ListAggregate(REINVEST)
-    retofcap = ListAggregate(RETOFCAP)
-    selldebt = ListAggregate(SELLDEBT)
-    sellmf = ListAggregate(SELLMF)
-    sellopt = ListAggregate(SELLOPT)
-    sellother = ListAggregate(SELLOTHER)
-    sellstock = ListAggregate(SELLSTOCK)
-    split = ListAggregate(SPLIT)
-    transfer = ListAggregate(TRANSFER)
+    invbanktran: ClassVar = ListAggregate(INVBANKTRAN)
+    buydebt: ClassVar = ListAggregate(BUYDEBT)
+    buymf: ClassVar = ListAggregate(BUYMF)
+    buyopt: ClassVar = ListAggregate(BUYOPT)
+    buyother: ClassVar = ListAggregate(BUYOTHER)
+    buystock: ClassVar = ListAggregate(BUYSTOCK)
+    closureopt: ClassVar = ListAggregate(CLOSUREOPT)
+    income: ClassVar = ListAggregate(INCOME)
+    invexpense: ClassVar = ListAggregate(INVEXPENSE)
+    jrnlfund: ClassVar = ListAggregate(JRNLFUND)
+    jrnlsec: ClassVar = ListAggregate(JRNLSEC)
+    margininterest: ClassVar = ListAggregate(MARGININTEREST)
+    reinvest: ClassVar = ListAggregate(REINVEST)
+    retofcap: ClassVar = ListAggregate(RETOFCAP)
+    selldebt: ClassVar = ListAggregate(SELLDEBT)
+    sellmf: ClassVar = ListAggregate(SELLMF)
+    sellopt: ClassVar = ListAggregate(SELLOPT)
+    sellother: ClassVar = ListAggregate(SELLOTHER)
+    sellstock: ClassVar = ListAggregate(SELLSTOCK)
+    split: ClassVar = ListAggregate(SPLIT)
+    transfer: ClassVar = ListAggregate(TRANSFER)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVBANKTRAN
+            | BUYDEBT
+            | BUYMF
+            | BUYOPT
+            | BUYOTHER
+            | BUYSTOCK
+            | CLOSUREOPT
+            | INCOME
+            | INVEXPENSE
+            | JRNLFUND
+            | JRNLSEC
+            | MARGININTEREST
+            | REINVEST
+            | RETOFCAP
+            | SELLDEBT
+            | SELLMF
+            | SELLOPT
+            | SELLOTHER
+            | SELLSTOCK
+            | SPLIT
+            | TRANSFER,
+            dtstart: datetime.datetime,
+            dtend: datetime.datetime,
+        ) -> None: ...

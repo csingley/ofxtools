@@ -26,32 +26,28 @@ __all__ = [
 
 
 # stdlib imports
+import datetime
+import decimal
 import logging
 import xml.etree.ElementTree as ET
 from copy import deepcopy
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, final, get_args
 
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 
 # local imports
 from ofxtools.Types import (
-    DateTime,
-    Decimal,
-    Integer,
+    Length,
     ListAggregate,
-    NagString,
-    OneOf,
-    String,
-    SubAggregate,
 )
 from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
 
-ASSETCLASSES = (
+AssetClass = Literal[
     "DOMESTICBOND",
     "INTLBOND",
     "LARGESTOCK",
@@ -59,15 +55,17 @@ ASSETCLASSES = (
     "INTLSTOCK",
     "MONEYMRKT",
     "OTHER",
-)
+]
+ASSETCLASSES: tuple[AssetClass, ...] = get_args(AssetClass)
 
 
 @final
+@typed_init
 class SECID(Aggregate):
     """OFX section 13.8.1"""
 
-    uniqueid = String(32, required=True)
-    uniqueidtype = String(10, required=True)
+    uniqueid: Annotated[str, Length(32)]
+    uniqueidtype: Annotated[str, Length(10)]
 
 
 class SecidAliases:
@@ -75,7 +73,7 @@ class SecidAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        secid: SubAggregate[SECID]  # pyright: ignore[reportUninitializedInstanceVariable]
+        secid: SECID  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:
@@ -87,38 +85,48 @@ class SecidAliases:
 
 
 @final
+@typed_init
 class SECRQ(Aggregate):
     """OFX section 13.8.2.2"""
 
-    secid = SubAggregate(SECID)
-    ticker = String(32)
-    fiid = String(32)
+    secid: SECID | None = None
+    ticker: Annotated[str | None, Length(32)] = None
+    fiid: Annotated[str | None, Length(32)] = None
 
     requiredMutexes = [["secid", "ticker", "fiid"]]
 
 
 @final
+@typed_init
 class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
-    secrq = ListAggregate(SECRQ)
+    secrq: ClassVar = ListAggregate(SECRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SECRQ,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class SECINFO(Aggregate, SecidAliases):
     """OFX Section 13.8.5.1"""
 
-    secid = SubAggregate(SECID, required=True)
+    secid: SECID
     # FIs abuse SECNAME/TICKER
     # Relaxing the length constraints from the OFX spec does little harm
-    secname = NagString(120, required=True)
-    ticker = NagString(32)
-    fiid = String(32)
-    rating = String(10)
-    unitprice = Decimal()
-    dtasof = DateTime()
-    currency = SubAggregate(CURRENCY)
-    memo = String(255)
+    secname: Annotated[str, Length(120, strict=False)]
+    ticker: Annotated[str | None, Length(32, strict=False)] = None
+    fiid: Annotated[str | None, Length(32)] = None
+    rating: Annotated[str | None, Length(10)] = None
+    unitprice: decimal.Decimal | None = None
+    dtasof: datetime.datetime | None = None
+    currency: CURRENCY | None = None
+    memo: Annotated[str | None, Length(255)] = None
 
 
 class SecinfoAliases:
@@ -126,7 +134,7 @@ class SecinfoAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        secinfo: SubAggregate[SECINFO]  # pyright: ignore[reportUninitializedInstanceVariable]
+        secinfo: SECINFO  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:
@@ -138,66 +146,88 @@ class SecinfoAliases:
 
 
 @final
+@typed_init
 class DEBTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.2"""
 
-    secinfo = SubAggregate(SECINFO, required=True)
-    parvalue = Decimal(required=True)
-    debttype = OneOf("COUPON", "ZERO", required=True)
-    debtclass = OneOf("TREASURY", "MUNICIPAL", "CORPORATE", "OTHER")
-    couponrt = Decimal()
-    dtcoupon = DateTime()
-    couponfreq = OneOf("MONTHLY", "QUARTERLY", "SEMIANNUAL", "ANNUAL", "OTHER")
-    callprice = Decimal()
-    yieldtocall = Decimal()
-    dtcall = DateTime()
-    calltype = OneOf("CALL", "PUT", "PREFUND", "MATURITY")
-    yieldtomat = Decimal()
-    dtmat = DateTime()
-    assetclass = OneOf(*ASSETCLASSES)
-    fiassetclass = String(32)
+    secinfo: SECINFO
+    parvalue: decimal.Decimal
+    debttype: Literal["COUPON", "ZERO"]
+    debtclass: Literal["TREASURY", "MUNICIPAL", "CORPORATE", "OTHER"] | None = None
+    couponrt: decimal.Decimal | None = None
+    dtcoupon: datetime.datetime | None = None
+    couponfreq: (
+        Literal["MONTHLY", "QUARTERLY", "SEMIANNUAL", "ANNUAL", "OTHER"] | None
+    ) = None
+    callprice: decimal.Decimal | None = None
+    yieldtocall: decimal.Decimal | None = None
+    dtcall: datetime.datetime | None = None
+    calltype: Literal["CALL", "PUT", "PREFUND", "MATURITY"] | None = None
+    yieldtomat: decimal.Decimal | None = None
+    dtmat: datetime.datetime | None = None
+    assetclass: AssetClass | None = None
+    fiassetclass: Annotated[str | None, Length(32)] = None
 
 
 @final
+@typed_init
 class PORTION(Aggregate):
     """OFX section 13.8.5.3"""
 
-    assetclass = OneOf(*ASSETCLASSES, required=True)
-    percent = Decimal(required=True)
+    assetclass: AssetClass
+    percent: decimal.Decimal
 
 
 @final
+@typed_init
 class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
-    portion = ListAggregate(PORTION)
+    portion: ClassVar = ListAggregate(PORTION)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PORTION,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class FIPORTION(Aggregate):
     """OFX section 13.8.5.3"""
 
-    fiassetclass = String(32, required=True)
-    percent = Decimal(required=True)
+    fiassetclass: Annotated[str, Length(32)]
+    percent: decimal.Decimal
 
 
 @final
+@typed_init
 class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
-    fiportion = ListAggregate(FIPORTION)
+    fiportion: ClassVar = ListAggregate(FIPORTION)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: FIPORTION,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class MFINFO(Aggregate, SecinfoAliases):
     """OFX section 13.8.5.3"""
 
-    secinfo = SubAggregate(SECINFO, required=True)
-    mftype = OneOf("OPENEND", "CLOSEEND", "OTHER")
-    yld = Decimal()
-    dtyieldasof = DateTime()
-    mfassetclass = SubAggregate(MFASSETCLASS)
-    fimfassetclass = SubAggregate(FIMFASSETCLASS)
+    secinfo: SECINFO
+    mftype: Literal["OPENEND", "CLOSEEND", "OTHER"] | None = None
+    yld: decimal.Decimal | None = None
+    dtyieldasof: datetime.datetime | None = None
+    mfassetclass: MFASSETCLASS | None = None
+    fimfassetclass: FIMFASSETCLASS | None = None
 
     @staticmethod
     @override
@@ -233,40 +263,43 @@ class MFINFO(Aggregate, SecinfoAliases):
 
 
 @final
+@typed_init
 class OPTINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.4"""
 
-    secinfo = SubAggregate(SECINFO, required=True)
-    opttype = OneOf("CALL", "PUT", required=True)
-    strikeprice = Decimal(required=True)
-    dtexpire = DateTime(required=True)
-    shperctrct = Integer(required=True)
-    secid = SubAggregate(SECID)
-    assetclass = OneOf(*ASSETCLASSES)
-    fiassetclass = String(32)
+    secinfo: SECINFO
+    opttype: Literal["CALL", "PUT"]
+    strikeprice: decimal.Decimal
+    dtexpire: datetime.datetime
+    shperctrct: int
+    secid: SECID | None = None
+    assetclass: AssetClass | None = None
+    fiassetclass: Annotated[str | None, Length(32)] = None
 
 
 @final
+@typed_init
 class OTHERINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.5"""
 
-    secinfo = SubAggregate(SECINFO, required=True)
-    typedesc = String(32)
-    assetclass = OneOf(*ASSETCLASSES)
-    fiassetclass = String(32)
+    secinfo: SECINFO
+    typedesc: Annotated[str | None, Length(32)] = None
+    assetclass: AssetClass | None = None
+    fiassetclass: Annotated[str | None, Length(32)] = None
 
 
 @final
+@typed_init
 class STOCKINFO(Aggregate, SecinfoAliases):
     """OFX Section 13.8.5.6"""
 
-    secinfo = SubAggregate(SECINFO, required=True)
-    stocktype = OneOf("COMMON", "PREFERRED", "CONVERTIBLE", "OTHER")
-    yld = Decimal()
-    dtyieldasof = DateTime()
-    typedesc = String(32)
-    assetclass = OneOf(*ASSETCLASSES)
-    fiassetclass = String(32)
+    secinfo: SECINFO
+    stocktype: Literal["COMMON", "PREFERRED", "CONVERTIBLE", "OTHER"] | None = None
+    yld: decimal.Decimal | None = None
+    dtyieldasof: datetime.datetime | None = None
+    typedesc: Annotated[str | None, Length(32)] = None
+    assetclass: AssetClass | None = None
+    fiassetclass: Annotated[str | None, Length(32)] = None
 
     @staticmethod
     @override
@@ -302,23 +335,33 @@ class STOCKINFO(Aggregate, SecinfoAliases):
 
 
 @final
+@typed_init
 class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
-    debtinfo = ListAggregate(DEBTINFO)
-    mfinfo = ListAggregate(MFINFO)
-    optinfo = ListAggregate(OPTINFO)
-    otherinfo = ListAggregate(OTHERINFO)
-    stockinfo = ListAggregate(STOCKINFO)
+    debtinfo: ClassVar = ListAggregate(DEBTINFO)
+    mfinfo: ClassVar = ListAggregate(MFINFO)
+    optinfo: ClassVar = ListAggregate(OPTINFO)
+    otherinfo: ClassVar = ListAggregate(OTHERINFO)
+    stockinfo: ClassVar = ListAggregate(STOCKINFO)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class SECLISTTRNRQ(TrnRq):
     """OFX section 13.8.2.1"""
 
-    seclistrq = SubAggregate(SECLISTRQ, required=True)
+    seclistrq: SECLISTRQ
 
 
+@typed_init
 class SECLISTRS(Aggregate):
     """
     The only empty aggregate in OFX.
@@ -328,7 +371,8 @@ class SECLISTRS(Aggregate):
 
 
 @final
+@typed_init
 class SECLISTTRNRS(TrnRs):
     """OFX section 13.8.2.1"""
 
-    seclistrs = SubAggregate(SECLISTRS)
+    seclistrs: SECLISTRS | None = None

@@ -4,6 +4,8 @@ Bill pay message sets
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "INVSTMTMSGSRQV1",
     "INVSTMTMSGSRSV1",
@@ -16,10 +18,10 @@ __all__ = [
 ]
 
 
-from typing import final
+from typing import ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.invest.mail import (
     INVMAILSYNCRQ,
@@ -43,19 +45,27 @@ from ofxtools.models.invest.stmt import (
     INVSTMTTRNRQ,
     INVSTMTTRNRS,
 )
-from ofxtools.Types import Bool, ListAggregate, SubAggregate, Unsupported
+from ofxtools.Types import ListAggregate, Unsupported
 
 # Members of SECLIST
 SecInfo = DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO
 
 
 @final
+@typed_init
 class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
     """OFX section 13.7.1.2.1"""
 
-    invstmttrnrq = ListAggregate(INVSTMTTRNRQ)
-    invmailtrnrq = ListAggregate(INVMAILTRNRQ)
-    invmailsyncrq = ListAggregate(INVMAILSYNCRQ)
+    invstmttrnrq: ClassVar = ListAggregate(INVSTMTTRNRQ)
+    invmailtrnrq: ClassVar = ListAggregate(INVMAILTRNRQ)
+    invmailsyncrq: ClassVar = ListAggregate(INVMAILSYNCRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[INVSTMTRQ]:
@@ -67,12 +77,20 @@ class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
 
 
 @final
+@typed_init
 class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
     """OFX section 13.7.1.2.2"""
 
-    invstmttrnrs = ListAggregate(INVSTMTTRNRS)
-    invmailtrnrs = ListAggregate(INVMAILTRNRS)
-    invmailsyncrs = ListAggregate(INVMAILSYNCRS)
+    invstmttrnrs: ClassVar = ListAggregate(INVSTMTTRNRS)
+    invmailtrnrs: ClassVar = ListAggregate(INVMAILTRNRS)
+    invmailsyncrs: ClassVar = ListAggregate(INVMAILSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[INVSTMTRS]:
@@ -89,35 +107,46 @@ class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
 
 
 @final
+@typed_init
 class INVSTMTMSGSETV1(Aggregate):
     """OFX section 13.7.1.1"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    trandnld = Bool(required=True)
-    oodnld = Bool(required=True)
-    posdnld = Bool(required=True)
-    baldnld = Bool(required=True)
-    canemail = Bool(required=True)
-    inv401kdnld = Bool()
-    closingavail = Bool()
-    imageprof = Unsupported()
+    msgsetcore: MSGSETCORE
+    trandnld: bool
+    oodnld: bool
+    posdnld: bool
+    baldnld: bool
+    canemail: bool
+    inv401kdnld: bool | None = None
+    closingavail: bool | None = None
+    imageprof: ClassVar = Unsupported()
 
 
 @final
+@typed_init
 class INVSTMTMSGSET(Aggregate):
     """OFX section 13.7.1.1"""
 
-    invstmtmsgsetv1 = SubAggregate(INVSTMTMSGSETV1, required=True)
+    invstmtmsgsetv1: INVSTMTMSGSETV1
 
 
 @final
+@typed_init
 class SECLISTMSGSRQV1(Aggregate[SECLISTTRNRQ]):
     """OFX section 13.7.2.2.1"""
 
-    seclisttrnrq = ListAggregate(SECLISTTRNRQ)
+    seclisttrnrq: ClassVar = ListAggregate(SECLISTTRNRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SECLISTTRNRQ,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
     """OFX section 13.7.2.2.2"""
 
@@ -126,8 +155,15 @@ class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
     # is an empty aggregate; including SECLISTTRNRS/SECLISTRS under
     # SECLISTMSGSTSV1 merely indicates that the accompanying SECLIST was
     # generated in response to a client SECLISTRQ.
-    seclisttrnrs = ListAggregate(SECLISTTRNRS)
-    seclist = ListAggregate(SECLIST)
+    seclisttrnrs: ClassVar = ListAggregate(SECLISTTRNRS)
+    seclist: ClassVar = ListAggregate(SECLIST)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SECLISTTRNRS | SECLIST,
+        ) -> None: ...
 
     @property
     def securities(self) -> list[SecInfo]:
@@ -139,15 +175,17 @@ class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
 
 
 @final
+@typed_init
 class SECLISTMSGSETV1(Aggregate):
     """OFX section 13.7.2.1"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    seclistrqdnld = Bool(required=True)
+    msgsetcore: MSGSETCORE
+    seclistrqdnld: bool
 
 
 @final
+@typed_init
 class SECLISTMSGSET(Aggregate):
     """OFX section 13.7.2.1"""
 
-    seclistmsgsetv1 = SubAggregate(SECLISTMSGSETV1, required=True)
+    seclistmsgsetv1: SECLISTMSGSETV1

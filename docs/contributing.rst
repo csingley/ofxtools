@@ -73,25 +73,30 @@ in this case, ``XFERINFO``.
 
 .. image:: xferinfo.png
 
-Here's how we translate the spec info Python.
+Here's how we translate the spec into Python.
 
 .. code:: python
 
-    from ofxtools.models.base import Aggregate
-    from ofxtools.Types import String, Decimal, DateTime, OneOf, SubAggregate
+    import datetime
+    import decimal
+    from typing import final
+
     from ofxtools.models.bank.stmt import (
         BANKACCTFROM, BANKACCTTO, CCACCTFROM, CCACCTTO,
     )
+    from ofxtools.models.base import Aggregate, typed_init
 
+    @final
+    @typed_init
     class XFERINFO(Aggregate):
-        """ OFX section 11.3.5 """
+        """OFX section 11.3.5"""
 
-        bankacctfrom = SubAggregate(BANKACCTFROM)
-        ccacctfrom = SubAggregate(CCACCTFROM)
-        bankacctto = SubAggregate(BANKACCTTO)
-        ccacctto = SubAggregate(CCACCTTO)
-        trnamt = Decimal(required=True)
-        dtdue = DateTime()
+        bankacctfrom: BANKACCTFROM | None = None
+        ccacctfrom: CCACCTFROM | None = None
+        bankacctto: BANKACCTTO | None = None
+        ccacctto: CCACCTTO | None = None
+        trnamt: decimal.Decimal
+        dtdue: datetime.datetime | None = None
 
         requiredMutexes = [
             ["bankacctfrom", "ccacctfrom"],
@@ -99,24 +104,31 @@ Here's how we translate the spec info Python.
         ]
 
 We create a subclass of ``ofxtools.models.base.Aggregate``, where the class
-name is the OFX tag in ALL CAPS.  We define a class attribute for each tag
-that can appear under ``XFERINFO`` - the attribute names must be all lowercase.
+name is the OFX tag in ALL CAPS.  We annotate a class attribute for each tag
+that can appear under ``XFERINFO``, in the order the spec gives them - the
+attribute names must be all lowercase.
 
-Container aggregates are defined with ``ofxtools.Types.SubAggregate``;
-pass in the relevant model class.
+Container aggregates are annotated with the relevant model class.
 
-Data-bearing elements are defined as a subclass of ``ofxtools.Types.Element`` -
-``Decimal`` for ``TRNAMT`` and ``DateTime`` for ``DTDUE``, as indicated by
-the spec.  The spec prints ``TRNAMT`` in **bold**, which means it is required.
-This constraint is enforced simply by passing ``required=True`` to the
-attribute definition.
+Data-bearing elements are annotated with the Python type of their values -
+``decimal.Decimal`` for ``TRNAMT`` and ``datetime.datetime`` for ``DTDUE``, as
+indicated by the spec.  The spec prints ``TRNAMT`` in **bold**, which means it
+is required.  An element is required unless its type includes ``None``; an
+optional element must be set to ``None``, which is its default.
+
+When the class is created, ``Aggregate`` turns each annotation into a validator
+from ``ofxtools.Types`` (``Decimal(required=True)`` for ``trnamt``, and so on),
+which converts and validates values as they're set.  The ``typed_init``
+decorator tells type checkers that the constructor takes each element as a
+keyword argument of its annotated type, so that e.g. a missing ``trnamt`` or
+a misspelled argument is caught before the code runs.
 
 The spec also states that either ``BANKACCTFROM`` or ``CCACCTFROM`` must
 appear in ``XFERINFO``, as well as either ``BANKACCTTO`` or ``CCACCTTO``.
-We can't simply pass in ``required=True`` to the relevant class attributes -
-that would require all of them to appear in any valid ``XFERINFO`` instance,
-which is clearly not right.  Instead of attribute-level validation, these
-kinds of class-level constraints are enforced by separate class attributes.
+We can't simply make the relevant elements required - that would require all
+of them to appear in any valid ``XFERINFO`` instance, which is clearly not
+right.  Instead of attribute-level validation, these kinds of class-level
+constraints are enforced by separate class attributes.
 
 In this case, we employ the awkwardly-named
 ``ofxtools.models.base.Aggregate.requiredMutexes``, which requires that
@@ -129,10 +141,12 @@ With ``XFERINFO`` in hand, defining the request aggregate (``INTRARQ``) is simpl
 
 .. code:: python
 
+    @final
+    @typed_init
     class INTRARQ(Aggregate):
-        """ OFX section 11.7.1.1 """
+        """OFX section 11.7.1.1"""
 
-        xferinfo = SubAggregate(XFERINFO, required=True)
+        xferinfo: XFERINFO
 
 Now we move on to the corresponding server response aggregate (``INTRARS``).
 ``INTRARS`` contains a new subaggregate (``XFERPRCSTS``) for the server
@@ -141,17 +155,23 @@ to indicate transfer status; we'll need to implement that first so that
 
 .. image:: xferprcsts.png
 
-The ``XFERPRCCODE`` element only allows specifically enumerated values.  Our
-validator type for that is ``ofxtools.Types.OneOf``.
+The ``XFERPRCCODE`` element only allows specifically enumerated values, which
+we annotate as a ``typing.Literal``.  Type checkers then know the values
+allowed, and ``Aggregate`` validates them at runtime.
 
 .. code:: python
 
-    class XFERPRCSTS(Aggregate):
-        """ OFX section 11.3.6 """
+    from typing import Literal
 
-        xferprccode = OneOf("WILLPROCESSON", "POSTEDON", "NOFUNDSON",
-                            "CANCELEDON", "FAILEDON", required=True)
-        dtxferprc = DateTime(required=True)
+    @final
+    @typed_init
+    class XFERPRCSTS(Aggregate):
+        """OFX section 11.3.6"""
+
+        xferprccode: Literal[
+            "WILLPROCESSON", "POSTEDON", "NOFUNDSON", "CANCELEDON", "FAILEDON"
+        ]
+        dtxferprc: datetime.datetime
 
 Having ``XFERPRCSTS``, we can define the response aggregate.
 
@@ -168,28 +188,39 @@ again using lower-case attribute names within.
 
 .. code:: python
 
-    from ofxtools.models.i18n import CURRENCY_CODES
+    from typing import Annotated
 
+    from ofxtools.models.i18n import CurrencyCode
+    from ofxtools.Types import Length
+
+    @final
+    @typed_init
     class INTRARS(Aggregate):
-        """ OFX section 11.7.1.2 """
+        """OFX section 11.7.1.2"""
 
-        curdef = OneOf(*CURRENCY_CODES, required=True)
-        srvrtid = String(10, required=True)
-        xferinfo = SubAggregate(XFERINFO, required=True)
-        dtxferprj = DateTime()
-        dtposted = DateTime()
-        recsrvrtid = String(10)
-        xferprcsts = SubAggregate(XFERPRCSTS)
+        curdef: CurrencyCode
+        srvrtid: Annotated[str, Length(10)]
+        xferinfo: XFERINFO
+        dtxferprj: datetime.datetime | None = None
+        dtposted: datetime.datetime | None = None
+        recsrvrtid: Annotated[str | None, Length(10)] = None
+        xferprcsts: XFERPRCSTS | None = None
 
         optionalMutexes = [
             ["dtxferprj", "dtposted"],
         ]
 
 The definition of *currsymbol* type refers to the three-letter currency codes
-in ISO-4217.  Happily we've already defined them in ``ofxtools.models.i18n``.
+in ISO-4217.  Happily we've already defined them in ``ofxtools.models.i18n``,
+along with ``CurrencyCode``, which annotates an element whose value is one of
+them.  There are too many codes for a ``Literal`` to be useful, so
+``CurrencyCode`` is ``Annotated[str, OneOf(*CURRENCY_CODES)]``: an
+``ofxtools.Types`` validator in the ``Annotated`` metadata is used as is.
 
-Also note the ``ofxtools.Types.String`` validator; it takes an (optional)
-length argument of type ``int``.  
+Also note ``ofxtools.Types.Length``, which limits the length of a string.
+Pass ``strict=False`` for elements that FIs commonly send too long: they
+then only warn.  Similarly, ``ofxtools.Types.Scale`` rounds a
+``decimal.Decimal`` to a number of decimal places.
 
 In addition to creating account transfers with ``INTRARQ``, there are also
 messages for clients to modify or cancel existing transfer requests:
@@ -198,40 +229,48 @@ messages for clients to modify or cancel existing transfer requests:
 
 .. code:: python
 
+    @final
+    @typed_init
     class INTRAMODRQ(Aggregate):
-        """ OFX section 11.7.2.1 """
+        """OFX section 11.7.2.1"""
 
-        srvrtid = String(10, required=True)
-        xferinfo = SubAggregate(XFERINFO, required=True)
+        srvrtid: Annotated[str, Length(10)]
+        xferinfo: XFERINFO
 
 .. image:: intramodrs.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class INTRAMODRS(Aggregate):
-        """ OFX section 11.7.2.2 """
+        """OFX section 11.7.2.2"""
 
-        srvrtid = String(10, required=True)
-        xferinfo = SubAggregate(XFERINFO, required=True)
-        xferprcsts = SubAggregate(XFERPRCSTS)
+        srvrtid: Annotated[str, Length(10)]
+        xferinfo: XFERINFO
+        xferprcsts: XFERPRCSTS | None = None
 
 .. image:: intracanrq.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class INTRACANRQ(Aggregate):
-        """ OFX section 11.7.3.1 """
+        """OFX section 11.7.3.1"""
 
-        srvrtid = String(10, required=True)
+        srvrtid: Annotated[str, Length(10)]
 
 .. image:: intracanrq.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class INTRACANRS(Aggregate):
-        """ OFX section 11.7.3.2 """
+        """OFX section 11.7.3.2"""
 
-        srvrtid = String(10, required=True)
+        srvrtid: Annotated[str, Length(10)]
 
 Those are all the basic funds transfer commands, but we're not quite done yet.
 Every request or response in OFX is transmitted in a transaction wrapper bearing a
@@ -240,28 +279,34 @@ unique identifier, The structure of these wrappers is laid out in Section
 
 .. image:: trnrq_trnrs.png
 
-This commonly-repeated pattern is factored out in 
+This commonly-repeated pattern is factored out in
 ``ofxtools.models.wrapperbases`` as base classes for the various
 ``*TRNRQ`` / ``*TRNRS`` classes to inherit.
 
 .. code:: python
 
-    from ofxtools.models.common import STATUS
+    from ofxtools.models.common import OFXEXTENSION, STATUS
 
+    @typed_init
     class TrnRq(Aggregate):
-        trnuid = String(36, required=True)
-        cltcookie = String(32)
-        tan = String(80)
+        trnuid: Annotated[str, Length(36)]
+        cltcookie: Annotated[str | None, Length(32)] = None
+        tan: Annotated[str | None, Length(80)] = None
+        ofxextension: OFXEXTENSION | None = None
 
 
+    @typed_init
     class TrnRs(Aggregate):
-        trnuid = String(36, required=True)
-        status = SubAggregate(STATUS, required=True)
-        cltcookie = String(32)
+        trnuid: Annotated[str, Length(36)]
+        status: STATUS
+        cltcookie: Annotated[str | None, Length(32)] = None
+        ofxextension: OFXEXTENSION | None = None
 
 Using these base classes, we just need to add attributes for each type of
 request/response they can wrap, along with class-level constraints enforcing
-the choice of a single wrapped entity.
+the choice of a single wrapped entity.  A subclass of a class decorated with
+``typed_init`` must be decorated too, for type checkers to know of its own
+elements.
 
 Note that ``*TRNRQ`` wrappers **must** contain a request, while the spec
 allows empty ``*TRNRS`` wrappers, so we set ``requiredMutexes`` and
@@ -271,24 +316,28 @@ allows empty ``*TRNRS`` wrappers, so we set ``requiredMutexes`` and
 
     from ofxtools.models.wrapperbases import TrnRq, TrnRs
 
+    @final
+    @typed_init
     class INTRATRNRQ(TrnRq):
-        """ OFX section 11.7.1.1 """
+        """OFX section 11.7.1.1"""
 
-        intrarq = SubAggregate(INTRARQ)
-        intramodrq = SubAggregate(INTRAMODRQ)
-        intracanrq = SubAggregate(INTRACANRQ)
+        intrarq: INTRARQ | None = None
+        intramodrq: INTRAMODRQ | None = None
+        intracanrq: INTRACANRQ | None = None
 
         requiredMutexes = [
             ["intrarq", "intramodrq", "intracanrq"],
         ]
 
 
+    @final
+    @typed_init
     class INTRATRNRS(TrnRs):
-        """ OFX section 11.7.1.2 """
+        """OFX section 11.7.1.2"""
 
-        intrars = SubAggregate(INTRARS)
-        intramodrs = SubAggregate(INTRAMODRS)
-        intracanrs = SubAggregate(INTRACANRS)
+        intrars: INTRARS | None = None
+        intramodrs: INTRAMODRS | None = None
+        intracanrs: INTRACANRS | None = None
 
         optionalMutexes = [
             ["intrars", "intramodrs", "intracanrs"],
@@ -305,79 +354,92 @@ transfers.  This just repeats the pattern of ``INTRARQ`` and ``INTRARS``.
 .. code:: python
 
     from ofxtools.models.bank.recur import RECURRINST
-    from ofxtools.Types import Bool
 
+    @final
+    @typed_init
     class RECINTRARQ(Aggregate):
-        """ OFX section 11.10.1.1 """
+        """OFX section 11.10.1.1"""
 
-        recurrinst = SubAggregate(RECURRINST, required=True)
-        intrarq = SubAggregate(INTRARQ, required=True)
+        recurrinst: RECURRINST
+        intrarq: INTRARQ
 
 .. image:: recintrars.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRARS(Aggregate):
-        """ OFX section 11.10.1.2 """
+        """OFX section 11.10.1.2"""
 
-        recsrvrtid = String(10, required=True)
-        recurrinst = SubAggregate(RECURRINST, required=True)
-        intrars = SubAggregate(INTRARS, required=True)
+        recsrvrtid: Annotated[str, Length(10)]
+        recurrinst: RECURRINST
+        intrars: INTRARS
 
 .. image:: recintramodrq.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRAMODRQ(Aggregate):
-        """ OFX section 11.10.2.1 """
+        """OFX section 11.10.2.1"""
 
-        recsrvrtid = String(10, required=True)
-        recurrinst = SubAggregate(RECURRINST, required=True)
-        intrarq = SubAggregate(INTRARQ, required=True)
-        modpending = Bool(required=True)
+        recsrvrtid: Annotated[str, Length(10)]
+        recurrinst: RECURRINST
+        intrarq: INTRARQ
+        modpending: bool
 
 .. image:: recintramodrs.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRAMODRS(Aggregate):
-        """ OFX section 11.10.2.2 """
+        """OFX section 11.10.2.2"""
 
-        recsrvrtid = String(10, required=True)
-        recurrinst = SubAggregate(RECURRINST, required=True)
-        intrars = SubAggregate(INTRARS, required=True)
-        modpending = Bool(required=True)
+        recsrvrtid: Annotated[str, Length(10)]
+        recurrinst: RECURRINST
+        intrars: INTRARS
+        modpending: bool
 
 .. image:: recintracanrq.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRACANRQ(Aggregate):
-        """ OFX section 11.10.3.1 """
+        """OFX section 11.10.3.1"""
 
-        recsrvrtid = String(10, required=True)
-        canpending = Bool(required=True)
+        recsrvrtid: Annotated[str, Length(10)]
+        canpending: bool
 
 .. image:: recintracanrs.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRACANRS(Aggregate):
-        """ OFX section 11.10.3.2 """
+        """OFX section 11.10.3.2"""
 
-        recsrvrtid = String(10, required=True)
-        canpending = Bool(required=True)
+        recsrvrtid: Annotated[str, Length(10)]
+        canpending: bool
 
 .. image:: recintratrnrq.png
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRATRNRQ(TrnRq):
-        """ OFX section 11.10.1.1 """
+        """OFX section 11.10.1.1"""
 
-        recintrarq = SubAggregate(RECINTRARQ)
-        recintramodrq = SubAggregate(RECINTRAMODRQ)
-        recintracanrq = SubAggregate(RECINTRACANRQ)
+        recintrarq: RECINTRARQ | None = None
+        recintramodrq: RECINTRAMODRQ | None = None
+        recintracanrq: RECINTRACANRQ | None = None
 
         requiredMutexes = [
             ["recintrarq", "recintramodrq", "recintracanrq"],
@@ -387,12 +449,14 @@ transfers.  This just repeats the pattern of ``INTRARQ`` and ``INTRARS``.
 
 .. code:: python
 
+    @final
+    @typed_init
     class RECINTRATRNRS(TrnRs):
-        """ OFX section 11.10.1.2 """
+        """OFX section 11.10.1.2"""
 
-        recintrars = SubAggregate(RECINTRARS)
-        recintramodrs = SubAggregate(RECINTRAMODRS)
-        recintracanrs = SubAggregate(RECINTRACANRS)
+        recintrars: RECINTRARS | None = None
+        recintramodrs: RECINTRAMODRS | None = None
+        recintracanrs: RECINTRACANRS | None = None
 
         optionalMutexes = [
             ["recintrars", "recintramodrs", "recintracanrs"],
@@ -411,80 +475,105 @@ its messages are detailed in a different chapter of the spec - Section 11.12.2.
 .. image:: intrasyncrs.png
 
 The requirement that each ``*SYNCRQ`` / ``*SYNCRS`` may contain a variable
-number of transaction wrappers means that we can't define these wrappers with
-``SubAggregate``, which maps every child element to a single class attribute.
+number of transaction wrappers means that we can't annotate these wrappers as
+single elements, each of which is a single instance attribute.
 
 Contained aggregates that are allowed to appear more than once are instead
-defined with a validator of type ``ListAggregate``, and accessed via the Python list
-API.  Unique children are defined in the usual manner, and accessed as instance
-attributes.
+defined with a validator of type ``ofxtools.Types.ListAggregate``, annotated as
+a ``ClassVar``, and accessed via the Python list API.  Unique children are
+annotated in the usual manner, and accessed as instance attributes.
 
+The base class's type parameter (e.g. ``SyncRqList[INTRATRNRQ]``) is the type
+of the list items.  The constructor takes the list items as positional
+arguments, e.g. ``INTRASYNCRQ(intratrnrq0, intratrnrq1, token="1",
+rejectifmissing=False, bankacctfrom=acct)``.  ``typed_init`` can't express
+those, so a model holding list items spells out its constructor's signature
+for type checkers, in an ``if TYPE_CHECKING:`` block.  Don't write it by hand:
+``tools/gen_signatures.py`` writes it from the annotations and the base
+class's type parameter.  Run it after adding or changing such a model::
+
+    python tools/gen_signatures.py
+
+The tests fail if any model's block is missing or stale.
+
+The token elements shared by all ``*SYNCRQ`` / ``*SYNCRS`` are factored out
+in ``ofxtools.models.wrapperbases`` as ``SyncRqList`` and ``SyncRsList``.
 Here's how it looks in ``ofxtools.models.bank.sync``.
 
 .. code:: python
 
+    from typing import TYPE_CHECKING, ClassVar
+
+    from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
     from ofxtools.Types import ListAggregate
-    from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM
-    from ofxtools.Types import Bool
 
-    class INTRASYNCRQ(Aggregate):
-        """ OFX section 11.12.2.1 """
-        token = String(10)
-        tokenonly = Bool()
-        refresh = Bool()
-        rejectifmissing = Bool(required=True)
-        bankacctfrom = SubAggregate(BANKACCTFROM)
-        ccacctfrom = SubAggregate(CCACCTFROM)
-        intratrnrq = ListAggregate(INTRATRNRQ)
+    @final
+    @typed_init
+    class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
+        """OFX section 11.12.2.1"""
 
-        requiredMutexes = [
-            ["token", "tokenonly", "refresh"],
-            ["bankacctfrom", "ccacctfrom"]
-        ]
+        bankacctfrom: BANKACCTFROM | None = None
+        ccacctfrom: CCACCTFROM | None = None
+        intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
 
-
-    class INTRASYNCRS(Aggregate):
-        """ OFX section 11.12.2.2 """
-        token = String(10, required=True)
-        lostsync = Bool()
-        bankacctfrom = SubAggregate(BANKACCTFROM)
-        ccacctfrom = SubAggregate(CCACCTFROM)
-        intratrnrs = ListAggregate(INTRATRNRS)
+        if TYPE_CHECKING:
+            # Written by tools/gen_signatures.py
+            def __init__(
+                self,
+                *items: INTRATRNRQ,
+                token: str | None = None,
+                tokenonly: bool | None = None,
+                refresh: bool | None = None,
+                rejectifmissing: bool,
+                bankacctfrom: BANKACCTFROM | None = None,
+                ccacctfrom: CCACCTFROM | None = None,
+            ) -> None: ...
 
         requiredMutexes = [
+            *SyncRqList.requiredMutexes,
             ["bankacctfrom", "ccacctfrom"],
         ]
 
 
-    class RECINTRASYNCRQ(Aggregate):
-        """ OFX section 11.12.5.1 """
+    # The other models' generated signatures are left out here
 
-        token = String(10)
-        tokenonly = Bool()
-        refresh = Bool()
-        rejectifmissing = Bool(required=True)
-        bankacctfrom = SubAggregate(BANKACCTFROM)
-        ccacctfrom = SubAggregate(CCACCTFROM)
-        recintratrnrq = ListAggregate(RECINTRATRNRQ)
+    @final
+    @typed_init
+    class INTRASYNCRS(SyncRsList[INTRATRNRS]):
+        """OFX section 11.12.2.2"""
+
+        bankacctfrom: BANKACCTFROM | None = None
+        ccacctfrom: CCACCTFROM | None = None
+        intratrnrs: ClassVar = ListAggregate(INTRATRNRS)
+
+        requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
+
+
+    @final
+    @typed_init
+    class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
+        """OFX section 11.12.5.1"""
+
+        bankacctfrom: BANKACCTFROM | None = None
+        ccacctfrom: CCACCTFROM | None = None
+        recintratrnrq: ClassVar = ListAggregate(RECINTRATRNRQ)
 
         requiredMutexes = [
-            ["token", "tokenonly", "refresh"],
+            *SyncRqList.requiredMutexes,
             ["bankacctfrom", "ccacctfrom"],
         ]
 
 
-    class RECINTRASYNCRS(Aggregate):
-        """ OFX section 11.12.5.2 """
+    @final
+    @typed_init
+    class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
+        """OFX section 11.12.5.2"""
 
-        token = String(10, required=True)
-        lostsync = Bool()
-        bankacctfrom = SubAggregate(BANKACCTFROM)
-        ccacctfrom = SubAggregate(CCACCTFROM)
-        recintratrnrs = ListAggregate(RECINTRATRNRS)
+        bankacctfrom: BANKACCTFROM | None = None
+        ccacctfrom: CCACCTFROM | None = None
+        recintratrnrs: ClassVar = ListAggregate(RECINTRATRNRS)
 
-        requiredMutexes = [
-            ["bankacctfrom", "ccacctfrom"],
-        ]
+        requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 Extending the Message Set
 -------------------------
@@ -494,59 +583,75 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 
 .. code:: python
 
-    class BANKMSGSRQV1(Aggregate):
-        """ OFX section 11.13.1.1.1 """
+    @final
+    @typed_init
+    class BANKMSGSRQV1(Aggregate[...]):
+        """OFX section 11.13.1.1.1"""
 
         ...
-        intratrnrq = ListAggregate(INTRATRNRQ)
-        recintratrnrq = ListAggregate(RECINTRATRNRQ)
-        intrasyncrq = ListAggregate(INTRASYNCRQ)
-        recintrasyncrq = ListAggregate(RECINTRASYNCRQ)
+        intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
+        recintratrnrq: ClassVar = ListAggregate(RECINTRATRNRQ)
+        intrasyncrq: ClassVar = ListAggregate(INTRASYNCRQ)
+        recintrasyncrq: ClassVar = ListAggregate(RECINTRASYNCRQ)
         ...
 
 
-    class BANKMSGSRSV1(Aggregate):
-        """ OFX section 11.13.1.1.2 """
+    @final
+    @typed_init
+    class BANKMSGSRSV1(Aggregate[...]):
+        """OFX section 11.13.1.1.2"""
 
         ...
-        intratrnrs = ListAggregate(INTRATRNRS)
-        recintratrnrs = ListAggregate(RECINTRATRNRS)
-        intrasyncrs = ListAggregate(INTRASYNCRS)
-        recintrasyncrs = ListAggregate(RECINTRASYNCRS)
+        intratrnrs: ClassVar = ListAggregate(INTRATRNRS)
+        recintratrnrs: ClassVar = ListAggregate(RECINTRATRNRS)
+        intrasyncrs: ClassVar = ListAggregate(INTRASYNCRS)
+        recintrasyncrs: ClassVar = ListAggregate(RECINTRASYNCRS)
         ...
+
+Add the new list items' types to each base class's type parameter too, then
+rerun ``tools/gen_signatures.py`` to update the signatures.
 
 Then we need to define the funds transfer profile.
 
 .. image:: intrasyncrs.png
 
+``PROCDAYSOFF`` may appear any number of times, so ``XFERPROF`` is an
+``ElementList``, which holds the values of a repeated
+element (rather than aggregates) as its list items.  These are declared with a validator of type
+``ofxtools.Types.ListElement``, which wraps the validator of each value.
+
 .. code:: python
 
-    from ofxtools.models.base import ElementList
     from ofxtools.models.bank.msgsets import DAYS
-    from ofxtools.Types import Integer, ListElement, Time
+    from ofxtools.models.base import ElementList
+    from ofxtools.Types import ListElement, OneOf
 
-    class XFERPROF(ElementList):
-        """ OFX section 11.13.2.2 """
+    @final
+    @typed_init
+    class XFERPROF(ElementList[str]):
+        """OFX section 11.13.2.2"""
 
-        procdaysoff = ListElement(OneOf(*DAYS))
-        procendtm = Time(required=True)
-        cansched = Bool(required=True)
-        canrecur = Bool(required=True)
-        canmodxfer = Bool(required=True)
-        canmodmdls = Bool(required=True)
-        modelwnd = Integer(3, required=True)
-        dayswith = Integer(3, required=True)
-        dfltdaystopay = Integer(3, required=True)
+        procdaysoff: ClassVar = ListElement(OneOf(*DAYS))
+        procendtm: datetime.time
+        cansched: bool
+        canrecur: bool
+        canmodxfer: bool
+        canmodmdls: bool
+        modelwnd: Annotated[int, Length(3)]
+        dayswith: Annotated[int, Length(3)]
+        dfltdaystopay: Annotated[int, Length(3)]
 
 Finally, we add the funds transfer profile to the message set.
 
 .. code:: python
 
-    class BANKMSGSETV1(Aggregate):
-        """ OFX section 11.13.2.1 """
+    @final
+    @typed_init
+    class BANKMSGSETV1(ElementList[str]):
+        """OFX section 11.13.2.1"""
 
         ...
-        xferprof = SubAggregate(XFERPROF)
+        xferprof: XFERPROF | None = None
         ...
 
 All done!

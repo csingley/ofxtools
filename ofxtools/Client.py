@@ -57,6 +57,7 @@ from collections.abc import Iterable
 from io import BytesIO
 from typing import (
     TYPE_CHECKING,
+    Any,
     BinaryIO,
     NamedTuple,
     TypeVar,
@@ -98,6 +99,7 @@ from ofxtools.models.bank import (
     STMTRQ,
     STMTTRNRQ,
 )
+from ofxtools.models.bank.stmt import AcctType
 from ofxtools.models.invest import (
     INCPOS,
     INVACCTFROM,
@@ -137,7 +139,7 @@ class StmtRq(NamedTuple):
     """
 
     acctid: str
-    accttype: str
+    accttype: AcctType
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
     inctran: bool = True
@@ -175,7 +177,7 @@ class StmtEndRq(NamedTuple):
     """
 
     acctid: str
-    accttype: str
+    accttype: AcctType
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
 
@@ -385,8 +387,11 @@ class OFXClient:
         by_msg: dict[type[Message], list[TrnRequest]] = {}
         for msgcls, trnrqs in wrapped:
             by_msg.setdefault(msgcls, []).extend(trnrqs)
-        msgs = {
-            msgcls.__name__.lower(): msgcls(*trnrqs)
+        # Keyed by the name of the OFX element for each message class.
+        # wrap_stmtrq() pairs each message class with requests it can hold,
+        # which type checkers can't follow.
+        msgs: dict[str, Any] = {
+            msgcls.__name__.lower(): msgcls(*cast("list[Any]", trnrqs))
             for msgcls, trnrqs in by_msg.items()
         }
         logger.debug(f"Wrapped statement request messages: {msgs}")
@@ -615,7 +620,11 @@ class OFXClient:
         logger.info("Creating tax 1099 request")
         signon = self.signon(password)
 
-        rq = TAX1099RQ(*taxyears, acctnum=acctnum or None, recid=recid or None)
+        rq = TAX1099RQ(
+            *(int(year) for year in taxyears),
+            acctnum=acctnum or None,
+            recid=recid or None,
+        )
         msgs = TAX1099MSGSRQV1(TAX1099TRNRQ(trnuid=self.uuid(), tax1099rq=rq))
 
         logger.debug(f"Wrapped tax 1099 request messages: {msgs}")
@@ -670,7 +679,7 @@ class OFXClient:
         self,
         bankid: str,
         acctid: str,
-        accttype: str,
+        accttype: AcctType,
         dtstart: datetime.datetime | None = None,
         dtend: datetime.datetime | None = None,
         inctran: bool = True,
@@ -686,7 +695,7 @@ class OFXClient:
         self,
         bankid: str,
         acctid: str,
-        accttype: str,
+        accttype: AcctType,
         dtstart: datetime.datetime | None = None,
         dtend: datetime.datetime | None = None,
     ) -> STMTENDTRNRQ:

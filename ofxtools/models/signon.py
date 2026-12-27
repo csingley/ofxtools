@@ -4,6 +4,8 @@ Client signon - OFX Section 2.5
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "FI",
     "MFACHALLENGE",
@@ -31,20 +33,17 @@ __all__ = [
 
 # stdlib imports
 
-from typing import final
+import datetime
+from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import MSGSETCORE, STATUS
-from ofxtools.models.i18n import LANG_CODES
+from ofxtools.models.i18n import LangCode
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import (
-    Bool,
-    DateTime,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
     Unsupported,
 )
 from ofxtools.utils import override
@@ -94,52 +93,80 @@ MFAPHRASEIDS = {
 
 
 @final
+@typed_init
 class FI(Aggregate):
     """OFX section 2.5.1.8"""
 
-    org = String(32, required=True)
-    fid = String(32)
+    org: Annotated[str, Length(32)]
+    fid: Annotated[str | None, Length(32)] = None
 
 
 @final
+@typed_init
 class MFACHALLENGE(Aggregate):
     """OFX Section 2.5.4.2"""
 
-    mfaphraseid = String(32, required=True)
-    mfaphraselabel = String(64)
+    mfaphraseid: Annotated[str, Length(32)]
+    mfaphraselabel: Annotated[str | None, Length(64)] = None
 
 
 @final
+@typed_init
 class MFACHALLENGEA(Aggregate):
     """OFX Section 2.5.4.5"""
 
-    mfaphraseid = String(32, required=True)
-    mfaphrasea = String(64, required=True)
+    mfaphraseid: Annotated[str, Length(32)]
+    mfaphrasea: Annotated[str, Length(64)]
 
 
 @final
+@typed_init
 class SONRQ(Aggregate[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
-    dtclient = DateTime(required=True)
-    userid = String(32)
-    userpass = String(171)
-    userkey = String(64)
-    accesstoken = String(1000)
-    genuserkey = Bool()
-    language = OneOf(*LANG_CODES, required=True)
-    fi = SubAggregate(FI)
-    sesscookie = String(1000)
-    appid = String(5, required=True)
-    appver = String(4, required=True)
-    appkey = String(10000)
-    clientuid = String(36)
-    usercred1 = String(171)
-    usercred2 = String(171)
-    authtoken = String(171)
-    accesskey = String(1000)
-    mfachallengea = ListAggregate(MFACHALLENGEA)
-    ofxextension = Unsupported()
+    dtclient: datetime.datetime
+    userid: Annotated[str | None, Length(32)] = None
+    userpass: Annotated[str | None, Length(171)] = None
+    userkey: Annotated[str | None, Length(64)] = None
+    accesstoken: Annotated[str | None, Length(1000)] = None
+    genuserkey: bool | None = None
+    language: LangCode
+    fi: FI | None = None
+    sesscookie: Annotated[str | None, Length(1000)] = None
+    appid: Annotated[str, Length(5)]
+    appver: Annotated[str, Length(4)]
+    appkey: Annotated[str | None, Length(10000)] = None
+    clientuid: Annotated[str | None, Length(36)] = None
+    usercred1: Annotated[str | None, Length(171)] = None
+    usercred2: Annotated[str | None, Length(171)] = None
+    authtoken: Annotated[str | None, Length(171)] = None
+    accesskey: Annotated[str | None, Length(1000)] = None
+    mfachallengea: ClassVar = ListAggregate(MFACHALLENGEA)
+    ofxextension: ClassVar = Unsupported()
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MFACHALLENGEA,
+            dtclient: datetime.datetime,
+            userid: str | None = None,
+            userpass: str | None = None,
+            userkey: str | None = None,
+            accesstoken: str | None = None,
+            genuserkey: bool | None = None,
+            language: str,
+            fi: FI | None = None,
+            sesscookie: str | None = None,
+            appid: str,
+            appver: str,
+            appkey: str | None = None,
+            clientuid: str | None = None,
+            usercred1: str | None = None,
+            usercred2: str | None = None,
+            authtoken: str | None = None,
+            accesskey: str | None = None,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -158,20 +185,21 @@ class SONRQ(Aggregate[MFACHALLENGEA]):
 
 
 @final
+@typed_init
 class SONRS(Aggregate):
     """OFX section 2.5.1.3"""
 
-    status = SubAggregate(STATUS, required=True)
-    dtserver = DateTime(required=True)
-    userkey = String(64)
-    tskeyexpire = DateTime()
-    language = OneOf(*LANG_CODES, required=True)
-    dtprofup = DateTime()
-    dtacctup = DateTime()
-    fi = SubAggregate(FI)
-    sesscookie = String(1000)
-    accesskey = String(1000)
-    ofxextension = Unsupported()
+    status: STATUS
+    dtserver: datetime.datetime
+    userkey: Annotated[str | None, Length(64)] = None
+    tskeyexpire: datetime.datetime | None = None
+    language: LangCode
+    dtprofup: datetime.datetime | None = None
+    dtacctup: datetime.datetime | None = None
+    fi: FI | None = None
+    sesscookie: Annotated[str | None, Length(1000)] = None
+    accesskey: Annotated[str | None, Length(1000)] = None
+    ofxextension: ClassVar = Unsupported()
 
     # Human-friendly attribute aliases
     @property
@@ -188,78 +216,95 @@ class SONRS(Aggregate):
 
 
 @final
+@typed_init
 class PINCHRQ(Aggregate):
     """OFX Section 2.5.2.1"""
 
-    userid = String(32, required=True)
-    newuserpass = String(32, required=True)
+    userid: Annotated[str, Length(32)]
+    newuserpass: Annotated[str, Length(32)]
 
 
 @final
+@typed_init
 class PINCHRS(Aggregate):
     """OFX Section 2.5.2.2"""
 
-    userid = String(32, required=True)
-    dtchanged = DateTime()
+    userid: Annotated[str, Length(32)]
+    dtchanged: datetime.datetime | None = None
 
 
 @final
+@typed_init
 class PINCHTRNRQ(TrnRq):
     """OFX Section 2.5.2.1"""
 
-    pinchrq = SubAggregate(PINCHRQ, required=True)
+    pinchrq: PINCHRQ
 
 
 @final
+@typed_init
 class PINCHTRNRS(TrnRs):
     """OFX Section 2.5.2.2"""
 
-    pinchrs = SubAggregate(PINCHRS, required=True)
+    pinchrs: PINCHRS
 
 
 @final
+@typed_init
 class CHALLENGERQ(Aggregate):
     """OFX Section 2.5.3.1"""
 
-    userid = String(32, required=True)
-    ficertid = String(64)
+    userid: Annotated[str, Length(32)]
+    ficertid: Annotated[str | None, Length(64)] = None
 
 
 @final
+@typed_init
 class CHALLENGERS(Aggregate):
     """OFX Section 2.5.3.2"""
 
-    userid = String(32, required=True)
-    nonce = String(16, required=True)
-    ficertid = String(64, required=True)
+    userid: Annotated[str, Length(32)]
+    nonce: Annotated[str, Length(16)]
+    ficertid: Annotated[str, Length(64)]
 
 
 @final
+@typed_init
 class CHALLENGETRNRQ(TrnRq):
     """OFX Section 2.5.3.1"""
 
-    challengerq = SubAggregate(CHALLENGERQ, required=True)
+    challengerq: CHALLENGERQ
 
 
 @final
+@typed_init
 class CHALLENGETRNRS(TrnRs):
     """OFX Section 2.5.3.2"""
 
-    challengers = SubAggregate(CHALLENGERS, required=True)
+    challengers: CHALLENGERS
 
 
 @final
+@typed_init
 class MFACHALLENGERQ(Aggregate):
     """OFX Section 2.5.4.1"""
 
-    dtclient = DateTime(required=True)
+    dtclient: datetime.datetime
 
 
 @final
+@typed_init
 class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
-    mfachallenge = ListAggregate(MFACHALLENGE)
+    mfachallenge: ClassVar = ListAggregate(MFACHALLENGE)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MFACHALLENGE,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -272,48 +317,54 @@ class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
 
 
 @final
+@typed_init
 class MFACHALLENGETRNRQ(TrnRq):
     """OFX Section 2.5.4.1"""
 
-    mfachallengerq = SubAggregate(MFACHALLENGERQ, required=True)
+    mfachallengerq: MFACHALLENGERQ
 
 
 @final
+@typed_init
 class MFACHALLENGETRNRS(TrnRs):
     """OFX Section 2.5.4.2"""
 
-    mfachallengers = SubAggregate(MFACHALLENGERS, required=True)
+    mfachallengers: MFACHALLENGERS
 
 
 @final
+@typed_init
 class SIGNONMSGSRQV1(Aggregate):
     """OFX Section 2.5"""
 
-    sonrq = SubAggregate(SONRQ, required=True)
-    pinchtrnrq = SubAggregate(PINCHTRNRQ)
-    challengetrnrq = SubAggregate(CHALLENGETRNRQ)
-    mfachallengetrnrq = SubAggregate(MFACHALLENGETRNRQ)
+    sonrq: SONRQ
+    pinchtrnrq: PINCHTRNRQ | None = None
+    challengetrnrq: CHALLENGETRNRQ | None = None
+    mfachallengetrnrq: MFACHALLENGETRNRQ | None = None
 
 
 @final
+@typed_init
 class SIGNONMSGSRSV1(Aggregate):
     """OFX Section 2.5"""
 
-    sonrs = SubAggregate(SONRS, required=True)
-    pinchtrnrs = SubAggregate(PINCHTRNRS)
-    challengetrnrs = SubAggregate(CHALLENGETRNRS)
-    mfachallengetrnrs = SubAggregate(MFACHALLENGETRNRS)
+    sonrs: SONRS
+    pinchtrnrs: PINCHTRNRS | None = None
+    challengetrnrs: CHALLENGETRNRS | None = None
+    mfachallengetrnrs: MFACHALLENGETRNRS | None = None
 
 
 @final
+@typed_init
 class SIGNONMSGSETV1(Aggregate):
     """OFX section 2.5.5"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
+    msgsetcore: MSGSETCORE
 
 
 @final
+@typed_init
 class SIGNONMSGSET(Aggregate):
     """OFX section 2.5.5"""
 
-    signonmsgsetv1 = SubAggregate(SIGNONMSGSETV1, required=True)
+    signonmsgsetv1: SIGNONMSGSETV1

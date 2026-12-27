@@ -4,6 +4,8 @@ Statement closing information - OFX Section 11.5
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "CLOSING",
     "STMTENDRQ",
@@ -19,165 +21,181 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, ClassVar, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM, REWARDINFO
-from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import CURRENCY, CURRENCY_CODES, ORIGCURRENCY, Origcurrency
-from ofxtools.models.wrapperbases import TrnRq, TrnRs
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, CurrencyCode, Origcurrency
+from ofxtools.models.wrapperbases import TrnRq, TrnRs, WrapperIds
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
     Unsupported,
 )
 
 
 @final
+@typed_init
 class CLOSING(Aggregate, Origcurrency):
     """OFX section 11.5.2"""
 
-    fitid = String(255, required=True)
-    dtopen = DateTime()
-    dtclose = DateTime(required=True)
-    dtnext = DateTime()
-    balopen = Decimal()
-    balclose = Decimal(required=True)
-    balmin = Decimal()
-    depandcredit = Decimal()
-    chkanddebit = Decimal()
-    totalfees = Decimal()
-    totalint = Decimal()
-    dtpoststart = DateTime(required=True)
-    dtpostend = DateTime(required=True)
-    mktginfo = String(360)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
+    fitid: Annotated[str, Length(255)]
+    dtopen: datetime.datetime | None = None
+    dtclose: datetime.datetime
+    dtnext: datetime.datetime | None = None
+    balopen: decimal.Decimal | None = None
+    balclose: decimal.Decimal
+    balmin: decimal.Decimal | None = None
+    depandcredit: decimal.Decimal | None = None
+    chkanddebit: decimal.Decimal | None = None
+    totalfees: decimal.Decimal | None = None
+    totalint: decimal.Decimal | None = None
+    dtpoststart: datetime.datetime
+    dtpostend: datetime.datetime
+    mktginfo: Annotated[str | None, Length(360)] = None
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
 
     optionalMutexes = [["currency", "origcurrency"]]
 
 
 @final
+@typed_init
 class STMTENDRQ(Aggregate):
     """OFX section 11.5.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    dtstart = DateTime()
-    dtend = DateTime()
+    bankacctfrom: BANKACCTFROM
+    dtstart: datetime.datetime | None = None
+    dtend: datetime.datetime | None = None
 
 
 @final
-class STMTENDRS(Aggregate[CLOSING]):
+@typed_init
+class STMTENDRS(Aggregate[CLOSING], WrapperIds):
     """OFX section 11.5.2"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    closing = ListAggregate(CLOSING)
+    curdef: CurrencyCode
+    bankacctfrom: BANKACCTFROM
+    closing: ClassVar = ListAggregate(CLOSING)
 
-    # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; None on instances obtained otherwise.
-    trnuid: str | None = None
-    cltcookie: str | None = None
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CLOSING,
+            curdef: str,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class STMTENDTRNRQ(TrnRq):
     """OFX section 11.5.1"""
 
-    stmtendrq = SubAggregate(STMTENDRQ, required=True)
+    stmtendrq: STMTENDRQ
 
 
 @final
+@typed_init
 class STMTENDTRNRS(TrnRs):
     """OFX section 11.5.2"""
 
-    stmtendrs = SubAggregate(STMTENDRS)
+    stmtendrs: STMTENDRS | None = None
 
 
 @final
+@typed_init
 class LASTPMTINFO(Aggregate):
     """OFX section 11.3.10"""
 
-    lastpmtdate = DateTime(required=True)
-    lastpmtamt = Decimal(required=True)
+    lastpmtdate: datetime.datetime
+    lastpmtamt: decimal.Decimal
 
 
 @final
+@typed_init
 class CCCLOSING(Aggregate):
     """OFX Section 11.5.4.2"""
 
-    fitid = String(255, required=True)
-    dtopen = DateTime()
-    dtclose = DateTime(required=True)
-    dtnext = DateTime()
-    balopen = Decimal()
-    balclose = Decimal(required=True)
-    intytd = Decimal()
-    dtpmtdue = DateTime()
-    minpmtdue = Decimal()
-    pastdueamt = Decimal()
-    latefeeamt = Decimal()
-    finchg = Decimal()
-    intratepurch = Decimal()
-    intratecash = Decimal()
-    intratexfer = Decimal()
-    payandcredit = Decimal()
-    purandadv = Decimal()
-    debadj = Decimal()
-    creditlimit = Decimal()
-    cashadvcreditlimit = Decimal()
-    dtpoststart = DateTime(required=True)
-    dtpostend = DateTime(required=True)
-    autopay = Bool()
-    lastpmtinfo = SubAggregate(LASTPMTINFO)
-    rewardinfo = SubAggregate(REWARDINFO)
-    mktginfo = String(360)
-    imagedata = Unsupported()
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
+    fitid: Annotated[str, Length(255)]
+    dtopen: datetime.datetime | None = None
+    dtclose: datetime.datetime
+    dtnext: datetime.datetime | None = None
+    balopen: decimal.Decimal | None = None
+    balclose: decimal.Decimal
+    intytd: decimal.Decimal | None = None
+    dtpmtdue: datetime.datetime | None = None
+    minpmtdue: decimal.Decimal | None = None
+    pastdueamt: decimal.Decimal | None = None
+    latefeeamt: decimal.Decimal | None = None
+    finchg: decimal.Decimal | None = None
+    intratepurch: decimal.Decimal | None = None
+    intratecash: decimal.Decimal | None = None
+    intratexfer: decimal.Decimal | None = None
+    payandcredit: decimal.Decimal | None = None
+    purandadv: decimal.Decimal | None = None
+    debadj: decimal.Decimal | None = None
+    creditlimit: decimal.Decimal | None = None
+    cashadvcreditlimit: decimal.Decimal | None = None
+    dtpoststart: datetime.datetime
+    dtpostend: datetime.datetime
+    autopay: bool | None = None
+    lastpmtinfo: LASTPMTINFO | None = None
+    rewardinfo: REWARDINFO | None = None
+    mktginfo: Annotated[str | None, Length(360)] = None
+    imagedata: ClassVar = Unsupported()
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
 
 
 @final
+@typed_init
 class CCSTMTENDRQ(Aggregate):
     """OFX section 11.5.3"""
 
-    ccacctfrom = SubAggregate(CCACCTFROM, required=True)
-    dtstart = DateTime()
-    dtend = DateTime()
-    incstmtimg = Bool()
+    ccacctfrom: CCACCTFROM
+    dtstart: datetime.datetime | None = None
+    dtend: datetime.datetime | None = None
+    incstmtimg: bool | None = None
 
 
 @final
-class CCSTMTENDRS(Aggregate[CCCLOSING]):
+@typed_init
+class CCSTMTENDRS(Aggregate[CCCLOSING], WrapperIds):
     """OFX section 11.5.4"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    ccacctfrom = SubAggregate(CCACCTFROM, required=True)
-    ccclosing = ListAggregate(CCCLOSING)
+    curdef: CurrencyCode
+    ccacctfrom: CCACCTFROM
+    ccclosing: ClassVar = ListAggregate(CCCLOSING)
 
-    # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; None on instances obtained otherwise.
-    trnuid: str | None = None
-    cltcookie: str | None = None
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCCLOSING,
+            curdef: str,
+            ccacctfrom: CCACCTFROM,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class CCSTMTENDTRNRQ(TrnRq):
     """OFX section 11.4.3.1"""
 
-    ccstmtendrq = SubAggregate(CCSTMTENDRQ, required=True)
+    ccstmtendrq: CCSTMTENDRQ
 
 
 @final
+@typed_init
 class CCSTMTENDTRNRS(TrnRs):
     """OFX section 11.4.3.2"""
 
-    ccstmtendrs = SubAggregate(CCSTMTENDRS)
+    ccstmtendrs: CCSTMTENDRS | None = None
 
     @property
     def statement(self) -> CCSTMTENDRS | None:

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import datetime
 import decimal
-from typing import Any, assert_type
+from typing import Any, Literal, assert_type
 
 from ofxtools.header import OFXHeaderV1, OFXHeaderV2
 from ofxtools.models import (
@@ -50,10 +50,12 @@ from ofxtools.models import (
     XFERPROF,
 )
 from ofxtools.models.bank.msgsets import BANKMSGSRSV1, CREDITCARDMSGSRSV1
+from ofxtools.models.bank.stmt import STMTRQ, STMTTRNRQ, TrnType
 from ofxtools.models.bank.stmtend import CCSTMTENDRS, STMTENDRS
+from ofxtools.models.bank.sync import INTRASYNCRQ
 from ofxtools.models.invest.msgsets import INVSTMTMSGSRSV1, SECLISTMSGSRSV1, SecInfo
+from ofxtools.models.invest.transactions import BuyType
 from ofxtools.models.ofx import OFX, Statement, StatementRequest
-from ofxtools.Types import DateTime, Decimal, OneOf, SubAggregate
 
 
 def check_elements(
@@ -66,7 +68,7 @@ def check_elements(
 ) -> None:
     # Required elements are non-optional; optional elements may be None
     assert_type(status.code, int)
-    assert_type(status.severity, str)
+    assert_type(status.severity, Literal["INFO", "WARN", "ERROR"])
     assert_type(status.message, str | None)
     assert_type(sonrs.dtserver, datetime.datetime)
     assert_type(sonrs.tskeyexpire, datetime.datetime | None)
@@ -96,11 +98,54 @@ def check_subaggregates(stmtrs: STMTRS, sonrs: SONRS) -> None:
 
 
 def check_class_access() -> None:
-    # Accessed on the class, descriptors return themselves
-    assert_type(STMTRS.curdef, OneOf[str])
-    assert_type(STMTRS.cashadvbalamt, Decimal[decimal.Decimal | None])
-    assert_type(STMTRS.ledgerbal, SubAggregate[LEDGERBAL])
-    assert_type(SONRS.dtserver, DateTime[datetime.datetime])
+    # Elements declared by annotation read as their annotated type, even on
+    # the class, where they're descriptors at runtime (use ``spec`` for those)
+    assert_type(STMTRS.cashadvbalamt, decimal.Decimal | None)
+    assert_type(SONRS.dtserver, datetime.datetime)
+
+
+def check_typed_init(now: datetime.datetime, ledgerbal: LEDGERBAL) -> None:
+    # typed_init() checks constructor arguments against the annotations
+    stmttrn = STMTTRN(
+        trntype="CREDIT", dtposted=now, trnamt=decimal.Decimal("1"), fitid="1"
+    )
+    assert_type(stmttrn.trntype, TrnType)
+    assert_type(stmttrn.dtuser, datetime.datetime | None)
+    # Missing required element
+    STMTTRN(trntype="CREDIT", dtposted=now, fitid="1")  # type: ignore[call-arg]
+    # Not one of the Literal choices
+    STMTTRN(trntype="BOGUS", dtposted=now, trnamt=decimal.Decimal("1"), fitid="1")  # type: ignore[arg-type]
+    # Not converted from a string, for type checkers (it is at runtime)
+    LEDGERBAL(balamt="1.00", dtasof=now)  # type: ignore[arg-type]
+    # Misspelled element
+    STMTTRN(trntype="CREDIT", dtposted=now, trnamt=decimal.Decimal("1"), fitd="1")  # type: ignore[call-arg]
+    # Transaction wrappers inherit TRNUID etc. from TrnRq/TrnRs, which are
+    # decorated too
+    stmtrq = STMTRQ(
+        bankacctfrom=BANKACCTFROM(bankid="1", acctid="2", accttype="CHECKING")
+    )
+    STMTTRNRQ(trnuid="1", stmtrq=stmtrq)
+    STMTTRNRQ(stmtrq=stmtrq)  # type: ignore[call-arg]
+    # A model holding list items takes them positionally, checked against the
+    # list item type, from the signature tools/gen_signatures.py writes out
+    banktranlist = BANKTRANLIST(stmttrn, stmttrn, dtstart=now, dtend=now)
+    assert_type(banktranlist[0], STMTTRN)
+    BANKTRANLIST(dtstart=now, dtend=now)
+    BANKTRANLIST(ledgerbal, dtstart=now, dtend=now)  # type: ignore[arg-type]
+    BANKTRANLIST(stmttrn, dtstart=now)  # type: ignore[call-arg]
+    BANKTRANLIST(stmttrn, dtstart="now", dtend=now)  # type: ignore[arg-type]
+    BANKTRANLIST(stmttrn, dtstart=now, dtend=now, bogus=1)  # type: ignore[call-arg]
+    # Inherited elements too
+    INTRASYNCRQ(token="1", rejectifmissing=False)
+    INTRASYNCRQ(token="1")  # type: ignore[call-arg]
+    # ElementList items
+    TAX1099RQ(2019, 2020, acctnum="1")
+    TAX1099RQ("2019")  # type: ignore[arg-type]
+    STMTRS(
+        curdef="USD",
+        bankacctfrom=BANKACCTFROM(bankid="1", acctid="2", accttype="CHECKING"),
+        ledgerbal=ledgerbal,
+    )
 
 
 def check_header(v1: OFXHeaderV1, v2: OFXHeaderV2) -> None:
@@ -173,7 +218,7 @@ def check_list_items(
         assert_type(stmtrs.banktranlist[0], STMTTRN)
     for invtran in invtranlist:
         if isinstance(invtran, BUYSTOCK):
-            assert_type(invtran.buytype, str)
+            assert_type(invtran.buytype, BuyType)
         elif isinstance(invtran, INVBANKTRAN):
             assert_type(invtran.stmttrn, STMTTRN)
     assert_type(seclist[0], SecInfo)

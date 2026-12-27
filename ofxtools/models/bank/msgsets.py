@@ -4,6 +4,8 @@ Banking message sets
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "BANKMSGSRQV1",
     "BANKMSGSRSV1",
@@ -27,7 +29,9 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
 from ofxtools.models.bank.interxfer import INTERTRNRQ, INTERTRNRS
@@ -78,24 +82,24 @@ from ofxtools.models.bank.sync import (
 )
 from ofxtools.models.bank.wire import WIRETRNRQ, WIRETRNRS
 from ofxtools.models.bank.xfer import INTRATRNRQ, INTRATRNRS
-from ofxtools.models.base import Aggregate, ElementList
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.Types import (
-    Bool,
-    Decimal,
-    Integer,
+    Length,
     ListAggregate,
     ListElement,
     OneOf,
-    SubAggregate,
-    Time,
     Unsupported,
 )
 
-DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+Day = Literal[
+    "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"
+]
+DAYS: tuple[Day, ...] = get_args(Day)
 
 
 @final
+@typed_init
 class BANKMSGSRQV1(
     Aggregate[
         STMTTRNRQ
@@ -112,16 +116,32 @@ class BANKMSGSRQV1(
 ):
     """OFX section 11.13.1.1.1"""
 
-    stmttrnrq = ListAggregate(STMTTRNRQ)
-    stmtendtrnrq = ListAggregate(STMTENDTRNRQ)
-    stpchktrnrq = ListAggregate(STPCHKTRNRQ)
-    intratrnrq = ListAggregate(INTRATRNRQ)
-    recintratrnrq = ListAggregate(RECINTRATRNRQ)
-    bankmailtrnrq = ListAggregate(BANKMAILTRNRQ)
-    stpchksyncrq = ListAggregate(STPCHKSYNCRQ)
-    intrasyncrq = ListAggregate(INTRASYNCRQ)
-    recintrasyncrq = ListAggregate(RECINTRASYNCRQ)
-    bankmailsyncrq = ListAggregate(BANKMAILSYNCRQ)
+    stmttrnrq: ClassVar = ListAggregate(STMTTRNRQ)
+    stmtendtrnrq: ClassVar = ListAggregate(STMTENDTRNRQ)
+    stpchktrnrq: ClassVar = ListAggregate(STPCHKTRNRQ)
+    intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
+    recintratrnrq: ClassVar = ListAggregate(RECINTRATRNRQ)
+    bankmailtrnrq: ClassVar = ListAggregate(BANKMAILTRNRQ)
+    stpchksyncrq: ClassVar = ListAggregate(STPCHKSYNCRQ)
+    intrasyncrq: ClassVar = ListAggregate(INTRASYNCRQ)
+    recintrasyncrq: ClassVar = ListAggregate(RECINTRASYNCRQ)
+    bankmailsyncrq: ClassVar = ListAggregate(BANKMAILSYNCRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRNRQ
+            | STMTENDTRNRQ
+            | STPCHKTRNRQ
+            | INTRATRNRQ
+            | RECINTRATRNRQ
+            | BANKMAILTRNRQ
+            | STPCHKSYNCRQ
+            | INTRASYNCRQ
+            | RECINTRASYNCRQ
+            | BANKMAILSYNCRQ,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[STMTRQ | STMTENDRQ]:
@@ -139,6 +159,7 @@ class BANKMSGSRQV1(
 
 
 @final
+@typed_init
 class BANKMSGSRSV1(
     Aggregate[
         STMTTRNRS
@@ -155,16 +176,32 @@ class BANKMSGSRSV1(
 ):
     """OFX section 11.13.1.1.2"""
 
-    stmttrnrs = ListAggregate(STMTTRNRS)
-    stmtendtrnrs = ListAggregate(STMTENDTRNRS)
-    stpchktrnrs = ListAggregate(STPCHKTRNRS)
-    intratrnrs = ListAggregate(INTRATRNRS)
-    recintratrnrs = ListAggregate(RECINTRATRNRS)
-    bankmailtrnrs = ListAggregate(BANKMAILTRNRS)
-    stpchksyncrs = ListAggregate(STPCHKSYNCRS)
-    intrasyncrs = ListAggregate(INTRASYNCRS)
-    recintrasyncrs = ListAggregate(RECINTRASYNCRS)
-    bankmailsyncrs = ListAggregate(BANKMAILSYNCRS)
+    stmttrnrs: ClassVar = ListAggregate(STMTTRNRS)
+    stmtendtrnrs: ClassVar = ListAggregate(STMTENDTRNRS)
+    stpchktrnrs: ClassVar = ListAggregate(STPCHKTRNRS)
+    intratrnrs: ClassVar = ListAggregate(INTRATRNRS)
+    recintratrnrs: ClassVar = ListAggregate(RECINTRATRNRS)
+    bankmailtrnrs: ClassVar = ListAggregate(BANKMAILTRNRS)
+    stpchksyncrs: ClassVar = ListAggregate(STPCHKSYNCRS)
+    intrasyncrs: ClassVar = ListAggregate(INTRASYNCRS)
+    recintrasyncrs: ClassVar = ListAggregate(RECINTRASYNCRS)
+    bankmailsyncrs: ClassVar = ListAggregate(BANKMAILSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRNRS
+            | STMTENDTRNRS
+            | STPCHKTRNRS
+            | INTRATRNRS
+            | RECINTRATRNRS
+            | BANKMAILTRNRS
+            | STPCHKSYNCRS
+            | INTRASYNCRS
+            | RECINTRASYNCRS
+            | BANKMAILSYNCRS,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[STMTRS | STMTENDRS]:
@@ -187,69 +224,124 @@ class BANKMSGSRSV1(
 
 
 @final
+@typed_init
 class XFERPROF(ElementList[str]):
     """OFX section 11.13.2.2"""
 
-    procdaysoff = ListElement(OneOf(*DAYS))
-    procendtm = Time(required=True)
-    cansched = Bool(required=True)
-    canrecur = Bool(required=True)
-    canloan = Bool()
-    canschedloan = Bool()
-    canrecurloan = Bool()
-    canmodxfers = Bool(required=True)
-    canmodmdls = Bool(required=True)
-    modelwnd = Integer(3, required=True)
-    dayswith = Integer(3, required=True)
-    dfltdaystopay = Integer(3, required=True)
+    procdaysoff: ClassVar = ListElement(OneOf(*DAYS))
+    procendtm: datetime.time
+    cansched: bool
+    canrecur: bool
+    canloan: bool | None = None
+    canschedloan: bool | None = None
+    canrecurloan: bool | None = None
+    canmodxfers: bool
+    canmodmdls: bool
+    modelwnd: Annotated[int, Length(3)]
+    dayswith: Annotated[int, Length(3)]
+    dfltdaystopay: Annotated[int, Length(3)]
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            procendtm: datetime.time,
+            cansched: bool,
+            canrecur: bool,
+            canloan: bool | None = None,
+            canschedloan: bool | None = None,
+            canrecurloan: bool | None = None,
+            canmodxfers: bool,
+            canmodmdls: bool,
+            modelwnd: int,
+            dayswith: int,
+            dfltdaystopay: int,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class STPCHKPROF(ElementList[str]):
     """OFX section 11.13.2.3"""
 
-    procdaysoff = ListElement(OneOf(*DAYS))
-    procendtm = Time(required=True)
-    canuserange = Bool(required=True)
-    canusedesc = Bool(required=True)
-    stpchkfee = Decimal(required=True)
+    procdaysoff: ClassVar = ListElement(OneOf(*DAYS))
+    procendtm: datetime.time
+    canuserange: bool
+    canusedesc: bool
+    stpchkfee: decimal.Decimal
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            procendtm: datetime.time,
+            canuserange: bool,
+            canusedesc: bool,
+            stpchkfee: decimal.Decimal,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class EMAILPROF(Aggregate):
     """OFX section 11.13.2.4"""
 
-    canemail = Bool(required=True)
-    cannotify = Bool(required=True)
+    canemail: bool
+    cannotify: bool
 
 
 @final
+@typed_init
 class BANKMSGSETV1(ElementList[str]):
     """OFX section 11.13.2.1"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    invalidaccttype = ListElement(OneOf(*ACCTTYPES))
-    closingavail = Bool(required=True)
-    pendingavail = Bool()
-    xferprof = SubAggregate(XFERPROF)
-    stpchkprof = SubAggregate(STPCHKPROF)
-    emailprof = SubAggregate(EMAILPROF, required=True)
-    imageprof = Unsupported()
+    msgsetcore: MSGSETCORE
+    invalidaccttype: ClassVar = ListElement(OneOf(*ACCTTYPES))
+    closingavail: bool
+    pendingavail: bool | None = None
+    xferprof: XFERPROF | None = None
+    stpchkprof: STPCHKPROF | None = None
+    emailprof: EMAILPROF
+    imageprof: ClassVar = Unsupported()
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            msgsetcore: MSGSETCORE,
+            closingavail: bool,
+            pendingavail: bool | None = None,
+            xferprof: XFERPROF | None = None,
+            stpchkprof: STPCHKPROF | None = None,
+            emailprof: EMAILPROF,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class BANKMSGSET(Aggregate):
     """OFX section 7.3"""
 
-    bankmsgsetv1 = SubAggregate(BANKMSGSETV1, required=True)
+    bankmsgsetv1: BANKMSGSETV1
 
 
 @final
+@typed_init
 class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     """OFX section 11.13.1.1.1"""
 
-    ccstmttrnrq = ListAggregate(CCSTMTTRNRQ)
-    ccstmtendtrnrq = ListAggregate(CCSTMTENDTRNRQ)
+    ccstmttrnrq: ClassVar = ListAggregate(CCSTMTTRNRQ)
+    ccstmtendtrnrq: ClassVar = ListAggregate(CCSTMTENDTRNRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCSTMTTRNRQ | CCSTMTENDTRNRQ,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[CCSTMTRQ | CCSTMTENDRQ]:
@@ -263,11 +355,19 @@ class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
 
 
 @final
+@typed_init
 class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
     """OFX section 11.13.1.1.2"""
 
-    ccstmttrnrs = ListAggregate(CCSTMTTRNRS)
-    ccstmtendtrnrs = ListAggregate(CCSTMTENDTRNRS)
+    ccstmttrnrs: ClassVar = ListAggregate(CCSTMTTRNRS)
+    ccstmtendtrnrs: ClassVar = ListAggregate(CCSTMTENDTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCSTMTTRNRS | CCSTMTENDTRNRS,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[CCSTMTRS | CCSTMTENDRS]:
@@ -288,95 +388,145 @@ class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
 
 
 @final
+@typed_init
 class CREDITCARDMSGSETV1(Aggregate):
     """OFX section 11.13.3"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    closingavail = Bool(required=True)
-    pendingavail = Bool()
-    imageprof = Unsupported()
+    msgsetcore: MSGSETCORE
+    closingavail: bool
+    pendingavail: bool | None = None
+    imageprof: ClassVar = Unsupported()
 
 
 @final
+@typed_init
 class CREDITCARDMSGSET(Aggregate):
     """OFX section 11.13.3"""
 
-    creditcardmsgsetv1 = SubAggregate(CREDITCARDMSGSETV1, required=True)
+    creditcardmsgsetv1: CREDITCARDMSGSETV1
 
 
 @final
+@typed_init
 class INTERXFERMSGSRQV1(
     Aggregate[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
 ):
     """OFX section 11.13.1.3.1"""
 
-    intertrnrq = ListAggregate(INTERTRNRQ)
-    recintertrnrq = ListAggregate(RECINTERTRNRQ)
-    intersyncrq = ListAggregate(INTERSYNCRQ)
-    recintersyncrq = ListAggregate(RECINTERSYNCRQ)
+    intertrnrq: ClassVar = ListAggregate(INTERTRNRQ)
+    recintertrnrq: ClassVar = ListAggregate(RECINTERTRNRQ)
+    intersyncrq: ClassVar = ListAggregate(INTERSYNCRQ)
+    recintersyncrq: ClassVar = ListAggregate(RECINTERSYNCRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class INTERXFERMSGSRSV1(
     Aggregate[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
 ):
     """OFX section 11.13.1.3.2"""
 
-    intertrnrs = ListAggregate(INTERTRNRS)
-    recintertrnrs = ListAggregate(RECINTERTRNRS)
-    intersyncrs = ListAggregate(INTERSYNCRS)
-    recintersyncrs = ListAggregate(RECINTERSYNCRS)
+    intertrnrs: ClassVar = ListAggregate(INTERTRNRS)
+    recintertrnrs: ClassVar = ListAggregate(RECINTERTRNRS)
+    intersyncrs: ClassVar = ListAggregate(INTERSYNCRS)
+    recintersyncrs: ClassVar = ListAggregate(RECINTERSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class INTERXFERMSGSETV1(Aggregate):
     """OFX section 11.13.4"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    xferprof = SubAggregate(XFERPROF, required=True)
-    canbillpay = Bool(required=True)
-    cancwnd = Integer(3, required=True)
-    domxferfee = Decimal(required=True)
-    intlxferfee = Decimal(required=True)
+    msgsetcore: MSGSETCORE
+    xferprof: XFERPROF
+    canbillpay: bool
+    cancwnd: Annotated[int, Length(3)]
+    domxferfee: decimal.Decimal
+    intlxferfee: decimal.Decimal
 
 
 @final
+@typed_init
 class INTERXFERMSGSET(Aggregate):
     """OFX section 11.13.4"""
 
-    interxfermsgsetv1 = SubAggregate(INTERXFERMSGSETV1, required=True)
+    interxfermsgsetv1: INTERXFERMSGSETV1
 
 
 @final
+@typed_init
 class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
     """OFX section 11.13.1.4.1"""
 
-    wiretrnrq = ListAggregate(WIRETRNRQ)
-    wiresyncrq = ListAggregate(WIRESYNCRQ)
+    wiretrnrq: ClassVar = ListAggregate(WIRETRNRQ)
+    wiresyncrq: ClassVar = ListAggregate(WIRESYNCRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: WIRETRNRQ | WIRESYNCRQ,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
     """OFX section 11.13.1.4.2"""
 
-    wiretrnrs = ListAggregate(WIRETRNRS)
-    wiresyncrs = ListAggregate(WIRESYNCRS)
+    wiretrnrs: ClassVar = ListAggregate(WIRETRNRS)
+    wiresyncrs: ClassVar = ListAggregate(WIRESYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: WIRETRNRS | WIRESYNCRS,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class WIREXFERMSGSETV1(ElementList[str]):
     """OFX section 11.13.5"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    procdaysoff = ListElement(OneOf(*DAYS))
-    procendtm = Time(required=True)
-    cansched = Bool(required=True)
-    domxferfee = Decimal(required=True)
-    intlxferfee = Decimal(required=True)
+    msgsetcore: MSGSETCORE
+    procdaysoff: ClassVar = ListElement(OneOf(*DAYS))
+    procendtm: datetime.time
+    cansched: bool
+    domxferfee: decimal.Decimal
+    intlxferfee: decimal.Decimal
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            msgsetcore: MSGSETCORE,
+            procendtm: datetime.time,
+            cansched: bool,
+            domxferfee: decimal.Decimal,
+            intlxferfee: decimal.Decimal,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class WIREXFERMSGSET(Aggregate):
     """OFX section 11.13.5"""
 
-    wirexfermsgsetv1 = SubAggregate(WIREXFERMSGSETV1, required=True)
+    wirexfermsgsetv1: WIREXFERMSGSETV1

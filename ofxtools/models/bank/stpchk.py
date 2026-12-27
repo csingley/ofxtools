@@ -4,6 +4,8 @@ Bank stop check - OFX Section 11.6
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "CHKRANGE",
     "CHKDESC",
@@ -15,81 +17,101 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, ClassVar, Literal, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM
-from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import CURRENCY, CURRENCY_CODES, ORIGCURRENCY, Origcurrency
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, CurrencyCode, Origcurrency
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
-from ofxtools.Types import DateTime, Decimal, ListAggregate, OneOf, String, SubAggregate
+from ofxtools.Types import Length, ListAggregate
 
 
 @final
+@typed_init
 class CHKRANGE(Aggregate):
     """OFX section 11.6.1.1.1"""
 
-    chknumstart = String(12, required=True)
-    chknumend = String(12)
+    chknumstart: Annotated[str, Length(12)]
+    chknumend: Annotated[str | None, Length(12)] = None
 
 
 @final
+@typed_init
 class CHKDESC(Aggregate):
     """OFX section 11.6.1.1.2"""
 
-    name = String(32, required=True)
-    chknum = String(12)
-    dtuser = DateTime()
-    trnamt = Decimal()
+    name: Annotated[str, Length(32)]
+    chknum: Annotated[str | None, Length(12)] = None
+    dtuser: datetime.datetime | None = None
+    trnamt: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class STPCHKRQ(Aggregate):
     """OFX section 11.6.1.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    chkrange = SubAggregate(CHKRANGE)
-    chkdesc = SubAggregate(CHKDESC)
+    bankacctfrom: BANKACCTFROM
+    chkrange: CHKRANGE | None = None
+    chkdesc: CHKDESC | None = None
 
     requiredMutexes = [["chkrange", "chkdesc"]]
 
 
 @final
+@typed_init
 class STPCHKNUM(Aggregate, Origcurrency):
     """OFX section 11.6.1.2.1"""
 
-    checknum = String(12, required=True)
-    name = String(32)
-    dtuser = DateTime()
-    trnamt = Decimal()
-    chkstatus = OneOf("0", "1", "100", "101", required=True)
-    chkerror = String(255)
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
+    checknum: Annotated[str, Length(12)]
+    name: Annotated[str | None, Length(32)] = None
+    dtuser: datetime.datetime | None = None
+    trnamt: decimal.Decimal | None = None
+    chkstatus: Literal["0", "1", "100", "101"]
+    chkerror: Annotated[str | None, Length(255)] = None
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
 
     optionalMutexes = [["currency", "origcurrency"]]
 
 
 @final
+@typed_init
 class STPCHKRS(Aggregate[STPCHKNUM]):
     """OFX section 11.6.1.1"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    stpchknum = ListAggregate(STPCHKNUM)
-    fee = Decimal(required=True)
-    feemsg = String(80, required=True)
+    curdef: CurrencyCode
+    bankacctfrom: BANKACCTFROM
+    stpchknum: ClassVar = ListAggregate(STPCHKNUM)
+    fee: decimal.Decimal
+    feemsg: Annotated[str, Length(80)]
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STPCHKNUM,
+            curdef: str,
+            bankacctfrom: BANKACCTFROM,
+            fee: decimal.Decimal,
+            feemsg: str,
+        ) -> None: ...
 
 
 @final
+@typed_init
 class STPCHKTRNRQ(TrnRq):
     """OFX section 11.6.1.1"""
 
-    stpchkrq = SubAggregate(STPCHKRQ, required=True)
+    stpchkrq: STPCHKRQ
 
 
 @final
+@typed_init
 class STPCHKTRNRS(TrnRs):
     """OFX section 11.6.1.2"""
 
-    stpchkrs = SubAggregate(STPCHKRS)
+    stpchkrs: STPCHKRS | None = None

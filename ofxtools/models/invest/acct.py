@@ -2,27 +2,33 @@
 Investment accounts - OFX Section 13.6
 """
 
+from __future__ import annotations
+
 __all__ = [
     "INVACCTTYPES",
+    "InvAcctType",
     "USPRODUCTTYPES",
+    "UsProductType",
     "INVSUBACCTS",
+    "InvSubAcct",
     "INVACCTFROM",
     "INVACCTTO",
     "INVACCTINFO",
 ]
 
 
-from typing import final
+from typing import Annotated, Literal, final, get_args
 
 # Local imports
-from ofxtools.models.base import Aggregate
-from ofxtools.models.common import SVCSTATUSES
-from ofxtools.Types import Bool, NagString, OneOf, String, SubAggregate
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.common import SvcStatus
+from ofxtools.Types import Length
 
 # Section 13.6.2
-INVACCTTYPES = ("INDIVIDUAL", "JOINT", "TRUST", "CORPORATE")
+InvAcctType = Literal["INDIVIDUAL", "JOINT", "TRUST", "CORPORATE"]
+INVACCTTYPES: tuple[InvAcctType, ...] = get_args(InvAcctType)
 # Section 13.6.2.1
-USPRODUCTTYPES = (
+UsProductType = Literal[
     "401K",
     "403B",
     "IRA",
@@ -34,33 +40,38 @@ USPRODUCTTYPES = (
     "TDA",
     "TRUST",
     "UGMA",
-)
-INVSUBACCTS = ("CASH", "MARGIN", "SHORT", "OTHER")
+]
+USPRODUCTTYPES: tuple[UsProductType, ...] = get_args(UsProductType)
+InvSubAcct = Literal["CASH", "MARGIN", "SHORT", "OTHER"]
+INVSUBACCTS: tuple[InvSubAcct, ...] = get_args(InvSubAcct)
 
 
 @final
+@typed_init
 class INVACCTFROM(Aggregate):
     """OFX section 13.6.1"""
 
-    brokerid = String(22, required=True)
-    acctid = NagString(22, required=True)
+    brokerid: Annotated[str, Length(22)]
+    acctid: Annotated[str, Length(22, strict=False)]
 
 
 @final
+@typed_init
 class INVACCTTO(Aggregate):
     """OFX section 13.6.1"""
 
-    brokerid = String(22, required=True)
-    acctid = NagString(22, required=True)
+    brokerid: Annotated[str, Length(22)]
+    acctid: Annotated[str, Length(22, strict=False)]
 
 
 @final
+@typed_init
 class INVACCTINFO(Aggregate):
     """OFX section 13.6.2"""
 
-    invacctfrom = SubAggregate(INVACCTFROM, required=True)
-    usproducttype = OneOf(*USPRODUCTTYPES, required=True)
-    checking = Bool(required=True)
-    svcstatus = OneOf(*SVCSTATUSES, required=True)
-    invaccttype = OneOf(*INVACCTTYPES)
-    optionlevel = String(40)
+    invacctfrom: INVACCTFROM
+    usproducttype: UsProductType
+    checking: bool
+    svcstatus: SvcStatus
+    invaccttype: InvAcctType | None = None
+    optionlevel: Annotated[str | None, Length(40)] = None

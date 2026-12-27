@@ -8,7 +8,7 @@ from __future__ import annotations
 __all__ = ["OFX"]
 
 
-from typing import final
+from typing import ClassVar, final
 
 # local imports
 from ofxtools.models.bank.msgsets import (
@@ -23,7 +23,7 @@ from ofxtools.models.bank.msgsets import (
 )
 from ofxtools.models.bank.stmt import CCSTMTRQ, CCSTMTRS, STMTRQ, STMTRS
 from ofxtools.models.bank.stmtend import CCSTMTENDRQ, CCSTMTENDRS, STMTENDRQ, STMTENDRS
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.billpay.msgsets import BILLPAYMSGSRQV1, BILLPAYMSGSRSV1
 from ofxtools.models.email import EMAILMSGSRQV1, EMAILMSGSRSV1
 from ofxtools.models.invest.msgsets import (
@@ -38,7 +38,7 @@ from ofxtools.models.profile import PROFMSGSRQV1, PROFMSGSRSV1
 from ofxtools.models.signon import SIGNONMSGSRQV1, SIGNONMSGSRSV1, SONRQ, SONRS
 from ofxtools.models.signup import SIGNUPMSGSRQV1, SIGNUPMSGSRSV1
 from ofxtools.models.tax1099 import TAX1099MSGSRQV1, TAX1099MSGSRSV1
-from ofxtools.Types import SubAggregate, Unsupported
+from ofxtools.Types import Unsupported
 from ofxtools.utils import all_equal, override
 
 # Statement requests/responses returned by ``OFX.statements``
@@ -47,46 +47,47 @@ Statement = STMTRS | STMTENDRS | CCSTMTRS | CCSTMTENDRS | INVSTMTRS
 
 
 @final
+@typed_init
 class OFX(Aggregate):
     """OFX Section 2.4.3"""
 
-    signonmsgsrqv1 = SubAggregate(SIGNONMSGSRQV1)
-    signonmsgsrsv1 = SubAggregate(SIGNONMSGSRSV1)
-    signupmsgsrqv1 = SubAggregate(SIGNUPMSGSRQV1)
-    signupmsgsrsv1 = SubAggregate(SIGNUPMSGSRSV1)
-    bankmsgsrqv1 = SubAggregate(BANKMSGSRQV1)
-    bankmsgsrsv1 = SubAggregate(BANKMSGSRSV1)
-    creditcardmsgsrqv1 = SubAggregate(CREDITCARDMSGSRQV1)
-    creditcardmsgsrsv1 = SubAggregate(CREDITCARDMSGSRSV1)
-    invstmtmsgsrqv1 = SubAggregate(INVSTMTMSGSRQV1)
-    invstmtmsgsrsv1 = SubAggregate(INVSTMTMSGSRSV1)
-    interxfermsgsrqv1 = SubAggregate(INTERXFERMSGSRQV1)
-    interxfermsgsrsv1 = SubAggregate(INTERXFERMSGSRSV1)
-    wirexfermsgsrqv1 = SubAggregate(WIREXFERMSGSRQV1)
-    wirexfermsgsrsv1 = SubAggregate(WIREXFERMSGSRSV1)
-    billpaymsgsrqv1 = SubAggregate(BILLPAYMSGSRQV1)
-    billpaymsgsrsv1 = SubAggregate(BILLPAYMSGSRSV1)
-    emailmsgsrqv1 = SubAggregate(EMAILMSGSRQV1)
-    emailmsgsrsv1 = SubAggregate(EMAILMSGSRSV1)
-    seclistmsgsrqv1 = SubAggregate(SECLISTMSGSRQV1)
-    seclistmsgsrsv1 = SubAggregate(SECLISTMSGSRSV1)
-    presdirmsgsrqv1 = Unsupported()
-    presdirmsgsrsv1 = Unsupported()
-    presdlvmsgsrqv1 = Unsupported()
-    presdlvmsgsrsv1 = Unsupported()
-    profmsgsrqv1 = SubAggregate(PROFMSGSRQV1)
-    profmsgsrsv1 = SubAggregate(PROFMSGSRSV1)
+    signonmsgsrqv1: SIGNONMSGSRQV1 | None = None
+    signonmsgsrsv1: SIGNONMSGSRSV1 | None = None
+    signupmsgsrqv1: SIGNUPMSGSRQV1 | None = None
+    signupmsgsrsv1: SIGNUPMSGSRSV1 | None = None
+    bankmsgsrqv1: BANKMSGSRQV1 | None = None
+    bankmsgsrsv1: BANKMSGSRSV1 | None = None
+    creditcardmsgsrqv1: CREDITCARDMSGSRQV1 | None = None
+    creditcardmsgsrsv1: CREDITCARDMSGSRSV1 | None = None
+    invstmtmsgsrqv1: INVSTMTMSGSRQV1 | None = None
+    invstmtmsgsrsv1: INVSTMTMSGSRSV1 | None = None
+    interxfermsgsrqv1: INTERXFERMSGSRQV1 | None = None
+    interxfermsgsrsv1: INTERXFERMSGSRSV1 | None = None
+    wirexfermsgsrqv1: WIREXFERMSGSRQV1 | None = None
+    wirexfermsgsrsv1: WIREXFERMSGSRSV1 | None = None
+    billpaymsgsrqv1: BILLPAYMSGSRQV1 | None = None
+    billpaymsgsrsv1: BILLPAYMSGSRSV1 | None = None
+    emailmsgsrqv1: EMAILMSGSRQV1 | None = None
+    emailmsgsrsv1: EMAILMSGSRSV1 | None = None
+    seclistmsgsrqv1: SECLISTMSGSRQV1 | None = None
+    seclistmsgsrsv1: SECLISTMSGSRSV1 | None = None
+    presdirmsgsrqv1: ClassVar = Unsupported()
+    presdirmsgsrsv1: ClassVar = Unsupported()
+    presdlvmsgsrqv1: ClassVar = Unsupported()
+    presdlvmsgsrsv1: ClassVar = Unsupported()
+    profmsgsrqv1: PROFMSGSRQV1 | None = None
+    profmsgsrsv1: PROFMSGSRSV1 | None = None
 
-    loanmsgsrqv1 = Unsupported()
-    loanmsgsrsv1 = Unsupported()
-    tax1098msgsrqv1 = Unsupported()
-    tax1098msgsrsv1 = Unsupported()
-    tax1099msgsrqv1 = SubAggregate(TAX1099MSGSRQV1)
-    tax1099msgsrsv1 = SubAggregate(TAX1099MSGSRSV1)
-    taxw2msgsrqv1 = Unsupported()
-    taxw2msgsrsv1 = Unsupported()
-    tax1095msgsrqv1 = Unsupported()
-    tax1095msgsrsv1 = Unsupported()
+    loanmsgsrqv1: ClassVar = Unsupported()
+    loanmsgsrsv1: ClassVar = Unsupported()
+    tax1098msgsrqv1: ClassVar = Unsupported()
+    tax1098msgsrsv1: ClassVar = Unsupported()
+    tax1099msgsrqv1: TAX1099MSGSRQV1 | None = None
+    tax1099msgsrsv1: TAX1099MSGSRSV1 | None = None
+    taxw2msgsrqv1: ClassVar = Unsupported()
+    taxw2msgsrsv1: ClassVar = Unsupported()
+    tax1095msgsrqv1: ClassVar = Unsupported()
+    tax1095msgsrsv1: ClassVar = Unsupported()
 
     requiredMutexes = [["signonmsgsrqv1", "signonmsgsrsv1"]]
 
