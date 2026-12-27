@@ -256,8 +256,9 @@ class Aggregate(list[_I], Generic[_I]):
         and pass to the subclass ``_convert()``, which actually perfoms the
         instantiation.
         """
-        if not isinstance(elem, ET.Element):
-            msg = f"Bad type {type(elem)} - should be xml.etree.ElementTree.Element"
+        if not isinstance(elem, ET.Element):  # pyright: ignore[reportUnnecessaryIsInstance]
+            # Reachable only from untyped callers, e.g. from_etree(None)
+            msg = f"Bad type {type(elem)} - should be xml.etree.ElementTree.Element"  # pyright: ignore[reportUnreachable]
             raise TypeError(msg)
         try:
             SubClass = getattr(ofxtools.models, elem.tag)

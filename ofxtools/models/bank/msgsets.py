@@ -255,14 +255,10 @@ class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     def statements(self) -> list[CCSTMTRQ | CCSTMTENDRQ]:
         stmts: list[CCSTMTRQ | CCSTMTENDRQ] = []
         for trnrq in self:
-            stmtrq: CCSTMTRQ | CCSTMTENDRQ | None = None
             if isinstance(trnrq, CCSTMTTRNRQ):
-                stmtrq = trnrq.ccstmtrq
-            elif isinstance(trnrq, CCSTMTENDTRNRQ):
-                stmtrq = trnrq.ccstmtendrq
-
-            if stmtrq is not None:
-                stmts.append(stmtrq)
+                stmts.append(trnrq.ccstmtrq)
+            else:
+                stmts.append(trnrq.ccstmtendrq)
         return stmts
 
 
@@ -281,10 +277,6 @@ class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
             if isinstance(trnrs, CCSTMTTRNRS):
                 stmtrs = trnrs.ccstmtrs
             else:
-                if not isinstance(trnrs, CCSTMTENDTRNRS):
-                    raise TypeError(
-                        f"Expected CCSTMTENDTRNRS, got {type(trnrs).__name__}"
-                    )
                 stmtrs = trnrs.ccstmtendrs
 
             if stmtrs is not None:

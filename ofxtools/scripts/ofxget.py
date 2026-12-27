@@ -1398,10 +1398,7 @@ def extract_signoninfos(markup: BytesIO) -> Iterator[models.SIGNONINFO]:
         if rs is None:
             raise ValueError("PROFTRNRS missing PROFRS")
 
-        list_: models.SIGNONINFOLIST | None = rs.signoninfolist
-        if list_ is None:
-            raise ValueError("PROFRS missing SIGNONINFOLIST")
-        return list_
+        return rs.signoninfolist
 
     return itertools.chain.from_iterable(extract_signoninfo(trnrs) for trnrs in msgs)
 

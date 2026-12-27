@@ -118,7 +118,7 @@ class Element(Generic[_T]):
 
     #  Descriptor protocol
     def __set_name__(self, owner: type, name: str) -> None:
-        self.name: str = name
+        self.name: str = name  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @overload
     def __get__(self: _E, obj: None, objtype: Any = None) -> _E: ...

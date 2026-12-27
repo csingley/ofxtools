@@ -1007,5 +1007,7 @@ def wrap_stmtrq(
                 CREDITCARDMSGSRQV1,
                 [client.ccstmtendtrnrq(**rq._asdict()) for rq in rqs],
             )
-        case _:
-            raise ValueError(f"Not a *StmtRq/*StmtEndRq: {nt.__class__.__name__}")
+        case _:  # pyright: ignore[reportUnnecessaryComparison]
+            # Reachable only from untyped callers
+            msg = f"Not a *StmtRq/*StmtEndRq: {nt.__class__.__name__}"  # pyright: ignore[reportUnreachable]
+            raise ValueError(msg)
