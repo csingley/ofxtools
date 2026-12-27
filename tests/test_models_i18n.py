@@ -144,5 +144,47 @@ class OrigcurrencyMixinTestCase(unittest.TestCase):
         self.assertIsNone(trn.currate)
 
 
+class OrigcurrencyMutexTestCase(unittest.TestCase):
+    """CURRENCY and ORIGCURRENCY: mutually exclusive only where the spec says so."""
+
+    # (CURRENCY | ORIGCURRENCY)? in the OFX DTDs
+    exclusive = {"STMTTRN", "STPCHKNUM", "CLOSING"}
+    # CURRENCY?, ORIGCURRENCY? in the OFX DTDs
+    both_allowed = {
+        "INVBUY",
+        "INVSELL",
+        "INCOME",
+        "INVEXPENSE",
+        "MARGININTEREST",
+        "REINVEST",
+        "RETOFCAP",
+        "SPLIT",
+    }
+
+    def test_currency_origcurrency_mutex(self):
+        import ofxtools.models  # noqa: F401  (registers every Aggregate subclass)
+        from ofxtools.models.base import Aggregate, OFXSpecError
+        from ofxtools.models.i18n import Origcurrency
+
+        classes = {
+            cls.__name__: cls
+            for cls in Origcurrency.__subclasses__()
+            if issubclass(cls, Aggregate)
+        }
+        self.assertEqual(set(classes), self.exclusive | self.both_allowed)
+
+        currency = CURRENCY(currate=Decimal("59.773"), cursym="EUR")
+        origcurrency = ORIGCURRENCY(currate=Decimal("59.773"), cursym="EUR")
+        for name, cls in sorted(classes.items()):
+            with self.subTest(cls=name):
+                cls.validate_args(currency=currency)
+                cls.validate_args(origcurrency=origcurrency)
+                if name in self.exclusive:
+                    with self.assertRaises(OFXSpecError):
+                        cls.validate_args(currency=currency, origcurrency=origcurrency)
+                else:
+                    cls.validate_args(currency=currency, origcurrency=origcurrency)
+
+
 if __name__ == "__main__":
     unittest.main()

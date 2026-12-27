@@ -8,7 +8,6 @@ __all__ = ["LANG_CODES", "CURRENCY_CODES", "COUNTRY_CODES", "CURRENCY", "ORIGCUR
 
 
 # stdlib imports
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, final
 
 if TYPE_CHECKING:
@@ -1247,9 +1246,13 @@ class CurrencyAliases:
 
 
 class Origcurrency(CurrencyAliases):
-    """Mixin providing property aliases and CURRENCY/ORIGCURRENCY mutex"""
+    """Mixin providing property aliases for Aggregates containing ORIGCURRENCY
 
-    optionalMutexes: Sequence[Sequence[str]] = [["currency", "origcurrency"]]
+    Where the spec makes CURRENCY and ORIGCURRENCY mutually exclusive (e.g.
+    STMTTRN, but not the investment transactions), the class declares that in
+    its own ``optionalMutexes``. ``Aggregate`` comes first in its bases, so its
+    ``optionalMutexes`` would hide one set here.
+    """
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin

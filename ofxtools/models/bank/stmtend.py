@@ -59,6 +59,8 @@ class CLOSING(Aggregate, Origcurrency):
     currency = SubAggregate(CURRENCY)
     origcurrency = SubAggregate(ORIGCURRENCY)
 
+    optionalMutexes = [["currency", "origcurrency"]]
+
 
 @final
 class STMTENDRQ(Aggregate):
