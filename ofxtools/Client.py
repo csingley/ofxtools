@@ -833,6 +833,8 @@ class OFXClient:
                     data=serialized_request,
                     timeout=timeout,
                 )
+            # Raise for an HTTP error status, as urllib does
+            response.raise_for_status()
             return response.content
 
         else:
