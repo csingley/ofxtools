@@ -11,7 +11,7 @@ import base
 import test_models_i18n as i18n
 from test_models_base import TESTAGGREGATE, TESTSUBAGGREGATE
 
-from ofxtools import models
+from ofxtools.models.base import _models_by_tag
 from ofxtools.models.common import BAL, OFXELEMENT, OFXEXTENSION
 from ofxtools.models.i18n import CURRENCY_CODES
 from ofxtools.models.wrapperbases import TranList
@@ -106,18 +106,16 @@ class OfxextensionTestCase(unittest.TestCase, base.TestAggregate):
 class TranListTestCase(unittest.TestCase, base.TestAggregate):
     @classmethod
     def setUpClass(cls):
-        # monkey-patch ofxtools.models so Aggregate.from_etree() picks up
-        # our fake OFX aggregates/elements
-        models.TESTSUBAGGREGATE = TESTSUBAGGREGATE
-        models.TESTAGGREGATE = TESTAGGREGATE
-        models.TESTTRANLIST = TESTTRANLIST
+        # Register our fake OFX aggregates so Aggregate.from_etree() finds them
+        _models_by_tag["TESTSUBAGGREGATE"] = TESTSUBAGGREGATE
+        _models_by_tag["TESTAGGREGATE"] = TESTAGGREGATE
+        _models_by_tag["TESTTRANLIST"] = TESTTRANLIST
 
     @classmethod
     def tearDownClass(cls):
-        # Remove monkey patch
-        del models.TESTSUBAGGREGATE
-        del models.TESTAGGREGATE
-        del models.TESTTRANLIST
+        del _models_by_tag["TESTSUBAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE"]
+        del _models_by_tag["TESTTRANLIST"]
 
     @classproperty
     @classmethod

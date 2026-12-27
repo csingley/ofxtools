@@ -95,15 +95,11 @@ from ofxtools.models.bank import (
     CREDITCARDMSGSET,
     CREDITCARDMSGSRQV1,
     INCTRAN,
-    INTERXFERMSGSET,
     STMTENDRQ,
     STMTENDTRNRQ,
     STMTRQ,
     STMTTRNRQ,
-    WIREXFERMSGSET,
 )
-from ofxtools.models.billpay.msgsets import BILLPAYMSGSET
-from ofxtools.models.email import EMAILMSGSET
 from ofxtools.models.invest import (
     INCPOS,
     INVACCTFROM,
@@ -111,14 +107,17 @@ from ofxtools.models.invest import (
     INVSTMTMSGSRQV1,
     INVSTMTRQ,
     INVSTMTTRNRQ,
-    SECLISTMSGSET,
 )
 from ofxtools.models.ofx import OFX
-from ofxtools.models.profile import PROFMSGSET, PROFMSGSRQV1, PROFRQ, PROFTRNRQ
-from ofxtools.models.signon import FI, SIGNONMSGSET, SIGNONMSGSRQV1, SONRQ
-from ofxtools.models.signup import SIGNUPMSGSET, SIGNUPMSGSRQV1
+from ofxtools.models.profile import (
+    PROFMSGSRQV1,
+    PROFRQ,
+    PROFTRNRQ,
+    PROFTRNRS,
+)
+from ofxtools.models.signon import FI, SIGNONMSGSRQV1, SONRQ
+from ofxtools.models.signup import SIGNUPMSGSRQV1
 from ofxtools.models.tax1099 import (
-    TAX1099MSGSET,
     TAX1099MSGSRQV1,
     TAX1099RQ,
     TAX1099TRNRQ,
@@ -198,20 +197,6 @@ RequestParam = StmtRq | CcStmtRq | InvStmtRq | StmtEndRq | CcStmtEndRq
 Request = STMTRQ | CCSTMTRQ | INVSTMTRQ | STMTENDRQ | CCSTMTENDRQ
 TrnRequest = STMTTRNRQ | CCSTMTTRNRQ | INVSTMTTRNRQ | STMTENDTRNRQ | CCSTMTENDTRNRQ
 Message = BANKMSGSRQV1 | CREDITCARDMSGSRQV1 | INVSTMTMSGSRQV1
-MsgsetClass = (
-    type[SIGNONMSGSET]
-    | type[SIGNUPMSGSET]
-    | type[BANKMSGSET]
-    | type[CREDITCARDMSGSET]
-    | type[INVSTMTMSGSET]
-    | type[INTERXFERMSGSET]
-    | type[WIREXFERMSGSET]
-    | type[BILLPAYMSGSET]
-    | type[EMAILMSGSET]
-    | type[SECLISTMSGSET]
-    | type[PROFMSGSET]
-    | type[TAX1099MSGSET]
-)
 
 
 class OFXClient:
@@ -449,7 +434,7 @@ class OFXClient:
         self,
         timeout: float | None = None,
         gen_newfileuid: bool = True,
-    ) -> dict[Any, Any]:
+    ) -> dict[type[RequestParam], str]:
         """Query OFX profile endpoint to construct mapping of statement request
         data container to URL providing that service.
         """
@@ -457,40 +442,24 @@ class OFXClient:
             gen_newfileuid=gen_newfileuid,
             timeout=timeout,
         )
-        parser = OFXTree()
-        parser.parse(profile)
-        ofx = parser.convert()
-        proftrnrs = ofx.profmsgsrsv1[0]
-        msgsetlist = proftrnrs.msgsetlist  # proxy access to SubAggregate attributes
-        classmap = {
-            BANKMSGSET: StmtRq,
-            CREDITCARDMSGSET: CcStmtRq,
-            INVSTMTMSGSET: InvStmtRq,
-        }
-        urls: dict[
-            type[StmtRq | CcStmtRq | InvStmtRq | StmtEndRq | CcStmtEndRq], str
-        ] = {
-            RqCls: msgset.url  # proxy access to SubAggregate attributes
-            for msgset in msgsetlist
-            if (RqCls := classmap.get(type(msgset), None)) is not None
-        }
+        profrs = _parse_proftrnrs(profile).profrs
+        if profrs is None:
+            raise ValueError("Profile response missing PROFRS")
 
-        # Also map *STMTENDRQ
-        def map_stmtendrq_urls(
-            msgsetCls: MsgsetClass,
-            stmtendrqCls: type[StmtEndRq] | type[CcStmtEndRq],
-        ) -> None:
-            try:
-                index = [type(msgset) for msgset in msgsetlist].index(msgsetCls)
-            except ValueError:
-                pass
-            else:
-                msgset = msgsetlist[index]
-                if msgset.closingavail:  # proxy access to SubAggregate attributes
-                    urls[stmtendrqCls] = msgset.url  # proxy access to SubAgg attributes
-
-        map_stmtendrq_urls(BANKMSGSET, StmtEndRq)
-        map_stmtendrq_urls(CREDITCARDMSGSET, CcStmtEndRq)
+        urls: dict[type[RequestParam], str] = {}
+        for msgset in profrs.msgsetlist:
+            if isinstance(msgset, BANKMSGSET):
+                bank = msgset.bankmsgsetv1
+                urls[StmtRq] = bank.msgsetcore.url
+                if bank.closingavail:
+                    urls[StmtEndRq] = bank.msgsetcore.url
+            elif isinstance(msgset, CREDITCARDMSGSET):
+                cc = msgset.creditcardmsgsetv1
+                urls[CcStmtRq] = cc.msgsetcore.url
+                if cc.closingavail:
+                    urls[CcStmtEndRq] = cc.msgsetcore.url
+            elif isinstance(msgset, INVSTMTMSGSET):
+                urls[InvStmtRq] = msgset.invstmtmsgsetv1.msgsetcore.url
 
         return urls
 
@@ -514,15 +483,15 @@ class OFXClient:
         persistdir = DATADIR / "fiprofiles"
         persistpath = persistdir / filename
 
+        profrs: BytesIO | None
         if persistpath.exists():
             with open(persistpath, "rb") as f:
-                profrs: BytesIO | None = BytesIO(f.read())
+                profrs = BytesIO(f.read())
 
-            parser = OFXTree()
-            parser.parse(profrs)
-            ofx = parser.convert()
-            proftrnrs = ofx.profmsgsrsv1[0]
-            dtprofup = proftrnrs.profrs.dtprofup
+            cached = _parse_proftrnrs(profrs).profrs
+            if cached is None:
+                raise ValueError(f"Cached profile {persistpath} missing PROFRS")
+            dtprofup = cached.dtprofup
         else:
             persistdir.mkdir(parents=True, exist_ok=True)
             profrs = None
@@ -542,9 +511,7 @@ class OFXClient:
         if dryrun:
             return response
 
-        parser = OFXTree()
-        parser.parse(response)
-        ofx = parser.convert()
+        proftrnrs = _parse_proftrnrs(response)
 
         #  If the client has the latest version of the FIs profile, the server returns
         #  status code 1 in the <STATUS> aggregate of the profile-transaction aggregate
@@ -553,7 +520,6 @@ class OFXClient:
         #  If the client does not have the latest version of the FI profile, the server
         #  responds with the profile-response aggregate <PROFRS> in the profile-transaction
         #  aggregate <PROFTRNRS>.
-        proftrnrs = ofx.profmsgsrsv1[0]
         if proftrnrs.status.code == 1:
             if profrs is None:
                 raise ValueError("Profile response required but not provided")
@@ -563,6 +529,8 @@ class OFXClient:
                 raise ValueError(
                     f"Profile response status code {proftrnrs.status.code}"
                 )
+            if proftrnrs.profrs is None:
+                raise ValueError("Profile response missing PROFRS")
             dtprofup_server = proftrnrs.profrs.dtprofup
             if dtprofup is not None and dtprofup > dtprofup_server:
                 raise ValueError(
@@ -967,6 +935,17 @@ class OFXClient:
         return header + body
 
 
+def _parse_proftrnrs(source: BinaryIO) -> PROFTRNRS:
+    """Parse a profile response and return its PROFTRNRS."""
+    parser = OFXTree()
+    parser.parse(source)
+    ofx: OFX = parser.convert()
+    msgs = ofx.profmsgsrsv1
+    if msgs is None or len(msgs) == 0:
+        raise ValueError("Profile response missing PROFMSGSRSV1")
+    return msgs[0]
+
+
 def wrap_stmtrq(
     nt: RequestParam, rqs: Iterable[RequestParam], client: OFXClient
 ) -> tuple[type[Message], list[TrnRequest]]:
@@ -1007,5 +986,7 @@ def wrap_stmtrq(
                 CREDITCARDMSGSRQV1,
                 [client.ccstmtendtrnrq(**rq._asdict()) for rq in rqs],
             )
-        case _:
-            raise ValueError(f"Not a *StmtRq/*StmtEndRq: {nt.__class__.__name__}")
+        case _:  # pyright: ignore[reportUnnecessaryComparison]
+            # Reachable only from untyped callers
+            msg = f"Not a *StmtRq/*StmtEndRq: {nt.__class__.__name__}"  # pyright: ignore[reportUnreachable]
+            raise ValueError(msg)

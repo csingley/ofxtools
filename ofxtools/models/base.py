@@ -39,8 +39,6 @@ if TYPE_CHECKING:
 else:
     from typing import TypeVar
 
-import ofxtools.models
-
 # local imports
 from ofxtools.Types import (
     Element,
@@ -52,6 +50,11 @@ from ofxtools.Types import (
 from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
+
+# Model classes by tag, for Aggregate.from_etree().  Aggregate.__init_subclass__
+# adds each class defined under ofxtools.models whose name is an OFX tag (all
+# upper case), leaving out abstract bases such as TrnRq.
+_models_by_tag: dict[str, type[Aggregate]] = {}
 
 # Type of the items an Aggregate holds as a list (i.e. its ListAggregate or
 # ListElement contents).  Defaults to Any for type checkers, so Aggregates that
@@ -256,12 +259,13 @@ class Aggregate(list[_I], Generic[_I]):
         and pass to the subclass ``_convert()``, which actually perfoms the
         instantiation.
         """
-        if not isinstance(elem, ET.Element):
-            msg = f"Bad type {type(elem)} - should be xml.etree.ElementTree.Element"
+        if not isinstance(elem, ET.Element):  # pyright: ignore[reportUnnecessaryIsInstance]
+            # Reachable only from untyped callers, e.g. from_etree(None)
+            msg = f"Bad type {type(elem)} - should be xml.etree.ElementTree.Element"  # pyright: ignore[reportUnreachable]
             raise TypeError(msg)
         try:
-            SubClass = getattr(ofxtools.models, elem.tag)
-        except AttributeError:
+            SubClass = _models_by_tag[elem.tag]
+        except KeyError:
             raise OFXSpecError(f"ofxtools.models doesn't define {elem.tag}")
 
         logger.info(f"Converting <{elem.tag}> to {SubClass.__name__}")
@@ -459,6 +463,8 @@ class Aggregate(list[_I], Generic[_I]):
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
         cls._init_class_attrs()
+        if cls.__module__.startswith("ofxtools.models.") and cls.__name__.isupper():
+            _models_by_tag[cls.__name__] = cls
 
     @property
     def _spec_repr(self) -> list[tuple[str, str]]:

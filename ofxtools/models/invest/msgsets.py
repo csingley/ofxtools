@@ -62,9 +62,7 @@ class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
         stmts: list[INVSTMTRQ] = []
         for trnrq in self:
             if isinstance(trnrq, INVSTMTTRNRQ):
-                stmtrq = trnrq.invstmtrq
-                if stmtrq is not None:
-                    stmts.append(stmtrq)
+                stmts.append(trnrq.invstmtrq)
         return stmts
 
 

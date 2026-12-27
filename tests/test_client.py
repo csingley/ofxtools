@@ -11,6 +11,7 @@ from unittest.mock import DEFAULT, Mock, patch
 
 # local imports
 import test_models_msgsets as msgsets
+import test_models_profile as profile
 
 from ofxtools.Client import (
     CcStmtEndRq,
@@ -22,6 +23,7 @@ from ofxtools.Client import (
 )
 from ofxtools.header import make_header
 from ofxtools.models.ofx import OFX
+from ofxtools.models.profile import MSGSETLIST, PROFMSGSRSV1
 from ofxtools.models.signon import SIGNONMSGSRQV1, SONRQ
 from ofxtools.utils import UTC, indent, tostring_unclosed_elements
 
@@ -868,6 +870,57 @@ class OFXClientV1TestCase(unittest.TestCase):
 
                 client.request_profile()
                 self.assertEqual(len(list(cachedir.iterdir())), 1)
+
+    def _profile_markup(self, proftrnrs):
+        ofx = OFX(
+            signonmsgsrsv1=msgsets.Signonmsgsrsv1TestCase.aggregate,
+            profmsgsrsv1=PROFMSGSRSV1(proftrnrs),
+        )
+        return (
+            str(make_header(version=220))
+            + ET.tostring(ofx.to_etree(), encoding="unicode")
+        ).encode()
+
+    def testGetServiceUrls(self):
+        bank = msgsets.BankmsgsetTestCase.aggregate
+        bank.bankmsgsetv1.msgsetcore.url = "https://bank.example.com"
+        cc = msgsets.CreditcardmsgsetTestCase.aggregate
+        cc.creditcardmsgsetv1.msgsetcore.url = "https://cc.example.com"
+        cc.creditcardmsgsetv1.closingavail = False
+        inv = msgsets.InvstmtmsgsetTestCase.aggregate
+        inv.invstmtmsgsetv1.msgsetcore.url = "https://inv.example.com"
+        proftrnrs = profile.ProftrnrsTestCase.aggregate
+        proftrnrs.profrs.msgsetlist = MSGSETLIST(
+            msgsets.SignonmsgsetTestCase.aggregate, bank, cc, inv
+        )
+
+        # Not self.client, which mocks out _get_service_urls()
+        client = OFXClient("https://example.com/ofx")
+        markup = self._profile_markup(proftrnrs)
+        with patch.object(client, "request_profile", return_value=BytesIO(markup)):
+            urls = client._get_service_urls()
+
+        # CLOSINGAVAIL is Y for the bank but N for the credit card
+        self.assertEqual(
+            urls,
+            {
+                StmtRq: "https://bank.example.com",
+                StmtEndRq: "https://bank.example.com",
+                CcStmtRq: "https://cc.example.com",
+                InvStmtRq: "https://inv.example.com",
+            },
+        )
+
+    def testGetServiceUrlsMissingProfrs(self):
+        proftrnrs = profile.ProftrnrsTestCase.aggregate
+        proftrnrs.profrs = None
+
+        # Not self.client, which mocks out _get_service_urls()
+        client = OFXClient("https://example.com/ofx")
+        markup = self._profile_markup(proftrnrs)
+        with patch.object(client, "request_profile", return_value=BytesIO(markup)):
+            with self.assertRaisesRegex(ValueError, "missing PROFRS"):
+                client._get_service_urls()
 
     def testRequestTax1099Acctnum(self):
         data = self._testRequest(
