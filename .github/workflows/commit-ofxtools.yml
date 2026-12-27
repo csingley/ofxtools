@@ -36,6 +36,21 @@ jobs:
       uses: coverallsapp/github-action@v2
       with:
         path-to-lcov: coverage.lcov
+        # One Coveralls build gets a job per Python version; coveralls-finish
+        # closes it once they're all in
+        parallel: true
+        flag-name: python-${{ matrix.python-version }}
+
+  coveralls-finish:
+    needs: build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Close the Coveralls build
+      uses: coverallsapp/github-action@v2
+      with:
+        parallel-finished: true
 
   wheel:
     # Test the built release artifacts, not the source checkout:
