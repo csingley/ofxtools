@@ -4,6 +4,8 @@ Examples - OFX Tax Extensions (Form 1099)
 
 # stdlib imports
 import unittest
+import warnings
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from decimal import Decimal
 
@@ -672,3 +674,71 @@ class Tax1099ValidationTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Tax1099ElementNamesTestCase(unittest.TestCase):
+    """Elements named as in the OFX Tax Extension spec (2026.0)"""
+
+    payeraddr = (
+        "<PAYERADDR><PAYERNAME1>Broker One</PAYERNAME1><ADDR1>1111 MTV</ADDR1>"
+        "<CITY>PAYER CITY</CITY><STATE>CA</STATE><POSTALCODE>12345-6789</POSTALCODE>"
+        "</PAYERADDR>"
+    )
+
+    def parse(self, xml):
+        with warnings.catch_warnings():
+            # An unknown tag would be skipped with a warning; fail instead
+            warnings.simplefilter("error")
+            return models.Aggregate.from_etree(ET.fromstring(xml))
+
+    def tags(self, aggregate):
+        return [child.tag for child in aggregate.to_etree()]
+
+    def test_tax1099misc(self):
+        misc = self.parse(
+            "<TAX1099MISC_V100><SRVRTID>1</SRVRTID><TAXYEAR>2026</TAXYEAR>"
+            "<FEDTAXWH>12.34</FEDTAXWH><PAYER5KSALES>Y</PAYER5KSALES>"
+            f"{self.payeraddr}<PAYERID>123</PAYERID></TAX1099MISC_V100>"
+        )
+        self.assertEqual(misc.fedtaxwh, Decimal("12.34"))
+        self.assertIs(misc.payer5ksales, True)
+        self.assertIn("FEDTAXWH", self.tags(misc))
+        self.assertIn("PAYER5KSALES", self.tags(misc))
+
+    def test_tax1099r(self):
+        r = self.parse(
+            "<TAX1099R_V100><SRVRTID>1</SRVRTID><TAXYEAR>2026</TAXYEAR>"
+            "<NETUNAPEMP>5.00</NETUNAPEMP><DISTCODE>7</DISTCODE>"
+            "<PERTOTDIST>50.0</PERTOTDIST>"
+            f"{self.payeraddr}<PAYERID>123</PAYERID></TAX1099R_V100>"
+        )
+        self.assertEqual(r.netunapemp, Decimal("5.00"))
+        self.assertEqual(r.pertotdist, Decimal("50.0"))
+        self.assertIn("NETUNAPEMP", self.tags(r))
+        self.assertIn("PERTOTDIST", self.tags(r))
+        # Non-employee compensation isn't a 1099-R field
+        self.assertNotIn("nonempcomp", models.TAX1099R_V100.spec)
+
+    def test_deprecated_names(self):
+        misc = models.TAX1099MISC_V100(
+            srvrtid="1",
+            taxyear=2026,
+            fedtaxwh=Decimal("12.34"),
+            payeraddr=PAYERADDR,
+            payerid="123",
+        )
+        with self.assertWarnsRegex(DeprecationWarning, "use fedtaxwh"):
+            self.assertEqual(misc.federaltaxwh, Decimal("12.34"))
+        r = models.TAX1099R_V100(
+            srvrtid="1",
+            taxyear=2026,
+            netunapemp=Decimal("5"),
+            distcode="7",
+            pertotdist=Decimal("50"),
+            payeraddr=PAYERADDR,
+            payerid="123",
+        )
+        with self.assertWarnsRegex(DeprecationWarning, "use netunapemp"):
+            self.assertEqual(r.netunapmp, Decimal("5"))
+        with self.assertWarnsRegex(DeprecationWarning, "use pertotdist"):
+            self.assertEqual(r.pertodist, Decimal("50"))
