@@ -184,3 +184,24 @@ class PmtmailsyncrsTestCase(unittest.TestCase, base.SyncrsTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BillpaymsgsrsPmtmailTestCase(unittest.TestCase):
+    """BILLPAYMSGSRSV1 holds PMTMAILTRNRS as list items"""
+
+    def testParse(self):
+        import warnings
+
+        from ofxtools.models.base import Aggregate
+        from ofxtools.models.billpay.msgsets import BILLPAYMSGSRSV1
+
+        root = ET.Element("BILLPAYMSGSRSV1")
+        root.append(PmtmailtrnrsTestCase.etree)
+        with warnings.catch_warnings():
+            # Not skipped as an unknown tag
+            warnings.simplefilter("error")
+            msgs = Aggregate.from_etree(root)
+
+        self.assertIsInstance(msgs, BILLPAYMSGSRSV1)
+        self.assertEqual(len(msgs), 1)
+        self.assertIsInstance(msgs[0], PMTMAILTRNRS)
