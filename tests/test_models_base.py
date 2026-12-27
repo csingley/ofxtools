@@ -910,3 +910,27 @@ class ListWrongTypeMemberTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OFXSpecErrorTestCase(unittest.TestCase):
+    """Elements and Aggregates raise the same OFXSpecError"""
+
+    def test_one_class(self):
+        from ofxtools.models import base
+
+        self.assertIs(base.OFXSpecError, Types.OFXSpecError)
+        self.assertIs(base.OFXAggregateError, Types.OFXAggregateError)
+        self.assertTrue(issubclass(Types.OFXSpecError, Types.OFXTypeError))
+        self.assertTrue(issubclass(Types.OFXSpecError, base.OFXAggregateError))
+
+    def test_caught_either_way(self):
+        from ofxtools.models import base
+
+        for exc_type in (Types.OFXTypeError, base.OFXAggregateError, ValueError):
+            with self.subTest(exc_type=exc_type):
+                # An Element's validation error
+                with self.assertRaises(exc_type):
+                    Types.String(5).convert("too long")
+                # An Aggregate's mutex error
+                with self.assertRaises(exc_type):
+                    TESTAGGREGATE(metadata="foo", option00=True, option01=True)

@@ -77,6 +77,10 @@ from ofxtools.Types import (
 from ofxtools.Types import (
     Decimal as DecimalElement,
 )
+
+# Re-exported, since they're raised here too
+from ofxtools.Types import OFXAggregateError as OFXAggregateError
+from ofxtools.Types import OFXSpecError as OFXSpecError
 from ofxtools.utils import override, warn_caller
 
 logger = logging.getLogger(__name__)
@@ -94,14 +98,6 @@ if TYPE_CHECKING:
     _I = TypeVar("_I", default=Any)
 else:
     _I = TypeVar("_I")
-
-
-class OFXAggregateError(ValueError):
-    """Base class for errors in this module."""
-
-
-class OFXSpecError(OFXAggregateError):
-    """Violation of the OFX specification."""
 
 
 class OFXAggregateWarning(UserWarning):
