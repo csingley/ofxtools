@@ -18,6 +18,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO, CCACCTFROM, CCACCTTO
 from ofxtools.models.base import Aggregate
@@ -26,6 +28,7 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import DateTime, Decimal, OneOf, String, SubAggregate
 
 
+@final
 class XFERINFO(Aggregate):
     """OFX section 11.3.5"""
 
@@ -39,12 +42,14 @@ class XFERINFO(Aggregate):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"], ["bankacctto", "ccacctto"]]
 
 
+@final
 class INTRARQ(Aggregate):
     """OFX section 11.7.1.1"""
 
     xferinfo = SubAggregate(XFERINFO, required=True)
 
 
+@final
 class XFERPRCSTS(Aggregate):
     """OFX section 11.3.6"""
 
@@ -59,6 +64,7 @@ class XFERPRCSTS(Aggregate):
     dtxferprc = DateTime(required=True)
 
 
+@final
 class INTRARS(Aggregate):
     """OFX section 11.7.1.2"""
 
@@ -73,6 +79,7 @@ class INTRARS(Aggregate):
     optionalMutexes = [["dtxferprj", "dtposted"]]
 
 
+@final
 class INTRAMODRQ(Aggregate):
     """OFX section 11.7.2.1"""
 
@@ -80,12 +87,14 @@ class INTRAMODRQ(Aggregate):
     xferinfo = SubAggregate(XFERINFO, required=True)
 
 
+@final
 class INTRACANRQ(Aggregate):
     """OFX section 11.7.3.1"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class INTRAMODRS(Aggregate):
     """OFX section 11.7.2.2"""
 
@@ -94,12 +103,14 @@ class INTRAMODRS(Aggregate):
     xferprcsts = SubAggregate(XFERPRCSTS)
 
 
+@final
 class INTRACANRS(Aggregate):
     """OFX section 11.7.3.2"""
 
     srvrtid = String(10, required=True)
 
 
+@final
 class INTRATRNRQ(TrnRq):
     """OFX section 11.7.1.1"""
 
@@ -110,6 +121,7 @@ class INTRATRNRQ(TrnRq):
     requiredMutexes = [["intrarq", "intramodrq", "intracanrq"]]
 
 
+@final
 class INTRATRNRS(TrnRs):
     """OFX section 11.7.1.2"""
 

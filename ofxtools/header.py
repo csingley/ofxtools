@@ -32,10 +32,11 @@ __all__ = [
 import codecs
 import logging
 import re
-from typing import Any, BinaryIO, TypeAlias, cast
+from typing import Any, BinaryIO, TypeAlias, cast, final
 
 # local imports
-from ofxtools import Types
+from ofxtools.Types import Integer, OneOf, String
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -73,22 +74,23 @@ class OFXHeaderBase:
         return header, headermatch.end()
 
 
+@final
 class OFXHeaderV1(OFXHeaderBase):
     """Header for OFX version 1"""
 
     # All fields are required; __init__() supplies defaults for any omitted.
-    ofxheader = Types.OneOf(100, required=True)
-    data = Types.OneOf("OFXSGML", required=True)
-    version = Types.Integer(length=3, required=True)
-    security = Types.OneOf("NONE", "TYPE1", required=True)
-    encoding = Types.OneOf("USASCII", "UNICODE", "UTF-8", required=True)
+    ofxheader = OneOf(100, required=True)
+    data = OneOf("OFXSGML", required=True)
+    version = Integer(length=3, required=True)
+    security = OneOf("NONE", "TYPE1", required=True)
+    encoding = OneOf("USASCII", "UNICODE", "UTF-8", required=True)
     # DRY - mapping of CHARSET: codec used below in codec()
     #  https://docs.python.org/3/library/codecs.html#standard-encodings
     codecs = {"ISO-8859-1": "latin_1", "1252": "cp1252", "NONE": "utf_8"}
-    charset = Types.OneOf(*codecs, required=True)
-    compression = Types.OneOf("NONE", required=True)
-    oldfileuid = Types.String(36, required=True)
-    newfileuid = Types.String(36, required=True)
+    charset = OneOf(*codecs, required=True)
+    compression = OneOf("NONE", required=True)
+    oldfileuid = String(36, required=True)
+    newfileuid = String(36, required=True)
 
     # 1) Although the OFX spec requires formatting OFX headers as
     # "HEADER:VALUE", apparently some FIs are inserting whitespace between
@@ -118,6 +120,7 @@ class OFXHeaderV1(OFXHeaderBase):
     )
 
     @property
+    @override
     def codec(self) -> str:
         """
         String codec used to decode OFX message body.
@@ -151,6 +154,7 @@ class OFXHeaderV1(OFXHeaderBase):
         except ValueError as err:
             raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
 
+    @override
     def __str__(self) -> str:
         # Flat text header
         fields = (
@@ -171,15 +175,16 @@ class OFXHeaderV1(OFXHeaderBase):
         return lines
 
 
+@final
 class OFXHeaderV2(OFXHeaderBase):
     """Header for OFX version 2"""
 
     # All fields are required; __init__() supplies defaults for any omitted.
-    ofxheader = Types.OneOf(200, required=True)
-    version = Types.OneOf(200, 201, 202, 203, 210, 211, 220, required=True)
-    security = Types.OneOf("NONE", "TYPE1", required=True)
-    oldfileuid = Types.String(36, required=True)
-    newfileuid = Types.String(36, required=True)
+    ofxheader = OneOf(200, required=True)
+    version = OneOf(200, 201, 202, 203, 210, 211, 220, required=True)
+    security = OneOf("NONE", "TYPE1", required=True)
+    oldfileuid = String(36, required=True)
+    newfileuid = String(36, required=True)
 
     regex = re.compile(
         r"""<\?OFX\s+
@@ -212,6 +217,7 @@ class OFXHeaderV2(OFXHeaderBase):
         except ValueError as err:
             raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
 
+    @override
     def __str__(self) -> str:
         # XML header
         xml_decl = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
@@ -256,7 +262,8 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
     # Skip empty lines at the beginning
     # If we can't find any content in the first 8 lines, there's
     # something wrong with the data.
-    found_header = False
+    header_start = 0
+    line = ""
     for _ in range(8):
         # Remember the position within the file where the header begins
         # We'll need this, plus the offset to the end of the regex, to seek() to the
@@ -275,10 +282,9 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
             header_start += len(codecs.BOM_UTF8)
         line = raw.decode("ascii", "replace")
         if line.strip():
-            found_header = True
             break
 
-    if not found_header:
+    if not line.strip():
         raise OFXHeaderError(f"Invalid OFX header - {source}")
 
     # If the first non-empty line contains an XML declaration, it's OFX v2

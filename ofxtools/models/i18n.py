@@ -8,8 +8,7 @@ __all__ = ["LANG_CODES", "CURRENCY_CODES", "COUNTRY_CODES", "CURRENCY", "ORIGCUR
 
 
 # stdlib imports
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 if TYPE_CHECKING:
     import decimal
@@ -17,10 +16,11 @@ if TYPE_CHECKING:
 from ofxtools.models.base import Aggregate
 
 # local imports
-from ofxtools.Types import Decimal, OneOf
+from ofxtools.Types import Decimal, OneOf, SubAggregate
+from ofxtools.utils import override
 
 # 3-letter language codes
-ISO639_2 = (
+ISO639_2: tuple[str, ...] = (
     "AAR",
     "ABK",
     "ACE",
@@ -1207,6 +1207,7 @@ ISO3166_1a3 = (
 COUNTRY_CODES = ISO3166_1a3
 
 
+@final
 class CURRENCY(Aggregate):
     """OFX section 5.2"""
 
@@ -1214,6 +1215,7 @@ class CURRENCY(Aggregate):
     cursym = OneOf(*CURRENCY_CODES, required=True)
 
 
+@final
 class ORIGCURRENCY(Aggregate):
     """OFX section 5.2"""
 
@@ -1226,7 +1228,7 @@ class CurrencyAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        currency: CURRENCY | None
+        currency: SubAggregate[CURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
@@ -1244,15 +1246,20 @@ class CurrencyAliases:
 
 
 class Origcurrency(CurrencyAliases):
-    """Mixin providing property aliases and CURRENCY/ORIGCURRENCY mutex"""
+    """Mixin providing property aliases for Aggregates containing ORIGCURRENCY
 
-    optionalMutexes: Sequence[Sequence[str]] = [["currency", "origcurrency"]]
+    Where the spec makes CURRENCY and ORIGCURRENCY mutually exclusive (e.g.
+    STMTTRN, but not the investment transactions), the class declares that in
+    its own ``optionalMutexes``. ``Aggregate`` comes first in its bases, so its
+    ``optionalMutexes`` would hide one set here.
+    """
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        origcurrency: ORIGCURRENCY | None
+        origcurrency: SubAggregate[ORIGCURRENCY | None]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _currency(self) -> CURRENCY | ORIGCURRENCY | None:
         # N.B. test against None; an Aggregate is a list, so may be falsey
         if self.currency is not None:

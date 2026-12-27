@@ -21,6 +21,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO, PAYEE
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import SVCSTATUSES
@@ -33,10 +35,12 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 #  PAYEE is defined in ``ofxtools.models.bank.stmt`` to avoid circular imports.
 
 
+@final
 class BPACCTINFO(Aggregate):
     """OFX Section 12.5.1"""
 
@@ -44,6 +48,7 @@ class BPACCTINFO(Aggregate):
     svcstatus = OneOf(*SVCSTATUSES, required=True)
 
 
+@final
 class BILLPUBINFO(Aggregate):
     """OFX Section 12.5.2"""
 
@@ -51,6 +56,7 @@ class BILLPUBINFO(Aggregate):
     billid = String(32, required=True)
 
 
+@final
 class DISCOUNT(Aggregate):
     """OFX Section 12.5.2.3"""
 
@@ -60,6 +66,7 @@ class DISCOUNT(Aggregate):
     dscdesc = String(80, required=True)
 
 
+@final
 class ADJUSTMENT(Aggregate):
     """OFX Section 12.5.2.4"""
 
@@ -69,6 +76,7 @@ class ADJUSTMENT(Aggregate):
     adjdate = DateTime()
 
 
+@final
 class LINEITEM(Aggregate):
     """OFX Section 12.5.2.5"""
 
@@ -76,6 +84,7 @@ class LINEITEM(Aggregate):
     litmdesc = String(80, required=True)
 
 
+@final
 class INVOICE(Aggregate[LINEITEM]):
     """OFX Section 12.5.2.3"""
 
@@ -89,12 +98,14 @@ class INVOICE(Aggregate[LINEITEM]):
     lineitem = ListAggregate(LINEITEM)
 
 
+@final
 class EXTDPMTINV(Aggregate[INVOICE]):
     """OFX Section 12.5.2.2"""
 
     invoice = ListAggregate(INVOICE)
 
 
+@final
 class EXTDPMT(Aggregate[EXTDPMTINV]):
     """OFX Section 12.5.2.2"""
 
@@ -104,6 +115,7 @@ class EXTDPMT(Aggregate[EXTDPMTINV]):
     extdpmtinv = ListAggregate(EXTDPMTINV)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "At least one of the following: <EXTDPMTDSC>, or <EXTDPMTINV>"
         listitems = [arg.__class__.__name__ for arg in args]
@@ -115,6 +127,7 @@ class EXTDPMT(Aggregate[EXTDPMTINV]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class PMTINFO(Aggregate[EXTDPMT]):
     """OFX Section 12.5.2"""
 
@@ -134,6 +147,7 @@ class PMTINFO(Aggregate[EXTDPMT]):
     requiredMutexes = [["payeeid", "payee"]]
 
 
+@final
 class EXTDPAYEE(Aggregate):
     """OFX Section 12.5.2.6"""
 
@@ -143,6 +157,7 @@ class EXTDPAYEE(Aggregate):
     daystopay = Integer(3, required=True)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         # "If <PAYEEID> is present, <IDSCOPE> and <NAME> are required."
         payeeid = kwargs.get("payeeid", None)
@@ -156,6 +171,7 @@ class EXTDPAYEE(Aggregate):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class PMTPRCSTS(Aggregate):
     """OFX Section 12.5.2.7"""
 

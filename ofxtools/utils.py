@@ -7,23 +7,43 @@ import calendar
 import datetime
 import math
 import os
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
-from typing import Any
+from typing import TYPE_CHECKING, Any, TypeVar, final
 from xml.etree.ElementTree import indent as indent
 from xml.sax.saxutils import escape
 
 # local imports
 from ofxtools.lib import NUMBERING_AGENCIES
 
+if sys.version_info >= (3, 12):
+    from typing import override as override
+elif TYPE_CHECKING:
+    from typing_extensions import override as override
+else:
+
+    def override(method):
+        """Stand-in for ``typing.override`` (Python 3.12+), which only marks
+        methods for type checkers and does nothing at runtime."""
+        return method
+
+
+_T = TypeVar("_T")
+
 
 class classproperty(property):
     """Descriptor that makes a classmethod behave like a property."""
 
-    def __get__(self, cls: Any, owner: type) -> Any:  # type: ignore[override]
-        return self.fget.__get__(None, owner)()  # type: ignore[union-attr]
+    # Unlike property, also returns the value when read from the class
+    @override
+    def __get__(self, cls: Any, owner: type) -> Any:  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        fget = self.fget
+        if fget is None:
+            raise AttributeError("classproperty has no getter")
+        return fget.__get__(None, owner)()
 
 
 def fixpath(path: str) -> str:
@@ -84,8 +104,8 @@ def all_equal(iterable: Iterable[Any]) -> bool:
 
 
 def partition(
-    pred: Callable[..., Any], iterable: Iterable[Any]
-) -> tuple[Iterator[Any], Iterator[Any]]:
+    pred: Callable[[_T], object], iterable: Iterable[_T]
+) -> tuple[Iterator[_T], Iterator[_T]]:
     """
     Use a predicate to partition entries into false entries and true entries
     """
@@ -224,35 +244,41 @@ def sedol2isin(sedol: str, nation: str | None = None) -> str:
     return base + isin_checksum(base)
 
 
-UTC: datetime.tzinfo
-try:
-    # If pytz is installed then use that.
-    import pytz
+class _UTC(datetime.tzinfo):
+    @override
+    def tzname(self, dt: datetime.datetime | None) -> str | None:
+        """datetime -> string name of time zone."""
+        return "UTC"
 
-    UTC = pytz.UTC
-except ImportError:
-    # Otherwise create our own UTC tzinfo.
-    class _UTC(datetime.tzinfo):
-        def tzname(self, dt: datetime.datetime | None) -> str | None:
-            """datetime -> string name of time zone."""
-            return "UTC"
+    @override
+    def utcoffset(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
+        """datetime -> minutes east of UTC (negative for west of UTC)"""
+        return datetime.timedelta(0)
 
-        def utcoffset(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
-            """datetime -> minutes east of UTC (negative for west of UTC)"""
-            return datetime.timedelta(0)
+    @override
+    def dst(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
+        """datetime -> DST offset in minutes east of UTC.
 
-        def dst(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
-            """datetime -> DST offset in minutes east of UTC.
+        Return 0 if DST not in effect.  utcoffset() must include the DST
+        offset.
+        """
+        return datetime.timedelta(0)
 
-            Return 0 if DST not in effect.  utcoffset() must include the DST
-            offset.
-            """
-            return datetime.timedelta(0)
+    @override
+    def __repr__(self) -> str:
+        return "<UTC>"
 
-        def __repr__(self) -> str:
-            return "<UTC>"
 
-    UTC = _UTC()
+def _utc() -> datetime.tzinfo:
+    """pytz's UTC if pytz is installed, otherwise our own UTC tzinfo."""
+    try:
+        import pytz
+    except ImportError:
+        return _UTC()
+    return pytz.UTC
+
+
+UTC = _utc()
 
 
 def findEaster(year: int) -> datetime.date:
@@ -284,6 +310,7 @@ def findEaster(year: int) -> datetime.date:
     return datetime.date(y, m, d)
 
 
+@final
 class NYSEcalendar:
     """
     NYSE holiday calendar.

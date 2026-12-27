@@ -5,6 +5,8 @@ Bill pay message sets - OFX Section 12.11
 __all__ = ["BILLPAYMSGSRQV1", "BILLPAYMSGSRSV1", "BILLPAYMSGSETV1", "BILLPAYMSGSET"]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.base import Aggregate, ElementList
 from ofxtools.models.billpay.list import PAYEETRNRQ, PAYEETRNRS
@@ -38,6 +40,7 @@ from ofxtools.Types import (
 DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 
 
+@final
 class BILLPAYMSGSRQV1(
     Aggregate[
         PMTTRNRQ
@@ -64,6 +67,7 @@ class BILLPAYMSGSRQV1(
     pmtmailsyncrq = ListAggregate(PMTMAILSYNCRQ)
 
 
+@final
 class BILLPAYMSGSRSV1(
     Aggregate[
         PMTTRNRS
@@ -90,6 +94,7 @@ class BILLPAYMSGSRSV1(
     pmtmailsyncrs = ListAggregate(PMTMAILSYNCRS)
 
 
+@final
 class BILLPAYMSGSETV1(ElementList[str]):
     """OFX section 12.11.2"""
 
@@ -115,6 +120,7 @@ class BILLPAYMSGSETV1(ElementList[str]):
     billpubcontext = Bool()
 
 
+@final
 class BILLPAYMSGSET(Aggregate):
     """OFX section 12.11.2"""
 

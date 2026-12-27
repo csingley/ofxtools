@@ -17,6 +17,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.msgsets import (
     BANKMSGSET,
@@ -44,20 +46,24 @@ from ofxtools.Types import (
     SubAggregate,
     Unsupported,
 )
+from ofxtools.utils import override
 
 
+@final
 class PROFMSGSETV1(Aggregate):
     """OFX section 7.3"""
 
     msgsetcore = SubAggregate(MSGSETCORE, required=True)
 
 
+@final
 class PROFMSGSET(Aggregate):
     """OFX section 7.3"""
 
     profmsgsetv1 = SubAggregate(PROFMSGSETV1, required=True)
 
 
+@final
 class MSGSETLIST(
     Aggregate[
         SIGNONMSGSET
@@ -94,6 +100,7 @@ class MSGSETLIST(
     tax1099msgset = ListAggregate(TAX1099MSGSET)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         #  "[MSGSETLIST contents] One or more message set aggregates"
         if len(args) == 0:
@@ -102,6 +109,7 @@ class MSGSETLIST(
         super().validate_args(*args, **kwargs)
 
 
+@final
 class SIGNONINFO(Aggregate):
     """OFX section 7.2.2"""
 
@@ -127,12 +135,14 @@ class SIGNONINFO(Aggregate):
     accesstokenreq = Bool()
 
 
+@final
 class SIGNONINFOLIST(Aggregate[SIGNONINFO]):
     """OFX section 7.2"""
 
     signoninfo = ListAggregate(SIGNONINFO)
 
 
+@final
 class PROFRQ(Aggregate):
     """OFX section 7.1.5"""
 
@@ -140,6 +150,7 @@ class PROFRQ(Aggregate):
     dtprofup = DateTime(required=True)
 
 
+@final
 class PROFRS(Aggregate):
     """OFX section 7.2"""
 
@@ -161,12 +172,14 @@ class PROFRS(Aggregate):
     email = String(80)
 
 
+@final
 class PROFTRNRQ(TrnRq):
     """OFX section 7.1.5"""
 
     profrq = SubAggregate(PROFRQ, required=True)
 
 
+@final
 class PROFTRNRS(TrnRs):
     """OFX section 7.2"""
 
@@ -177,9 +190,11 @@ class PROFTRNRS(TrnRs):
         return self.profrs
 
 
+@final
 class PROFMSGSRQV1(Aggregate[PROFTRNRQ]):
     proftrnrq = ListAggregate(PROFTRNRQ)
 
 
+@final
 class PROFMSGSRSV1(Aggregate[PROFTRNRS]):
     proftrnrs = ListAggregate(PROFTRNRS)

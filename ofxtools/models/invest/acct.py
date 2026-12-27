@@ -12,6 +12,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # Local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import SVCSTATUSES
@@ -36,6 +38,7 @@ USPRODUCTTYPES = (
 INVSUBACCTS = ("CASH", "MARGIN", "SHORT", "OTHER")
 
 
+@final
 class INVACCTFROM(Aggregate):
     """OFX section 13.6.1"""
 
@@ -43,6 +46,7 @@ class INVACCTFROM(Aggregate):
     acctid = NagString(22, required=True)
 
 
+@final
 class INVACCTTO(Aggregate):
     """OFX section 13.6.1"""
 
@@ -50,6 +54,7 @@ class INVACCTTO(Aggregate):
     acctid = NagString(22, required=True)
 
 
+@final
 class INVACCTINFO(Aggregate):
     """OFX section 13.6.2"""
 

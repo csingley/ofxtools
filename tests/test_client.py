@@ -1,12 +1,17 @@
 """Unit tests for ofxtools.Client"""
 
 # stdlib imports
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import DEFAULT, Mock, patch
 
 # local imports
+import test_models_msgsets as msgsets
+
 from ofxtools.Client import (
     CcStmtEndRq,
     CcStmtRq,
@@ -15,6 +20,8 @@ from ofxtools.Client import (
     StmtEndRq,
     StmtRq,
 )
+from ofxtools.header import make_header
+from ofxtools.models.ofx import OFX
 from ofxtools.models.signon import SIGNONMSGSRQV1, SONRQ
 from ofxtools.utils import UTC, indent, tostring_unclosed_elements
 
@@ -821,6 +828,46 @@ class OFXClientV1TestCase(unittest.TestCase):
         )
 
         self.assertEqual(data, request)
+
+    def testRequestAccountsVersion(self):
+        data = self._testRequest(
+            self.client.request_accounts,
+            "t0ps3kr1t",
+            datetime(1954, 10, 31, tzinfo=UTC),
+            version=102,
+        )
+        self.assertIn("VERSION:102\r\n", data)
+
+    def testRequestProfilePersist(self):
+        # ``self.client`` makes a new client on each access; patch and call one
+        client = self.client
+        ofx = OFX(
+            signonmsgsrsv1=msgsets.Signonmsgsrsv1TestCase.aggregate,
+            profmsgsrsv1=msgsets.Profmsgsrsv1TestCase.aggregate,
+        )
+        profrs = (
+            str(make_header(version=220))
+            + ET.tostring(ofx.to_etree(), encoding="unicode")
+        ).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            cachedir = Path(tmp) / "fiprofiles"
+            with (
+                patch("ofxtools.Client.DATADIR", Path(tmp)),
+                patch(
+                    "ofxtools.Client.OFXClient.post_request",
+                    side_effect=AssertionError("unexpected network request"),
+                ),
+                patch.object(
+                    client,
+                    "_request_profile",
+                    side_effect=lambda **kwargs: BytesIO(profrs),
+                ),
+            ):
+                client.request_profile(persist=False)
+                self.assertEqual(list(cachedir.iterdir()), [])
+
+                client.request_profile()
+                self.assertEqual(len(list(cachedir.iterdir())), 1)
 
     def testRequestTax1099Acctnum(self):
         data = self._testRequest(

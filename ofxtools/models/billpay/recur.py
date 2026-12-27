@@ -16,6 +16,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 from ofxtools.models.bank.recur import RECURRINST
 from ofxtools.models.base import Aggregate
 from ofxtools.models.billpay.common import EXTDPAYEE, PMTINFO
@@ -24,6 +26,7 @@ from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import Bool, Decimal, OneOf, String, SubAggregate
 
 
+@final
 class RECPMTRQ(Aggregate):
     """OFX Section 12.7.1.1"""
 
@@ -33,6 +36,7 @@ class RECPMTRQ(Aggregate):
     finalamt = Decimal()
 
 
+@final
 class RECPMTRS(Aggregate):
     """OFX Section 12.7.1.2"""
 
@@ -46,6 +50,7 @@ class RECPMTRS(Aggregate):
     extdpayee = SubAggregate(EXTDPAYEE)
 
 
+@final
 class RECPMTMODRQ(Aggregate):
     """OFX Section 12.7.2.1"""
 
@@ -57,6 +62,7 @@ class RECPMTMODRQ(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECPMTMODRS(Aggregate):
     """OFX Section 12.7.2.1"""
 
@@ -68,6 +74,7 @@ class RECPMTMODRS(Aggregate):
     modpending = Bool(required=True)
 
 
+@final
 class RECPMTCANCRQ(Aggregate):
     """OFX Section 12.7.3.1"""
 
@@ -75,6 +82,7 @@ class RECPMTCANCRQ(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECPMTCANCRS(Aggregate):
     """OFX Section 12.7.3.2"""
 
@@ -82,6 +90,7 @@ class RECPMTCANCRS(Aggregate):
     canpending = Bool(required=True)
 
 
+@final
 class RECPMTTRNRQ(TrnRq):
     """OFX Section 12.7.1.1"""
 
@@ -92,6 +101,7 @@ class RECPMTTRNRQ(TrnRq):
     requiredMutexes = [["recpmtrq", "recpmtmodrq", "recpmtcancrq"]]
 
 
+@final
 class RECPMTTRNRS(TrnRs):
     """OFX Section 12.7.1.2"""
 

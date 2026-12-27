@@ -33,6 +33,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.base import Aggregate
 from ofxtools.models.common import BAL, SVCSTATUSES
@@ -90,6 +92,7 @@ TRNTYPES = (
 )
 
 
+@final
 class BANKACCTFROM(Aggregate):
     """OFX section 11.3.1"""
 
@@ -100,6 +103,7 @@ class BANKACCTFROM(Aggregate):
     acctkey = String(22)
 
 
+@final
 class BANKACCTTO(Aggregate):
     """OFX section 11.3.1"""
 
@@ -110,6 +114,7 @@ class BANKACCTTO(Aggregate):
     acctkey = String(22)
 
 
+@final
 class BANKACCTINFO(Aggregate):
     """OFX section 11.3.3"""
 
@@ -120,6 +125,7 @@ class BANKACCTINFO(Aggregate):
     svcstatus = OneOf(*SVCSTATUSES, required=True)
 
 
+@final
 class CCACCTFROM(Aggregate):
     """OFX section 11.3.2"""
 
@@ -127,6 +133,7 @@ class CCACCTFROM(Aggregate):
     acctkey = String(22)
 
 
+@final
 class CCACCTTO(Aggregate):
     """OFX section 11.3.2"""
 
@@ -134,6 +141,7 @@ class CCACCTTO(Aggregate):
     acctkey = String(22)
 
 
+@final
 class CCACCTINFO(Aggregate):
     """OFX section 11.3.4"""
 
@@ -144,6 +152,7 @@ class CCACCTINFO(Aggregate):
     svcstatus = OneOf(*SVCSTATUSES, required=True)
 
 
+@final
 class INCTRAN(Aggregate):
     """OFX section 11.4.2.1"""
 
@@ -152,6 +161,7 @@ class INCTRAN(Aggregate):
     include = Bool(required=True)
 
 
+@final
 class STMTRQ(Aggregate):
     """OFX section 11.4.2.1"""
 
@@ -163,6 +173,7 @@ class STMTRQ(Aggregate):
 
 #  This class is defined here, rather than models.billpay, in order to avoid
 #  circular imports.
+@final
 class PAYEE(Aggregate):
     """OFX section 12.5.2.1"""
 
@@ -177,6 +188,7 @@ class PAYEE(Aggregate):
     phone = String(32, required=True)
 
 
+@final
 class STMTTRN(Aggregate, Origcurrency):
     """OFX section 11.4.3"""
 
@@ -211,12 +223,14 @@ class STMTTRN(Aggregate, Origcurrency):
     ]
 
 
+@final
 class BANKTRANLIST(TranList[STMTTRN]):
     """OFX section 11.4.2.2"""
 
     stmttrn = ListAggregate(STMTTRN)
 
 
+@final
 class LEDGERBAL(Aggregate):
     """OFX section 11.4.2.2"""
 
@@ -224,6 +238,7 @@ class LEDGERBAL(Aggregate):
     dtasof = DateTime(required=True)
 
 
+@final
 class AVAILBAL(Aggregate):
     """OFX section 11.4.2.2"""
 
@@ -231,12 +246,14 @@ class AVAILBAL(Aggregate):
     dtasof = DateTime(required=True)
 
 
+@final
 class BALLIST(Aggregate[BAL]):
     """OFX section 11.4.2.2 & 13.9.2.7"""
 
     bal = ListAggregate(BAL)
 
 
+@final
 class STMTRS(Aggregate):
     """OFX section 11.4.2.2"""
 
@@ -252,9 +269,9 @@ class STMTRS(Aggregate):
     mktginfo = String(360)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
     @property
     def account(self) -> BANKACCTFROM:
@@ -269,12 +286,14 @@ class STMTRS(Aggregate):
         return self.ledgerbal
 
 
+@final
 class STMTTRNRQ(TrnRq):
     """OFX section 11.4.2.1"""
 
     stmtrq = SubAggregate(STMTRQ, required=True)
 
 
+@final
 class STMTTRNRS(TrnRs):
     """OFX section 11.4.2.2"""
 
@@ -285,6 +304,7 @@ class STMTTRNRS(TrnRs):
         return self.stmtrs
 
 
+@final
 class REWARDINFO(Aggregate):
     """OFX section 11.4.3.2"""
 
@@ -293,6 +313,7 @@ class REWARDINFO(Aggregate):
     rewardearned = Decimal()
 
 
+@final
 class CCSTMTRQ(Aggregate):
     """OFX section 11.4.3.1"""
 
@@ -302,6 +323,7 @@ class CCSTMTRQ(Aggregate):
     inctranimg = Bool()
 
 
+@final
 class CCSTMTRS(Aggregate):
     """OFX section 11.4.3.2"""
 
@@ -320,9 +342,9 @@ class CCSTMTRS(Aggregate):
     mktginfo = String(360)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
     @property
     def account(self) -> CCACCTFROM:
@@ -337,12 +359,14 @@ class CCSTMTRS(Aggregate):
         return self.ledgerbal
 
 
+@final
 class CCSTMTTRNRQ(TrnRq):
     """OFX section 11.4.3.1"""
 
     ccstmtrq = SubAggregate(CCSTMTRQ, required=True)
 
 
+@final
 class CCSTMTTRNRS(TrnRs):
     """OFX section 11.4.3.2"""
 

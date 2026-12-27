@@ -27,6 +27,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.interxfer import INTERTRNRQ, INTERTRNRS
 from ofxtools.models.bank.mail import BANKMAILTRNRQ, BANKMAILTRNRS
@@ -93,6 +95,7 @@ from ofxtools.Types import (
 DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 
 
+@final
 class BANKMSGSRQV1(
     Aggregate[
         STMTTRNRQ
@@ -135,6 +138,7 @@ class BANKMSGSRQV1(
         return stmts
 
 
+@final
 class BANKMSGSRSV1(
     Aggregate[
         STMTTRNRS
@@ -182,6 +186,7 @@ class BANKMSGSRSV1(
         return stmts
 
 
+@final
 class XFERPROF(ElementList[str]):
     """OFX section 11.13.2.2"""
 
@@ -199,6 +204,7 @@ class XFERPROF(ElementList[str]):
     dfltdaystopay = Integer(3, required=True)
 
 
+@final
 class STPCHKPROF(ElementList[str]):
     """OFX section 11.13.2.3"""
 
@@ -209,6 +215,7 @@ class STPCHKPROF(ElementList[str]):
     stpchkfee = Decimal(required=True)
 
 
+@final
 class EMAILPROF(Aggregate):
     """OFX section 11.13.2.4"""
 
@@ -216,6 +223,7 @@ class EMAILPROF(Aggregate):
     cannotify = Bool(required=True)
 
 
+@final
 class BANKMSGSETV1(ElementList[str]):
     """OFX section 11.13.2.1"""
 
@@ -229,12 +237,14 @@ class BANKMSGSETV1(ElementList[str]):
     imageprof = Unsupported()
 
 
+@final
 class BANKMSGSET(Aggregate):
     """OFX section 7.3"""
 
     bankmsgsetv1 = SubAggregate(BANKMSGSETV1, required=True)
 
 
+@final
 class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     """OFX section 11.13.1.1.1"""
 
@@ -256,6 +266,7 @@ class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
         return stmts
 
 
+@final
 class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
     """OFX section 11.13.1.1.2"""
 
@@ -284,6 +295,7 @@ class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
         return stmts
 
 
+@final
 class CREDITCARDMSGSETV1(Aggregate):
     """OFX section 11.13.3"""
 
@@ -293,12 +305,14 @@ class CREDITCARDMSGSETV1(Aggregate):
     imageprof = Unsupported()
 
 
+@final
 class CREDITCARDMSGSET(Aggregate):
     """OFX section 11.13.3"""
 
     creditcardmsgsetv1 = SubAggregate(CREDITCARDMSGSETV1, required=True)
 
 
+@final
 class INTERXFERMSGSRQV1(
     Aggregate[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
 ):
@@ -310,6 +324,7 @@ class INTERXFERMSGSRQV1(
     recintersyncrq = ListAggregate(RECINTERSYNCRQ)
 
 
+@final
 class INTERXFERMSGSRSV1(
     Aggregate[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
 ):
@@ -321,6 +336,7 @@ class INTERXFERMSGSRSV1(
     recintersyncrs = ListAggregate(RECINTERSYNCRS)
 
 
+@final
 class INTERXFERMSGSETV1(Aggregate):
     """OFX section 11.13.4"""
 
@@ -332,12 +348,14 @@ class INTERXFERMSGSETV1(Aggregate):
     intlxferfee = Decimal(required=True)
 
 
+@final
 class INTERXFERMSGSET(Aggregate):
     """OFX section 11.13.4"""
 
     interxfermsgsetv1 = SubAggregate(INTERXFERMSGSETV1, required=True)
 
 
+@final
 class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
     """OFX section 11.13.1.4.1"""
 
@@ -345,6 +363,7 @@ class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
     wiresyncrq = ListAggregate(WIRESYNCRQ)
 
 
+@final
 class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
     """OFX section 11.13.1.4.2"""
 
@@ -352,6 +371,7 @@ class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
     wiresyncrs = ListAggregate(WIRESYNCRS)
 
 
+@final
 class WIREXFERMSGSETV1(ElementList[str]):
     """OFX section 11.13.5"""
 
@@ -363,6 +383,7 @@ class WIREXFERMSGSETV1(ElementList[str]):
     intlxferfee = Decimal(required=True)
 
 
+@final
 class WIREXFERMSGSET(Aggregate):
     """OFX section 11.13.5"""
 

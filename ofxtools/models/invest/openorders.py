@@ -22,6 +22,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # Local imports
 from ofxtools.models.bank import INV401KSOURCES
 from ofxtools.models.base import Aggregate
@@ -47,6 +49,7 @@ from ofxtools.Types import (
 UNITTYPES = ("SHARES", "CURRENCY")
 
 
+@final
 class OO(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.5.1 - General open order aggregate"""
 
@@ -66,6 +69,7 @@ class OO(Aggregate, SecidAliases, CurrencyAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class OOBUYDEBT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -74,6 +78,7 @@ class OOBUYDEBT(Aggregate):
     dtauction = DateTime()
 
 
+@final
 class OOBUYMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -82,6 +87,7 @@ class OOBUYMF(Aggregate):
     unittype = OneOf(*UNITTYPES, required=True)
 
 
+@final
 class OOBUYOPT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -89,6 +95,7 @@ class OOBUYOPT(Aggregate):
     optbuytype = OneOf(*OPTBUYTYPES, required=True)
 
 
+@final
 class OOBUYOTHER(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -96,6 +103,7 @@ class OOBUYOTHER(Aggregate):
     unittype = OneOf(*UNITTYPES, required=True)
 
 
+@final
 class OOBUYSTOCK(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -103,12 +111,14 @@ class OOBUYSTOCK(Aggregate):
     buytype = OneOf(*BUYTYPES, required=True)
 
 
+@final
 class OOSELLDEBT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
     oo = SubAggregate(OO, required=True)
 
 
+@final
 class OOSELLMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -118,6 +128,7 @@ class OOSELLMF(Aggregate):
     sellall = Bool(required=True)
 
 
+@final
 class OOSELLOPT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -125,6 +136,7 @@ class OOSELLOPT(Aggregate):
     optselltype = OneOf(*OPTSELLTYPES, required=True)
 
 
+@final
 class OOSELLOTHER(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -132,6 +144,7 @@ class OOSELLOTHER(Aggregate):
     unittype = OneOf(*UNITTYPES, required=True)
 
 
+@final
 class OOSELLSTOCK(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -139,6 +152,7 @@ class OOSELLSTOCK(Aggregate):
     selltype = OneOf(*SELLTYPES, required=True)
 
 
+@final
 class SWITCHMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
@@ -148,6 +162,7 @@ class SWITCHMF(Aggregate):
     switchall = Bool(required=True)
 
 
+@final
 class INVOOLIST(
     Aggregate[
         OOBUYDEBT

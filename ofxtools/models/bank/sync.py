@@ -20,6 +20,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.interxfer import INTERTRNRQ, INTERTRNRS
 from ofxtools.models.bank.mail import BANKMAILTRNRQ, BANKMAILTRNRS
@@ -37,6 +39,7 @@ from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
 from ofxtools.Types import Bool, ListAggregate, SubAggregate
 
 
+@final
 class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
     """OFX section 11.12.1.1"""
 
@@ -44,6 +47,7 @@ class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
     stpchktrnrq = ListAggregate(STPCHKTRNRQ)
 
 
+@final
 class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
     """OFX section 11.12.1.2"""
 
@@ -51,6 +55,7 @@ class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
     stpchktrnrs = ListAggregate(STPCHKTRNRS)
 
 
+@final
 class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     """OFX section 11.12.2.1"""
 
@@ -58,9 +63,10 @@ class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     intratrnrq = ListAggregate(INTRATRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class INTRASYNCRS(SyncRsList[INTRATRNRS]):
     """OFX section 11.12.2.2"""
 
@@ -71,6 +77,7 @@ class INTRASYNCRS(SyncRsList[INTRATRNRS]):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     """OFX section 11.12.3.1"""
 
@@ -78,9 +85,10 @@ class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     intertrnrq = ListAggregate(INTERTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class INTERSYNCRS(SyncRsList[INTERTRNRS]):
     """OFX section 11.12.3.2"""
 
@@ -91,6 +99,7 @@ class INTERSYNCRS(SyncRsList[INTERTRNRS]):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
     """OFX section 11.12.4.1"""
 
@@ -98,6 +107,7 @@ class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
     wiretrnrq = ListAggregate(WIRETRNRQ)
 
 
+@final
 class WIRESYNCRS(SyncRsList[WIRETRNRS]):
     """OFX section 11.12.4.2"""
 
@@ -105,6 +115,7 @@ class WIRESYNCRS(SyncRsList[WIRETRNRS]):
     wiretrnrs = ListAggregate(WIRETRNRS)
 
 
+@final
 class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     """OFX section 11.12.5.1"""
 
@@ -112,9 +123,10 @@ class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     recintratrnrq = ListAggregate(RECINTRATRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
     """OFX section 11.12.5.2"""
 
@@ -125,6 +137,7 @@ class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     """OFX section 11.12.5.1"""
 
@@ -132,9 +145,10 @@ class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     recintertrnrq = ListAggregate(RECINTERTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
     """OFX section 11.12.5.2"""
 
@@ -145,6 +159,7 @@ class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     """OFX section 11.12.7.1"""
 
@@ -154,9 +169,10 @@ class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     ccacctfrom = SubAggregate(CCACCTFROM)
     bankmailtrnrq = ListAggregate(BANKMAILTRNRQ)
 
-    requiredMutexes = SyncRqList.requiredMutexes + [["bankacctfrom", "ccacctfrom"]]
+    requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
 
+@final
 class BANKMAILSYNCRS(SyncRsList[BANKMAILTRNRS]):
     """OFX section 11.12.7.2"""
 

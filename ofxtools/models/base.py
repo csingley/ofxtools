@@ -8,7 +8,7 @@ XML elements whose only content is other elements; they don't themselves
 have text content.
 
 Aggregates may contain other aggregates (which relationship is implemented
-by the ``Types.SubAggregate`` and ``ListAggregate`` classes) and/or data-bearing
+by the ``SubAggregate`` and ``ListAggregate`` classes) and/or data-bearing
 "Elements", i.e. leaf nodes, which are defined in ``ofxtools.Types``.
 
 Names of all Aggregate classes must be ALL CAPS, following the convention of
@@ -25,7 +25,6 @@ __all__ = ["Aggregate", "ElementList"]
 import logging
 import warnings
 import xml.etree.ElementTree as ET
-from collections import ChainMap
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
@@ -43,7 +42,14 @@ else:
 import ofxtools.models
 
 # local imports
-from ofxtools import Types
+from ofxtools.Types import (
+    Element,
+    ListAggregate,
+    ListElement,
+    SubAggregate,
+    Unsupported,
+)
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -98,9 +104,9 @@ class Aggregate(list[_I], Generic[_I]):
     elements but no direct text data.
 
     Each concrete subclass corresponds to one OFX aggregate tag (named in ALL
-    CAPS per the spec).  Class attributes are either ``Types.Element``
-    descriptors (leaf data nodes) or ``Types.SubAggregate`` /
-    ``Types.ListAggregate`` descriptors (nested aggregate references).
+    CAPS per the spec).  Class attributes are either ``Element``
+    descriptors (leaf data nodes) or ``SubAggregate`` /
+    ``ListAggregate`` descriptors (nested aggregate references).
 
     ``Aggregate`` subclasses ``list`` to hold variable-count child aggregates
     declared with ``ListAggregate``; singular children declared with
@@ -142,7 +148,7 @@ class Aggregate(list[_I], Generic[_I]):
         Positional args interepreted as list items (of variable #).
         kwargs interpreted as singular sub-elements.
         """
-        list.__init__(self)
+        super().__init__()
         self.validate_args(*args, **kwargs)
 
         for attr in self.spec_no_listaggregates:
@@ -220,7 +226,7 @@ class Aggregate(list[_I], Generic[_I]):
                 # inherit from ElementList — a model definition error.
                 raise TypeError(
                     f"{clsnm}: non-Aggregate list member {member!r}; "
-                    "classes with ListElement attributes must subclass ElementList"
+                    + "classes with ListElement attributes must subclass ElementList"
                 )
             # Type checked against listaggregates above
             self.append(cast("_I", member))
@@ -259,8 +265,8 @@ class Aggregate(list[_I], Generic[_I]):
             raise OFXSpecError(f"ofxtools.models doesn't define {elem.tag}")
 
         logger.info(f"Converting <{elem.tag}> to {SubClass.__name__}")
-        instance = SubClass._convert(elem)
-        return instance  # type: ignore[no-any-return]
+        instance: Aggregate = SubClass._convert(elem)
+        return instance
 
     @classmethod
     def _convert(cls, elem: ET.Element) -> Aggregate:
@@ -309,8 +315,8 @@ class Aggregate(list[_I], Generic[_I]):
             if index <= prev_index and not (is_listmember and prev_is_listmember):
                 raise OFXSpecError(
                     f"Elements out of order: According to the class spec for {clsnm}, "
-                    f"{attrname.upper()} should occur before "
-                    f"{spec[prev_index].upper()}, not after it."
+                    + f"{attrname.upper()} should occur before "
+                    + f"{spec[prev_index].upper()}, not after it."
                 )
 
             # Parse attribute value
@@ -318,7 +324,7 @@ class Aggregate(list[_I], Generic[_I]):
                 value: str | Aggregate | None = None
             elif attrname not in cls.subaggregates:
                 # Element - extract as string; type conversion happens in
-                # ``ofxtools.Types.Element.__set__()`` during __init__.
+                # ``ofxtools.Element.__set__()`` during __init__.
                 # Use the class spec (not elem.text) to discriminate text
                 # elements from aggregates so empty elements (<MEMO></MEMO>
                 # or <MEMO/>) are handled correctly.
@@ -372,7 +378,7 @@ class Aggregate(list[_I], Generic[_I]):
         list_processed = False
 
         for attr, type_ in self.spec.items():
-            if isinstance(type_, (Types.ListAggregate, Types.ListElement)):
+            if isinstance(type_, (ListAggregate, ListElement)):
                 # All list members are assumed to be contiguous in the class
                 # definition. Process all contained sequence items on first
                 # encounter; skip for subsequent list attrs of the same class.
@@ -417,37 +423,37 @@ class Aggregate(list[_I], Generic[_I]):
 
         Called once at class definition time (via ``__init_subclass__``) rather
         than recomputing on every attribute access.  Ordering is significant for
-        OFX messages and is preserved by combining PEP 520 insertion-order dicts,
-        ``ChainMap``, and Python's MRO.
+        OFX messages and is preserved by merging the classes' PEP 520
+        insertion-order dicts along Python's MRO, from the base classes down:
+        keys keep base-to-derived order, and the most derived class's value wins.
         """
-        # MappingProxyType (from type.__dict__) is read-only; ChainMap stubs
-        # require MutableMapping but only mutates the first map at runtime.
-        superdict: Mapping[str, Any] = ChainMap(*[base.__dict__ for base in cls.mro()])  # type: ignore[arg-type]
+        superdict: dict[str, Any] = {}
+        for base in reversed(cls.mro()):
+            superdict.update(vars(base))
         cls._superdict = superdict
-        cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Types.Element)}
+        cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Element)}
         cls.spec_no_listaggregates = {
             k: v
             for k, v in superdict.items()
-            if isinstance(v, Types.Element)
-            and not isinstance(v, (Types.ListAggregate, Types.ListElement))
+            if isinstance(v, Element)
+            and not isinstance(v, (ListAggregate, ListElement))
         }
         cls.elements = {
             k: v
             for k, v in superdict.items()
-            if isinstance(v, Types.Element)
-            and not isinstance(v, (Types.SubAggregate, Types.Unsupported))
+            if isinstance(v, Element) and not isinstance(v, (SubAggregate, Unsupported))
         }
         cls.subaggregates = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.SubAggregate)
+            k: v for k, v in superdict.items() if isinstance(v, SubAggregate)
         }
         cls.unsupported = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.Unsupported)
+            k: v for k, v in superdict.items() if isinstance(v, Unsupported)
         }
         cls.listaggregates = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.ListAggregate)
+            k: v for k, v in superdict.items() if isinstance(v, ListAggregate)
         }
         cls.listelements = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.ListElement)
+            k: v for k, v in superdict.items() if isinstance(v, ListElement)
         }
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -468,14 +474,16 @@ class Aggregate(list[_I], Generic[_I]):
             if (v := getattr(self, attr)) is not None
         ]
 
-    def __hash__(self) -> int:  # type: ignore[override]
+    @override
+    def __hash__(self) -> int:  # type: ignore[override]  # pyright: ignore[reportIncompatibleVariableOverride]
         """
         Aggregate subclasses list, so it inherits list's __hash__ = None.
-        We need instances to be hashable so they can serve as descriptor
-        keys in Types.Element.__get__/__set__.
+        Keep instances hashable by identity, as they have always been, so
+        they can still be used in sets and as dict keys.
         """
         return object.__hash__(self)
 
+    @override
     def __repr__(self) -> str:
         attrs = [f"{k}={v}" for k, v in self._spec_repr]
         instance_repr = f"{self.__class__.__name__}({', '.join(attrs)})"
@@ -514,13 +522,18 @@ class ElementList(Aggregate[_I]):
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """
 
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
+    listaggregates: Mapping[str, Any]
+
+    @classmethod
+    @override
+    def _init_class_attrs(cls) -> None:
+        super()._init_class_attrs()
         # Override: listaggregates returns ListElements instead of ListAggregates
         cls.listaggregates = {
-            k: v for k, v in cls._superdict.items() if isinstance(v, Types.ListElement)
+            k: v for k, v in cls._superdict.items() if isinstance(v, ListElement)
         }
 
+    @override
     def _apply_args(self, *args: object) -> None:
         # Interpret positional args as contained list items (of variable #)
         if len(self.listaggregates) != 1:
@@ -531,6 +544,7 @@ class ElementList(Aggregate[_I]):
         for member in args:
             self.append(converter.convert(member))
 
+    @override
     def _listAppend(self, root: ET.Element, member: Any) -> None:
         if len(self.listaggregates) != 1:
             raise ValueError(
@@ -545,8 +559,5 @@ class ElementList(Aggregate[_I]):
 # Bootstrap cached attr mappings for the base classes themselves.
 # __init_subclass__ handles all subclasses automatically; these two calls
 # cover Aggregate and ElementList since they are not their own subclasses.
-Aggregate._init_class_attrs()
-ElementList._init_class_attrs()
-ElementList.listaggregates = {
-    k: v for k, v in ElementList._superdict.items() if isinstance(v, Types.ListElement)
-}
+Aggregate._init_class_attrs()  # pyright: ignore[reportPrivateUsage]
+ElementList._init_class_attrs()  # pyright: ignore[reportPrivateUsage]

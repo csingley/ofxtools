@@ -19,6 +19,8 @@ __all__ = [
 ]
 
 
+from typing import final
+
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM, REWARDINFO
 from ofxtools.models.base import Aggregate
@@ -36,6 +38,7 @@ from ofxtools.Types import (
 )
 
 
+@final
 class CLOSING(Aggregate, Origcurrency):
     """OFX section 11.5.2"""
 
@@ -56,7 +59,10 @@ class CLOSING(Aggregate, Origcurrency):
     currency = SubAggregate(CURRENCY)
     origcurrency = SubAggregate(ORIGCURRENCY)
 
+    optionalMutexes = [["currency", "origcurrency"]]
 
+
+@final
 class STMTENDRQ(Aggregate):
     """OFX section 11.5.1"""
 
@@ -65,6 +71,7 @@ class STMTENDRQ(Aggregate):
     dtend = DateTime()
 
 
+@final
 class STMTENDRS(Aggregate[CLOSING]):
     """OFX section 11.5.2"""
 
@@ -73,23 +80,26 @@ class STMTENDRS(Aggregate[CLOSING]):
     closing = ListAggregate(CLOSING)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
 
+@final
 class STMTENDTRNRQ(TrnRq):
     """OFX section 11.5.1"""
 
     stmtendrq = SubAggregate(STMTENDRQ, required=True)
 
 
+@final
 class STMTENDTRNRS(TrnRs):
     """OFX section 11.5.2"""
 
     stmtendrs = SubAggregate(STMTENDRS)
 
 
+@final
 class LASTPMTINFO(Aggregate):
     """OFX section 11.3.10"""
 
@@ -97,6 +107,7 @@ class LASTPMTINFO(Aggregate):
     lastpmtamt = Decimal(required=True)
 
 
+@final
 class CCCLOSING(Aggregate):
     """OFX Section 11.5.4.2"""
 
@@ -131,6 +142,7 @@ class CCCLOSING(Aggregate):
     origcurrency = SubAggregate(ORIGCURRENCY)
 
 
+@final
 class CCSTMTENDRQ(Aggregate):
     """OFX section 11.5.3"""
 
@@ -140,6 +152,7 @@ class CCSTMTENDRQ(Aggregate):
     incstmtimg = Bool()
 
 
+@final
 class CCSTMTENDRS(Aggregate[CCCLOSING]):
     """OFX section 11.5.4"""
 
@@ -148,17 +161,19 @@ class CCSTMTENDRS(Aggregate[CCCLOSING]):
     ccclosing = ListAggregate(CCCLOSING)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
 
+@final
 class CCSTMTENDTRNRQ(TrnRq):
     """OFX section 11.4.3.1"""
 
     ccstmtendrq = SubAggregate(CCSTMTENDRQ, required=True)
 
 
+@final
 class CCSTMTENDTRNRS(TrnRs):
     """OFX section 11.4.3.2"""
 

@@ -14,7 +14,6 @@ import getpass
 import itertools
 import json
 import logging
-import logging.config
 import pydoc
 import sys
 import warnings
@@ -30,18 +29,24 @@ from collections.abc import (
 )
 from io import BytesIO
 from operator import attrgetter
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast, final
 from urllib import parse as urllib_parse
 from urllib.error import HTTPError, URLError
 
 # 3rd party imports
-try:
-    # No library stub file for module 'keyring'
-    import keyring  # type: ignore[import-not-found]
+if TYPE_CHECKING:
+    import keyring
+    import keyring.errors
 
-    HAS_KEYRING = True
-except ImportError:
-    HAS_KEYRING = False
+    HAS_KEYRING: bool
+else:
+    try:
+        import keyring
+        import keyring.errors
+
+        HAS_KEYRING = True
+    except ImportError:
+        HAS_KEYRING = False
 
 
 # local imports
@@ -57,6 +62,7 @@ from ofxtools.Client import (
 from ofxtools.header import OFXHeaderError
 from ofxtools.Parser import OFXTree, ParseError
 from ofxtools.Types import DateTime
+from ofxtools.utils import override
 
 CONFIGPATH = config.CONFIGDIR / "fi.cfg"
 USERCONFIGPATH = config.USERCONFIGDIR / "ofxget.cfg"
@@ -68,6 +74,10 @@ logger = logging.getLogger(__name__)
 ###############################################################################
 # TYPE ALIASES
 ###############################################################################
+# argparse doesn't export the types of argument groups and subparser actions
+ArgumentGroup = argparse._ArgumentGroup  # pyright: ignore[reportPrivateUsage]
+SubParsersAction = argparse._SubParsersAction  # pyright: ignore[reportPrivateUsage]
+
 # Parsed ArgParser arg
 ArgType = list[str] | bool | int | str
 
@@ -110,6 +120,7 @@ class UuidAction(argparse.Action):
     Generates a random UUID4 each time called
     """
 
+    @override
     def __call__(
         self, parser: Any, namespace: Any, values: Any, option_string: Any = None
     ) -> None:
@@ -117,14 +128,26 @@ class UuidAction(argparse.Action):
         setattr(namespace, self.dest, uuid)
 
 
-def make_argparser() -> argparse.ArgumentParser:
-    main_parser = argparse.ArgumentParser(
+@final
+class OfxgetArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that keeps each command's subparser, for printing help"""
+
+    def __init__(self, description: str, prog: str) -> None:
+        super().__init__(description=description, prog=prog)
+        self.subparsers: dict[str, argparse.ArgumentParser] = {}
+
+
+def make_argparser() -> OfxgetArgumentParser:
+    main_parser = OfxgetArgumentParser(
         description="Download OFX financial data", prog="ofxget"
     )
     subparsers_ = main_parser.add_subparsers(
-        title="commands", description=None, help=None
+        title="commands",
+        description=None,
+        help=None,
+        parser_class=argparse.ArgumentParser,
     )
-    subparsers = {}
+    subparsers: dict[str, argparse.ArgumentParser] = {}
 
     subparsers["list"] = add_subparser(
         subparsers_, "list", help="List known reachable OFX servers"
@@ -166,12 +189,12 @@ def make_argparser() -> argparse.ArgumentParser:
         tax=True,
         help=("(EXPERIMENTAL) Download US income tax data on f1099"),
     )
-    main_parser.subparsers = subparsers  # type: ignore[attr-defined]
+    main_parser.subparsers = subparsers
     return main_parser
 
 
 def add_subparser(
-    subparsers: argparse._SubParsersAction[Any],
+    subparsers: SubParsersAction[Any],
     cmd: str,
     server: bool = False,
     format: bool = False,
@@ -267,7 +290,7 @@ def add_subparser(
     return cast(argparse.ArgumentParser, parser)
 
 
-def add_format_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_format_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="format options")
     group.add_argument("--version", help="OFX version", type=int)
     group.add_argument(
@@ -292,13 +315,13 @@ def add_format_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
     return group
 
 
-def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_signon_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="signon options")
     group.add_argument("-u", "--user", help="FI login username")
     group.add_argument(
         "--password",
         help="Password. Used for scripting. Eg: --password $(/usr/bin/pass mybank/login). Use with "
-        "caution to avoid exposing passwords to the shell and its history.",
+        + "caution to avoid exposing passwords to the shell and its history.",
     )
     group.add_argument(
         "--clientuid",
@@ -306,7 +329,7 @@ def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
         action=UuidAction,
         metavar="UUID4",
         help="Override default CLIENTUID with the specified ID, or with a random ID if "
-        "left unspecified",
+        + "left unspecified",
     )
     group.add_argument("--org", help="FI.ORG")
     group.add_argument("--fid", help="FI.FID")
@@ -317,7 +340,7 @@ def add_signon_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup
     return group
 
 
-def add_bank_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_bank_acct_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="bank/CC account options")
     group.add_argument("--bankid", help="ABA routing#")
     group.add_argument(
@@ -367,7 +390,7 @@ def add_bank_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGr
     return group
 
 
-def add_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_stmt_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(
         title="general statement options (both bank and investment)"
     )
@@ -388,7 +411,7 @@ def add_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
     return group
 
 
-def add_stmt_args(group: argparse._ArgumentGroup) -> argparse._ArgumentGroup:
+def add_stmt_args(group: ArgumentGroup) -> ArgumentGroup:
     group.add_argument(
         "-a",
         "--asof",
@@ -414,7 +437,7 @@ def add_stmt_args(group: argparse._ArgumentGroup) -> argparse._ArgumentGroup:
     return group
 
 
-def add_inv_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_inv_acct_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="investment account options")
     group.add_argument("--brokerid", help="Broker ID string")
     group.add_argument(
@@ -427,7 +450,7 @@ def add_inv_acct_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGro
     return group
 
 
-def add_inv_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_inv_stmt_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="investment statement options")
     group.add_argument(
         "--no-positions",
@@ -446,7 +469,7 @@ def add_inv_stmt_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGro
     return group
 
 
-def add_acctinforq_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_acctinforq_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="account info request options")
     group.add_argument(
         "--dtacctup",
@@ -457,7 +480,7 @@ def add_acctinforq_group(parser: argparse.ArgumentParser) -> argparse._ArgumentG
     return group
 
 
-def add_tax_group(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
+def add_tax_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
     group = parser.add_argument_group(title="tax form options")
     group.add_argument(
         "-y",
@@ -504,7 +527,7 @@ def scan_profile(args: ArgsType) -> None:
         timeout=timeout,
     )
 
-    v1, v2, signoninfo = scan_results
+    v1, v2, _ = scan_results
     if (not v2["versions"]) and (not v1["versions"]):
         msg = f"Scan found no working formats for {url}"
         print(msg)
@@ -526,7 +549,7 @@ def _best_scan_format(scan_results: ScanResults) -> MutableMapping[str, Any]:
     False (the default) over True.
     """
     logger.info(f"Choosing best scan result from {scan_results}")
-    v1, v2, signoninfo = scan_results
+    v1, v2, _ = scan_results
     if v2["versions"]:
         logger.debug("Found working OFX version 2")
         result = v2
@@ -637,17 +660,17 @@ def _merge_acctinfo(args: ArgsType, markup: BytesIO) -> None:
     acctinfos: list[AcctInfo] = sorted(extract_acctinfos(markup), key=sortKey)
 
     def parse_acctinfos(clsName: str, acctinfos: Any) -> Any:
-        dispatcher: dict[str, Callable[..., Any]] = {
+        dispatcher: dict[str, Callable[[Any], ParsedAcctinfo]] = {
             "BANKACCTINFO": parse_bankacctinfos,
             "CCACCTINFO": parse_ccacctinfos,
             "INVACCTINFO": parse_invacctinfos,
         }
 
-        def _noop(x: Any) -> Any:
+        def _noop(_acctinfos: Any) -> ParsedAcctinfo:
             return {}
 
         parser_fn = dispatcher.get(clsName, _noop)
-        return parser_fn(acctinfos)  # type: ignore[no-untyped-call]
+        return parser_fn(acctinfos)
 
     parsed_args: list[ParsedAcctinfo] = [
         parse_acctinfos(clsnm, infos)
@@ -938,26 +961,25 @@ CONFIGURABLE = CONFIGURABLE_SRVR
 CONFIGURABLE.update(CONFIGURABLE_USER)
 
 
-def read_config(cfg: configparser.ConfigParser, section: str) -> Mapping[str, ArgType]:
+def read_config(cfg: configparser.ConfigParser, section: str) -> dict[str, ArgType]:
     logger.info(f"Loading {cfg.__class__.__name__}")
-    args: Mapping[str, ArgType] = {}
+    args: dict[str, ArgType] = {}
     if section not in cfg:
         return args
 
     proxy = cfg[section]
-    handlers: dict[type | None, Callable[..., ArgType | None]] = {
+    handlers: dict[type, Callable[[str], ArgType | None]] = {
         bool: proxy.getboolean,
         int: proxy.getint,
         list: proxy.getlist,
         str: proxy.get,
-        None: lambda x: None,
     }
 
-    args = {
-        opt: handlers[CONFIGURABLE.get(opt, None)](opt)  # type: ignore[misc]
-        for opt in proxy
-        if opt in CONFIGURABLE
-    }
+    for opt in proxy:
+        if opt in CONFIGURABLE:
+            value = handlers[CONFIGURABLE[opt]](opt)
+            if value is not None:
+                args[opt] = value
     logger.debug(f"Loaded {args}")
 
     return args
@@ -1082,7 +1104,7 @@ def merge_config(
     else:
         user_cfg = {}
     logger.debug(f"Configs: {user_cfg}")
-    merged: ArgsType = ChainMap(_args, user_cfg, DEFAULTS)  # type: ignore[arg-type]
+    merged: ArgsType = ChainMap(_args, user_cfg, DEFAULTS)
     #  logger.debug(f"CLI args merged with user configs and defaults: {extrargs(merged)}")
 
     if not (
@@ -1097,10 +1119,10 @@ def merge_config(
             msg = f"{err} - please provide a server nickname, or configure 'url'\n"
             print(msg)
             command = merged["request"]
-            make_argparser().subparsers[command].print_help()  # type: ignore[attr-defined]
+            make_argparser().subparsers[command].print_help()
             sys.exit()
 
-        server = _args["server"]
+        server: str = _args["server"]
         # Allow sloppy CLI args - passing URL as "server" positional arg
         if urllib_parse.urlparse(server).scheme:
             merged["url"] = server
@@ -1119,7 +1141,7 @@ def extrargs(args: ArgsType) -> dict[str, Any]:
     return {k: v for k, v in args.items() if v not in NULL_ARGS}
 
 
-def extractns(ns: Any) -> dict[str, Any]:
+def extractns(ns: argparse.Namespace) -> dict[str, Any]:
     """Extract non-null argparse.Namespace"""
     return {k: v for k, v in vars(ns).items() if v is not None}
 
@@ -1147,7 +1169,7 @@ def _scan_profile(
     """
     logger.info(
         f"Scanning url={url} org={org} fid={fid} "
-        f"max_workers={max_workers} timeout={timeout}"
+        + f"max_workers={max_workers} timeout={timeout}"
     )
     client = OFXClient(url, org=org, fid=fid, useragent=useragent)
     futures = _queue_scans(client, gen_newfileuid, max_workers, timeout)
@@ -1202,7 +1224,7 @@ def _queue_scans(
 
     BOOLS = (False, True)
 
-    futures = {}
+    futures: dict[concurrent.futures.Future[Any], ScanMetadata] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers) as executor:
         for version, pretty, close in itertools.product(ofxv1, BOOLS, BOOLS):
             future = executor.submit(
@@ -1419,7 +1441,7 @@ def extract_acctinfos(markup: BytesIO) -> Iterator[AcctInfo]:
 
 
 def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAcctinfo:
-    bankids = []
+    bankids: list[str] = []
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
@@ -1432,7 +1454,7 @@ def parse_bankacctinfos(acctinfos: Sequence[models.BANKACCTINFO]) -> ParsedAccti
 
 
 def parse_invacctinfos(acctinfos: Sequence[models.INVACCTINFO]) -> ParsedAcctinfo:
-    brokerids = []
+    brokerids: list[str] = []
     args_: MutableMapping[str, Any] = defaultdict(list)
     for inf in acctinfos:
         if _acctIsActive(inf):
@@ -1522,7 +1544,7 @@ def get_passwd(args: ArgsType) -> str:
             )
         ):
             server = args["server"]
-            logger.debug("Found python-keyring; loading password for {server}")
+            logger.debug(f"Found python-keyring; loading password for {server}")
             try:
                 password = keyring.get_password("ofxtools", server) or ""
             except keyring.errors.KeyringError as err:

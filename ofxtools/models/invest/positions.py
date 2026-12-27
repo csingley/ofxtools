@@ -10,6 +10,7 @@ __all__ = ["INVPOS", "POSDEBT", "POSMF", "POSOPT", "POSOTHER", "POSSTOCK", "INVP
 # stdlib imports
 import datetime
 import decimal
+from typing import final
 
 # Local imports
 from ofxtools.models.bank import INV401KSOURCES
@@ -28,6 +29,7 @@ from ofxtools.Types import (
 )
 
 
+@final
 class INVPOS(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.6.1"""
 
@@ -47,9 +49,8 @@ class INVPOS(Aggregate, SecidAliases, CurrencyAliases):
 class InvposAliases:
     """Mixin providing shortcuts to INVPOS attributes, for POS* wrappers"""
 
-    # Annotated directly, rather than under TYPE_CHECKING, since this module
-    # doesn't otherwise import typing.
-    invpos: INVPOS
+    # Defined by the POS* Aggregate subclasses that use this mixin
+    invpos: SubAggregate[INVPOS]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:
@@ -92,12 +93,14 @@ class InvposAliases:
         return self.invpos.currate
 
 
+@final
 class POSDEBT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
 
 
+@final
 class POSMF(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
@@ -108,6 +111,7 @@ class POSMF(Aggregate, InvposAliases):
     reinvcg = Bool()
 
 
+@final
 class POSOPT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
@@ -115,12 +119,14 @@ class POSOPT(Aggregate, InvposAliases):
     secured = OneOf("NAKED", "COVERED")
 
 
+@final
 class POSOTHER(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
     invpos = SubAggregate(INVPOS, required=True)
 
 
+@final
 class POSSTOCK(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
@@ -130,6 +136,7 @@ class POSSTOCK(Aggregate, InvposAliases):
     reinvdiv = Bool()
 
 
+@final
 class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 

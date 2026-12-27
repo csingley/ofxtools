@@ -41,7 +41,7 @@ __all__ = [
 # Local imports
 import datetime
 import decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from ofxtools.models.bank import INV401KSOURCES, STMTTRN
 from ofxtools.models.base import Aggregate
@@ -59,6 +59,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
+from ofxtools.utils import override
 
 BUYTYPES = ("BUY", "BUYTOCOVER")
 SELLTYPES = ("SELL", "SELLSHORT")
@@ -67,6 +68,7 @@ OPTSELLTYPES = ("SELLTOCLOSE", "SELLTOOPEN")
 INCOMETYPES = ("CGLONG", "CGSHORT", "DIV", "INTEREST", "MISC")
 
 
+@final
 class INVBANKTRAN(Aggregate):
     """OFX section 13.9.2.3"""
 
@@ -96,6 +98,7 @@ class INVBANKTRAN(Aggregate):
     subacctfund = OneOf(*INVSUBACCTS, required=True)
 
 
+@final
 class INVTRAN(Aggregate):
     """OFX section 13.9.2.4.2"""
 
@@ -112,7 +115,7 @@ class InvtranAliases:
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invtran: INVTRAN
+        invtran: SubAggregate[INVTRAN]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def fitid(self) -> str:
@@ -127,6 +130,7 @@ class InvtranAliases:
         return self.invtran.memo
 
 
+@final
 class INVBUY(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.3"""
 
@@ -152,6 +156,7 @@ class INVBUY(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     prioryearcontrib = Bool()
 
 
+@final
 class INVSELL(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.3"""
 
@@ -239,9 +244,10 @@ class InvbuyAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invbuy: INVBUY
+        invbuy: SubAggregate[INVBUY]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _trade(self) -> INVBUY:
         return self.invbuy
 
@@ -251,13 +257,15 @@ class InvsellAliases(_TradeAliases):
 
     if TYPE_CHECKING:
         # Defined by the Aggregate subclasses that use this mixin
-        invsell: INVSELL
+        invsell: SubAggregate[INVSELL]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
+    @override
     def _trade(self) -> INVSELL:
         return self.invsell
 
 
+@final
 class BUYDEBT(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -265,6 +273,7 @@ class BUYDEBT(Aggregate, InvbuyAliases):
     accrdint = Decimal()
 
 
+@final
 class BUYMF(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -273,6 +282,7 @@ class BUYMF(Aggregate, InvbuyAliases):
     relfitid = String(255)
 
 
+@final
 class BUYOPT(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -281,12 +291,14 @@ class BUYOPT(Aggregate, InvbuyAliases):
     shperctrct = Integer(required=True)
 
 
+@final
 class BUYOTHER(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
     invbuy = SubAggregate(INVBUY, required=True)
 
 
+@final
 class BUYSTOCK(Aggregate, InvbuyAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -294,6 +306,7 @@ class BUYSTOCK(Aggregate, InvbuyAliases):
     buytype = OneOf(*BUYTYPES, required=True)
 
 
+@final
 class CLOSUREOPT(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -307,6 +320,7 @@ class CLOSUREOPT(Aggregate, InvtranAliases, SecidAliases):
     gain = Decimal()
 
 
+@final
 class INCOME(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -323,6 +337,7 @@ class INCOME(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class INVEXPENSE(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -336,6 +351,7 @@ class INVEXPENSE(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class JRNLFUND(Aggregate, InvtranAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -345,6 +361,7 @@ class JRNLFUND(Aggregate, InvtranAliases):
     total = Decimal(required=True)
 
 
+@final
 class JRNLSEC(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -355,6 +372,7 @@ class JRNLSEC(Aggregate, InvtranAliases, SecidAliases):
     units = Decimal(required=True)
 
 
+@final
 class MARGININTEREST(Aggregate, Origcurrency, InvtranAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -365,6 +383,7 @@ class MARGININTEREST(Aggregate, Origcurrency, InvtranAliases):
     origcurrency = SubAggregate(ORIGCURRENCY)
 
 
+@final
 class REINVEST(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -385,6 +404,7 @@ class REINVEST(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class RETOFCAP(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -398,6 +418,7 @@ class RETOFCAP(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class SELLDEBT(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -406,6 +427,7 @@ class SELLDEBT(Aggregate, InvsellAliases):
     accrdint = Decimal()
 
 
+@final
 class SELLMF(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -415,6 +437,7 @@ class SELLMF(Aggregate, InvsellAliases):
     relfitid = String(255)
 
 
+@final
 class SELLOPT(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -426,12 +449,14 @@ class SELLOPT(Aggregate, InvsellAliases):
     secured = OneOf("NAKED", "COVERED")
 
 
+@final
 class SELLOTHER(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
     invsell = SubAggregate(INVSELL, required=True)
 
 
+@final
 class SELLSTOCK(Aggregate, InvsellAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -439,6 +464,7 @@ class SELLSTOCK(Aggregate, InvsellAliases):
     selltype = OneOf(*SELLTYPES, required=True)
 
 
+@final
 class SPLIT(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -456,6 +482,7 @@ class SPLIT(Aggregate, Origcurrency, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class TRANSFER(Aggregate, InvtranAliases, SecidAliases):
     """OFX section 13.9.2.4.4"""
 
@@ -472,6 +499,7 @@ class TRANSFER(Aggregate, InvtranAliases, SecidAliases):
     inv401ksource = OneOf(*INV401KSOURCES)
 
 
+@final
 class INVTRANLIST(
     TranList[
         INVBANKTRAN

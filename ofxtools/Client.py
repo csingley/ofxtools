@@ -24,8 +24,8 @@ For example:
 ...                    org="B1", fid="10898",
 ...                    version=220, prettyprint=True,
 ...                    bankid="111000614")
->>> dtstart = datetime.datetime(2015, 1, 1, tzinfo=ofxtools.utils.UTC)
->>> dtend = datetime.datetime(2015, 1, 31, tzinfo=ofxtools.utils.UTC)
+>>> dtstart = datetime.datetime(2015, 1, 1, tzinfo=ofxtools.UTC)
+>>> dtend = datetime.datetime(2015, 1, 31, tzinfo=ofxtools.UTC)
 >>> s0 = StmtRq(acctid="1", accttype="CHECKING", dtstart=dtstart, dtend=dtend)
 >>> s1 = StmtRq(acctid="2", accttype="SAVINGS", dtstart=dtstart, dtend=dtend)
 >>> c0 = CcStmtEndRq(acctid="3", dtstart=dtstart, dtend=dtend)
@@ -58,6 +58,7 @@ from collections.abc import Iterable, Iterator
 from io import BytesIO
 from operator import attrgetter, itemgetter
 from typing import (
+    TYPE_CHECKING,
     Any,
     BinaryIO,
     NamedTuple,
@@ -65,16 +66,21 @@ from typing import (
 )
 
 # 3rd party libs
-try:
+if TYPE_CHECKING:
     import requests
 
-    USE_REQUESTS = True
-except ImportError:
-    USE_REQUESTS = False
+    USE_REQUESTS: bool
+else:
+    try:
+        import requests
+
+        USE_REQUESTS = True
+    except ImportError:
+        USE_REQUESTS = False
 
 
 # local imports
-from ofxtools import config, utils
+from ofxtools.config import DATADIR
 from ofxtools.header import make_header
 from ofxtools.models import ACCTINFORQ, ACCTINFOTRNRQ
 from ofxtools.models.bank import (
@@ -118,7 +124,7 @@ from ofxtools.models.tax1099 import (
     TAX1099TRNRQ,
 )
 from ofxtools.Parser import OFXTree
-from ofxtools.utils import UTC
+from ofxtools.utils import UTC, override, tostring_unclosed_elements
 
 AUTH_PLACEHOLDER = f"{'anonymous':0<32}"
 
@@ -235,7 +241,7 @@ class OFXClient:
             bankid="111000614",
         )
         import datetime
-        dtstart = datetime.datetime(2024, 1, 1, tzinfo=ofxtools.utils.UTC)
+        dtstart = datetime.datetime(2024, 1, 1, tzinfo=ofxtools.UTC)
         rq = StmtRq(acctid="123456789", accttype="CHECKING", dtstart=dtstart)
         response = client.request_statements("s3cr3t", rq)
     """
@@ -260,6 +266,7 @@ class OFXClient:
     brokerid: str | None = None
     persist_cookies: bool = True
 
+    @override
     def __repr__(self) -> str:
         r = (
             "{cls}(url={url!r}, userid={userid!r}, clientuid={clientuid!r}, "
@@ -290,7 +297,7 @@ class OFXClient:
         useragent: str | None = None,
         persist_cookies: bool | None = None,
     ):
-        self.url = url
+        self.url: str = url
 
         for attr in [
             "userid",
@@ -317,7 +324,7 @@ class OFXClient:
 
         # Allow persistent cookies in case PROFRS sets cookies that are needed by
         # subsequent STMTRQ or what have you.
-        self.cookiejar = http.cookiejar.CookieJar()
+        self.cookiejar: http.cookiejar.CookieJar = http.cookiejar.CookieJar()
 
     @classmethod
     def uuid(cls) -> str:
@@ -460,7 +467,9 @@ class OFXClient:
             CREDITCARDMSGSET: CcStmtRq,
             INVSTMTMSGSET: InvStmtRq,
         }
-        urls = {
+        urls: dict[
+            type[StmtRq | CcStmtRq | InvStmtRq | StmtEndRq | CcStmtEndRq], str
+        ] = {
             RqCls: msgset.url  # proxy access to SubAggregate attributes
             for msgset in msgsetlist
             if (RqCls := classmap.get(type(msgset), None)) is not None
@@ -499,9 +508,10 @@ class OFXClient:
         """Request/cache OFX profiles (PROFRS).
 
         ofxget.scan_profile() overrides version/prettyprint/close_elements.
+        Pass ``persist=False`` to leave the on-disk profile cache unchanged.
         """
         filename = f"{self.org}-{self.fid}.profrs"
-        persistdir = config.DATADIR / "fiprofiles"
+        persistdir = DATADIR / "fiprofiles"
         persistpath = persistdir / filename
 
         if persistpath.exists():
@@ -560,9 +570,10 @@ class OFXClient:
                 )
 
             # Cache the updated PROFRS sent by the server
-            response.seek(0)
-            with open(persistpath, "wb") as f:
-                f.write(response.read())
+            if persist:
+                response.seek(0)
+                with open(persistpath, "wb") as f:
+                    f.write(response.read())
 
         # Rewind PROFRS so it can be returned cleanly after having been parsed.
         response.seek(0)
@@ -637,6 +648,7 @@ class OFXClient:
 
         return self.download(
             ofx,
+            version=version,
             newfileuid=newfileuid,
             dryrun=dryrun,
             timeout=timeout,
@@ -860,14 +872,18 @@ class OFXClient:
             logger.info("Using requests lib to post request")
             with requests.Session() as sess:
                 if self.persist_cookies:
-                    sess.cookies = self.cookiejar  # type: ignore[assignment]
+                    # Share our jar, so cookies the server sets persist between
+                    # requests; requests accepts any CookieJar, though its stubs
+                    # declare its RequestsCookieJar subclass
+                    sess.cookies = self.cookiejar  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]
 
                 # Replace session default headers entirely rather than merging
                 # via the headers= kwarg. Some FIs (e.g. Amex) validate HTTP
                 # header ordering and reject requests where User-Agent is not
                 # the first header — which happens when requests prepends its
                 # own defaults before ours.
-                sess.headers = self.http_headers  # type: ignore[assignment]
+                sess.headers.clear()
+                sess.headers.update(self.http_headers)
 
                 response = sess.request(
                     method="POST",
@@ -879,7 +895,7 @@ class OFXClient:
 
         else:
             logger.info("Using urllib to post request")
-            handlers = []
+            handlers: list[urllib_request.BaseHandler] = []
             if self.persist_cookies:
                 handlers.append(urllib_request.HTTPCookieProcessor(self.cookiejar))
             opener = urllib_request.build_opener(*handlers)
@@ -943,7 +959,7 @@ class OFXClient:
                 raise ValueError(
                     f"OFX version {version} requires ending tags for elements"
                 )
-            body = utils.tostring_unclosed_elements(tree)
+            body = tostring_unclosed_elements(tree)
         else:
             # ``method="html"`` skips the initial XML declaration
             body = ET.tostring(tree, encoding="utf_8", method="html")

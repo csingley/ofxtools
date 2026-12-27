@@ -670,6 +670,10 @@ class OFXTreeTestCase(TestCase):
         with self.assertRaises(ValueError):
             self.tree.convert()
 
+    def test_header_unparsed(self):
+        # Before parse(), the header reads as None
+        self.assertIsNone(OFXTree().header)
+
 
 class TreeBuilderCDATATestCase(TestCase):
     """Unterminated CDATA sections (CWE-1333)."""

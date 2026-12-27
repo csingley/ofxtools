@@ -38,6 +38,7 @@ from typing import Any, cast
 # local imports
 from ofxtools.header import OFXHeaderType, parse_header
 from ofxtools.models.base import Aggregate
+from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,13 @@ class OFXTree(ET.ElementTree):
     the root node of the hierarchy.
     """
 
+    # The OFX header, set by parse(); None until then
+    header: OFXHeaderType | None = None
+
+    # Set to None by ElementTree.__init__(), and to the root element by parse()
+    _root: ET.Element | None = None
+
+    @override
     def parse(self, source: Any, parser: Any = None) -> ET.Element:
         """
         Deserialize OFX document into tree of `ElementTree.Element` instances.
@@ -78,7 +86,8 @@ class OFXTree(ET.ElementTree):
         """
         logger.info(f"Parsing OFX from {source}")
         # Stash the converted OFX header
-        self.header, message = self._read(source)
+        header, message = self._read(source)
+        self.header = header
         logger.debug(f"Parsed OFX header: {self.header}")
 
         # If no parser specified, create default `ofxtools.Parser.TreeBuilder`
@@ -89,10 +98,11 @@ class OFXTree(ET.ElementTree):
         # ElementTree.TreeBuilder.close() returns the root.
         # Follow ElementTree API and stash as self._root (so all normal
         # ElementTree methods e.g. find() work normally on our subclass).
-        self._root = cast(ET.Element, parser.close())
-        logger.debug(f"Parsed Element tree root: {self._root}")
+        root = cast(ET.Element, parser.close())
+        self._root = root
+        logger.debug(f"Parsed Element tree root: {root}")
 
-        return self._root
+        return root
 
     @staticmethod
     def _read(source: Any) -> tuple[OFXHeaderType, str]:
@@ -137,7 +147,7 @@ class TreeBuilder(ET.TreeBuilder):
     # The body of an OFX document consists of a series of tags.
     # Each start tag may be followed by text (if a data-bearing element)
     # and optionally an end tag (not mandatory for OFXv1 syntax).
-    regex = re.compile(
+    regex: re.Pattern[str] = re.compile(
         r"""<(?P<tag>[A-Z0-9./_ ]+?)>
                 ((<!\[CDATA\[(?P<cdata>.*?)\]\]>)|(?P<text>[^<]+))?
             (</(?P<closetag>(?P=tag))>)?

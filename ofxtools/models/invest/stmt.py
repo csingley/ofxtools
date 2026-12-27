@@ -29,6 +29,10 @@ __all__ = [
 ]
 
 
+import datetime
+import decimal
+from typing import final
+
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
 from ofxtools.models.base import Aggregate
 from ofxtools.models.i18n import CURRENCY_CODES
@@ -49,7 +53,7 @@ from ofxtools.Types import (
     String,
     SubAggregate,
 )
-from ofxtools.utils import all_equal
+from ofxtools.utils import all_equal, override
 
 #  OFX section 13.9.3
 LOANPMTFREQUENCIES = (
@@ -66,6 +70,7 @@ LOANPMTFREQUENCIES = (
 )
 
 
+@final
 class INCPOS(Aggregate):
     """OFX section 13.9.1.2"""
 
@@ -73,6 +78,7 @@ class INCPOS(Aggregate):
     include = Bool(required=True)
 
 
+@final
 class INVSTMTRQ(Aggregate):
     """OFX section 13.9.1.2"""
 
@@ -86,6 +92,7 @@ class INVSTMTRQ(Aggregate):
     inctranimg = Bool()
 
 
+@final
 class INVBAL(Aggregate):
     """OFX section 13.9.2.7"""
 
@@ -96,6 +103,7 @@ class INVBAL(Aggregate):
     ballist = SubAggregate(BALLIST)
 
 
+@final
 class INV401KBAL(Aggregate):
     """OFX section 13.9.2.9"""
 
@@ -111,6 +119,7 @@ class INV401KBAL(Aggregate):
     ballist = SubAggregate(BALLIST)
 
 
+@final
 class MATCHINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -122,6 +131,7 @@ class MATCHINFO(Aggregate):
     basematchpct = Decimal()
 
 
+@final
 class CONTRIBSECURITY(Aggregate):
     """OFX section 13.9.3"""
 
@@ -142,6 +152,7 @@ class CONTRIBSECURITY(Aggregate):
     othernonvestamt = Decimal()
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         """
         Specify either <xxxPCT> or <xxxAMT>.  The new contributions to each
@@ -158,12 +169,14 @@ class CONTRIBSECURITY(Aggregate):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
     contribsecurity = ListAggregate(CONTRIBSECURITY)
 
     @classmethod
+    @override
     def validate_args(cls, *args: object, **kwargs: object) -> None:
         #  "current contribution allocation for a security (1 or more)"
         if len(args) == 0:
@@ -172,6 +185,7 @@ class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
         super().validate_args(*args, **kwargs)
 
 
+@final
 class VESTINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -179,6 +193,7 @@ class VESTINFO(Aggregate):
     vestpct = Decimal(required=True)
 
 
+@final
 class LOANINFO(Aggregate):
     """OFX section 13.9.3"""
 
@@ -200,14 +215,14 @@ class LOANINFO(Aggregate):
 
 
 class Inv401kSubaccountMixin:
-    pretax = Decimal()
-    aftertax = Decimal()
-    match = Decimal()
-    profitsharing = Decimal()
-    rollover = Decimal()
-    othervest = Decimal()
-    othernonvest = Decimal()
-    total = Decimal(required=True)
+    pretax: Decimal[decimal.Decimal | None] = Decimal()
+    aftertax: Decimal[decimal.Decimal | None] = Decimal()
+    match: Decimal[decimal.Decimal | None] = Decimal()
+    profitsharing: Decimal[decimal.Decimal | None] = Decimal()
+    rollover: Decimal[decimal.Decimal | None] = Decimal()
+    othervest: Decimal[decimal.Decimal | None] = Decimal()
+    othernonvest: Decimal[decimal.Decimal | None] = Decimal()
+    total: Decimal[decimal.Decimal] = Decimal(required=True)
 
 
 class CONTRIBUTIONS(Aggregate, Inv401kSubaccountMixin):
@@ -223,11 +238,11 @@ class EARNINGS(Aggregate, Inv401kSubaccountMixin):
 
 
 class ToDateMixin:
-    dtstart = DateTime(required=True)
-    dtend = DateTime(required=True)
-    contributions = SubAggregate(CONTRIBUTIONS)
-    withdrawals = SubAggregate(WITHDRAWALS)
-    earnings = SubAggregate(EARNINGS)
+    dtstart: DateTime[datetime.datetime] = DateTime(required=True)
+    dtend: DateTime[datetime.datetime] = DateTime(required=True)
+    contributions: SubAggregate[CONTRIBUTIONS | None] = SubAggregate(CONTRIBUTIONS)
+    withdrawals: SubAggregate[WITHDRAWALS | None] = SubAggregate(WITHDRAWALS)
+    earnings: SubAggregate[EARNINGS | None] = SubAggregate(EARNINGS)
 
 
 class YEARTODATE(Aggregate, ToDateMixin):
@@ -242,6 +257,7 @@ class PERIODTODATE(Aggregate, ToDateMixin):
     """OFX section 13.9.3"""
 
 
+@final
 class INV401KSUMMARY(Aggregate):
     """OFX section 13.9.3"""
 
@@ -250,6 +266,7 @@ class INV401KSUMMARY(Aggregate):
     periodtodate = SubAggregate(PERIODTODATE)
 
 
+@final
 class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
@@ -268,6 +285,7 @@ class INV401K(Aggregate[VESTINFO | LOANINFO]):
     inv401ksummary = SubAggregate(INV401KSUMMARY)
 
 
+@final
 class INVSTMTRS(Aggregate):
     """OFX section 13.9.2.1"""
 
@@ -283,9 +301,9 @@ class INVSTMTRS(Aggregate):
     inv401kbal = SubAggregate(INV401KBAL)
 
     # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; not set on instances obtained otherwise.
-    trnuid: str
-    cltcookie: str | None
+    # ``statements`` property; None on instances obtained otherwise.
+    trnuid: str | None = None
+    cltcookie: str | None = None
 
     @property
     def account(self) -> INVACCTFROM:
@@ -304,12 +322,14 @@ class INVSTMTRS(Aggregate):
         return self.invbal
 
 
+@final
 class INVSTMTTRNRQ(TrnRq):
     """OFX section 13.9.1.1"""
 
     invstmtrq = SubAggregate(INVSTMTRQ, required=True)
 
 
+@final
 class INVSTMTTRNRS(TrnRs):
     """OFX section 13.9.2.1"""
 

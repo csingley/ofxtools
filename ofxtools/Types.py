@@ -37,11 +37,12 @@ import datetime
 import decimal
 import re
 import warnings
-from typing import Any, Generic, Literal, TypeVar, overload
+from collections.abc import Mapping
+from typing import Any, Generic, Literal, TypeVar, final, overload
 from xml.sax import saxutils
 
 # local imports
-from ofxtools import utils
+from ofxtools.utils import TZS, UTC, gmt_offset, override
 
 # Python type of the value an ``Element`` yields when read from a model instance,
 # e.g. ``decimal.Decimal`` for ``Decimal(required=True)`` or
@@ -109,14 +110,15 @@ class Element(Generic[_T]):
     """
 
     def __init__(self, *, required: bool = False) -> None:
-        self.required = required
+        self.required: bool = required
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} required={self.required}>"
 
     #  Descriptor protocol
     def __set_name__(self, owner: type, name: str) -> None:
-        self.name = name
+        self.name: str = name
 
     @overload
     def __get__(self: _E, obj: None, objtype: Any = None) -> _E: ...
@@ -140,7 +142,7 @@ class Element(Generic[_T]):
             obj.__dict__[self.name] = self.convert(value)
 
     def convert(self, value: Any) -> Any:
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} can't convert {value!r}")
 
     def unconvert(self, value: Any) -> Any:
         if value is None:
@@ -149,13 +151,14 @@ class Element(Generic[_T]):
         return self._unconvert(value)
 
     def _unconvert(self, value: Any) -> Any:
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} can't unconvert {value!r}")
 
     def enforce_required(self, value: Any) -> None:
         if value is None and self.required:
             raise OFXSpecError(f"{self.__class__.__name__}: Value is required")
 
 
+@final
 class Bool(Element[_T]):
     mapping = {"Y": True, "N": False}
     reverse_mapping = {True: "Y", False: "N"}
@@ -169,6 +172,7 @@ class Bool(Element[_T]):
     def __init__(self, *, required: bool = False) -> None:
         super().__init__(required=required)
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case bool():
@@ -185,6 +189,7 @@ class Bool(Element[_T]):
                     f"{value} is not one of the allowed values {list(self.mapping)}"
                 )
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case bool():
@@ -196,7 +201,7 @@ class Bool(Element[_T]):
 
 
 class String(Element[_T]):
-    strict = True
+    strict: bool = True
 
     @overload
     def __init__(
@@ -210,8 +215,9 @@ class String(Element[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.length = length
+        self.length: int | None = length
 
+    @override
     def __repr__(self) -> str:
         return (
             f"<{self.__class__.__name__} length={self.length} required={self.required}>"
@@ -226,6 +232,7 @@ class String(Element[_T]):
                 warnings.warn(msg, category=OFXTypeWarning)
         return value
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case str():
@@ -242,6 +249,7 @@ class String(Element[_T]):
             case _:
                 raise TypeError(f"{value!r} is not a str")
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case str():
@@ -252,6 +260,7 @@ class String(Element[_T]):
                 )
 
 
+@final
 class NagString(String[_T]):
     """String that raises a warning when length is exceeded.
 
@@ -278,7 +287,7 @@ class NagString(String[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         # Same as String.__init__(), whose overloads are typed for String[...]
-        Element.__init__(self, required=required)
+        super(String, self).__init__(required=required)
         self.length = length
 
 
@@ -299,8 +308,9 @@ class OneOf(Element[_T]):
 
     def __init__(self, *valid: Any, required: bool = False) -> None:
         super().__init__(required=required)
-        self.valid = valid
+        self.valid: tuple[Any, ...] = valid
 
+    @override
     def __repr__(self) -> str:
         return (
             f"<{self.__class__.__name__} valid={self.valid} required={self.required}>"
@@ -312,6 +322,7 @@ class OneOf(Element[_T]):
             raise OFXSpecError(f"'{value}' is not OneOf {self.valid}")
         return value
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case str():
@@ -319,6 +330,7 @@ class OneOf(Element[_T]):
             case _:
                 return self._check(value)
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         return self._check(value)
 
@@ -336,8 +348,9 @@ class Integer(Element[_T]):
 
     def __init__(self, length: int | None = None, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.length = length
+        self.length: int | None = length
 
+    @override
     def __repr__(self) -> str:
         return (
             f"<{self.__class__.__name__} length={self.length} required={self.required}>"
@@ -350,6 +363,7 @@ class Integer(Element[_T]):
             )
         return value
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case int():
@@ -362,6 +376,7 @@ class Integer(Element[_T]):
             case _:
                 return self.enforce_length(int(value))
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case int():
@@ -375,7 +390,7 @@ class Integer(Element[_T]):
 #  N.B. "scale" here means "decimal places"
 #  i.e. Decimal(2).convert("12345.67890") is Decimal("12345.68")
 class Decimal(Element[_T]):
-    __type__ = decimal.Decimal
+    __type__: type[decimal.Decimal] = decimal.Decimal
 
     @overload
     def __init__(
@@ -406,11 +421,13 @@ class Decimal(Element[_T]):
         else:
             self.scale = None
 
+    @override
     def __repr__(self) -> str:
         return (
             f"<{self.__class__.__name__} scale={self.scale} required={self.required}>"
         )
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case decimal.Decimal():
@@ -429,6 +446,7 @@ class Decimal(Element[_T]):
 
         return dec
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case decimal.Decimal():
@@ -526,7 +544,7 @@ class DateTime(Element[_T]):
 
     # __type__ must be compatible with Time subclass override
     __type__: type[datetime.datetime] | type[datetime.time] = datetime.datetime
-    regex = DT_REGEX
+    regex: re.Pattern[str] = DT_REGEX
 
     @overload
     def __init__(
@@ -541,6 +559,7 @@ class DateTime(Element[_T]):
     def __init__(self, *, required: bool = False) -> None:
         super().__init__(required=required)
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case datetime.datetime():
@@ -552,10 +571,10 @@ class DateTime(Element[_T]):
             case _:
                 raise TypeError(
                     f"{value!r} is type '{type(value).__name__}'; "
-                    f"can't convert to {self.__type__}"
+                    + f"can't convert to {self.__type__}"
                 )
 
-    def _convert_str(self, value: str) -> datetime.datetime:
+    def _convert_str(self, value: str) -> datetime.datetime | datetime.time:
         match = self.regex.match(value)
         if match is None:
             raise OFXSpecError(
@@ -574,7 +593,7 @@ class DateTime(Element[_T]):
 
         # OFX time formats give milliseconds, but datetime.datetime wants microseconds
         intmatches["microsecond"] = 1000 * intmatches.pop("millisecond")
-        return self._normalize_to_gmt(self.__type__(**intmatches), gmt_offset)  # type: ignore[arg-type]
+        return self._from_fields(intmatches, gmt_offset)
 
     def _parse_gmt_offset(
         self, hours: str | None, minutes: str | None, tz_name: str | None
@@ -585,23 +604,34 @@ class DateTime(Element[_T]):
             # Interactive Brokers sends invalid date/time data formatted like
             #  YYYYMMDDHHMMSS.XXX[-:TZ]
             # If we can't parse hours, try to infer from TZ name
-            if tz_name not in utils.TZS:
+            if tz_name not in TZS:
                 raise ValueError(
                     f"Can't parse timezone '{tz_name}' into a valid GMT offset"
                 )
-            gmt_offset_hours = utils.TZS[tz_name]
+            gmt_offset_hours = TZS[tz_name]
 
-        gmt_offset = utils.gmt_offset(gmt_offset_hours, int(minutes or 0))
+        offset = gmt_offset(gmt_offset_hours, int(minutes or 0))
         # int("-0") is 0, so an offset such as "-0.30" loses its sign above
         if gmt_offset_hours == 0 and hours is not None and hours.startswith("-"):
-            gmt_offset = -gmt_offset
-        return gmt_offset
+            offset = -offset
+        return offset
 
-    def _normalize_to_gmt(
-        self, value: datetime.datetime, gmt_offset: datetime.timedelta
-    ) -> datetime.datetime:
-        return (value - gmt_offset).replace(tzinfo=utils.UTC)
+    def _from_fields(
+        self, fields: Mapping[str, int], gmt_offset: datetime.timedelta
+    ) -> datetime.datetime | datetime.time:
+        """Build the GMT value from the parsed fields and their GMT offset."""
+        value = datetime.datetime(
+            fields["year"],
+            fields["month"],
+            fields["day"],
+            fields["hour"],
+            fields["minute"],
+            fields["second"],
+            fields["microsecond"],
+        )
+        return (value - gmt_offset).replace(tzinfo=UTC)
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case datetime.datetime():
@@ -648,6 +678,7 @@ TIME_REGEX = re.compile(
 )
 
 
+@final
 class Time(DateTime[_T]):
     """OFX Section 3.2.8.3"""
 
@@ -662,8 +693,9 @@ class Time(DateTime[_T]):
 
     def __init__(self, *, required: bool = False) -> None:
         # Bypass DateTime's overloads, which are typed for datetime.datetime
-        Element.__init__(self, required=required)
+        super(DateTime, self).__init__(required=required)
 
+    @override
     def convert(self, value: Any) -> Any:
         match value:
             case datetime.time():
@@ -675,24 +707,26 @@ class Time(DateTime[_T]):
             case _:
                 raise TypeError(
                     f"{value!r} is type '{type(value).__name__}'; "
-                    f"can't convert to {self.__type__}"
+                    + f"can't convert to {self.__type__}"
                 )
 
-    def _normalize_to_gmt(  # type: ignore[override]
-        self, value: datetime.time, gmt_offset: datetime.timedelta
+    @override
+    def _from_fields(
+        self, fields: Mapping[str, int], gmt_offset: datetime.timedelta
     ) -> datetime.time:
         # Can't directly subtract datetime.timedelta from datetime.time
         dt = datetime.datetime(
             1999,
             6,
             8,
-            value.hour,
-            value.minute,
-            value.second,
-            microsecond=value.microsecond,
+            fields["hour"],
+            fields["minute"],
+            fields["second"],
+            microsecond=fields["microsecond"],
         )
-        return (dt - gmt_offset).time().replace(tzinfo=utils.UTC)
+        return (dt - gmt_offset).time().replace(tzinfo=UTC)
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         match value:
             case datetime.time():
@@ -732,17 +766,20 @@ class ListElement(Element[Any]):
 
     def __init__(self, converter: Element[Any], *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.converter = converter
+        self.converter: Element[Any] = converter
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} converter={self.converter!r} required={self.required}>"
 
+    @override
     def convert(self, value: Any) -> Any:
         if value is None:
             self.enforce_required(value)
             return None
         return self.converter.convert(value)
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         return self.converter._unconvert(value)
 
@@ -777,11 +814,13 @@ class SubAggregate(Element[_T]):
 
     def __init__(self, aggregate_type: type, *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.aggregate_type = aggregate_type
+        self.aggregate_type: type = aggregate_type
 
+    @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} type={self.aggregate_type.__name__} required={self.required}>"
 
+    @override
     def convert(self, value: Any) -> Any:
         if isinstance(value, self.aggregate_type):
             return value
@@ -799,6 +838,7 @@ class ListAggregate(SubAggregate[Any]):
     def __init__(self, aggregate_type: type, *, required: bool = False) -> None:
         super().__init__(aggregate_type, required=required)
 
+    @override
     def _unconvert(self, value: Any) -> Any:
         if not isinstance(value, self.aggregate_type):
             raise TypeError(f"'{value!r}' is not an instance of {self.aggregate_type}")
@@ -811,14 +851,18 @@ class Unsupported(Element[None]):
     """
 
     # Reads as None on the class as well as on instances
-    def __get__(self, obj: Any, objtype: Any = None) -> None:  # type: ignore[override]
+    @override
+    def __get__(self, obj: Any, objtype: Any = None) -> None:  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         return None
 
+    @override
     def __set__(self, obj: Any, value: Any) -> None:
         pass
 
+    @override
     def convert(self, value: Any) -> Any:
         return None
 
+    @override
     def __repr__(self) -> str:
         return "<Unsupported>"
