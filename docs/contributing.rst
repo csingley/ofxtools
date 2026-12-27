@@ -261,7 +261,7 @@ messages for clients to modify or cancel existing transfer requests:
 
         srvrtid: Annotated[str, Length(10)]
 
-.. image:: intracanrq.png
+.. image:: intracanrs.png
 
 .. code:: python
 
@@ -428,8 +428,6 @@ transfers.  This just repeats the pattern of ``INTRARQ`` and ``INTRARS``.
         recsrvrtid: Annotated[str, Length(10)]
         canpending: bool
 
-.. image:: recintratrnrq.png
-
 .. code:: python
 
     @final
@@ -444,8 +442,6 @@ transfers.  This just repeats the pattern of ``INTRARQ`` and ``INTRARS``.
         requiredMutexes = [
             ["recintrarq", "recintramodrq", "recintracanrq"],
         ]
-
-.. image:: recintratrnrs.png
 
 .. code:: python
 

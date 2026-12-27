@@ -17,7 +17,6 @@ version = release = _meta["Version"]
 # -- General configuration ---------------------------------------------------
 
 extensions = []
-templates_path = ["_templates"]
 source_suffix = ".rst"
 master_doc = "index"
 language = "en"
@@ -28,7 +27,6 @@ pygments_style = None
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = "sphinx_rtd_theme"
-html_static_path = ["_static"]
 
 
 # -- Options for HTMLHelp output ---------------------------------------------
