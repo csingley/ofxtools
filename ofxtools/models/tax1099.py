@@ -49,7 +49,7 @@ from ofxtools.Types import (
     ListAggregate,
     ListElement,
 )
-from ofxtools.utils import override
+from ofxtools.utils import override, warn_caller
 
 
 @final
@@ -234,12 +234,12 @@ class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
     rents: decimal.Decimal | None = None
     royalties: decimal.Decimal | None = None
     otherincome: decimal.Decimal | None = None
-    federaltaxwh: decimal.Decimal | None = None
+    fedtaxwh: decimal.Decimal | None = None
     fishboatpro: decimal.Decimal | None = None
     medhealthpay: decimal.Decimal | None = None
     nonempcomp: decimal.Decimal | None = None
     subpmts: decimal.Decimal | None = None
-    payer5ksales: decimal.Decimal | None = None
+    payer5ksales: bool | None = None
     cropinspro: decimal.Decimal | None = None
     sttaxwh: decimal.Decimal | None = None
     payerstate: Annotated[str | None, Length(2)] = None
@@ -259,6 +259,15 @@ class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
     fatca: bool | None = None
 
     optionalMutexes = [["sttaxwh", "addlsttaxwhagg"]]
+
+    @property
+    def federaltaxwh(self) -> decimal.Decimal | None:
+        """Deprecated: the element is FEDTAXWH, now ``fedtaxwh``"""
+        warn_caller(
+            "TAX1099MISC_V100.federaltaxwh is deprecated; use fedtaxwh",
+            DeprecationWarning,
+        )
+        return self.fedtaxwh
 
     @classmethod
     @override
@@ -284,13 +293,12 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     capgain: decimal.Decimal | None = None
     fedtaxwh: decimal.Decimal | None = None
     empcontins: decimal.Decimal | None = None
-    netunapmp: decimal.Decimal | None = None
-    nonempcomp: decimal.Decimal | None = None
+    netunapemp: decimal.Decimal | None = None
     distcode: Annotated[str, Length(1)]
     irasepsimp: bool | None = None
     annctrctdist: decimal.Decimal | None = None
     annctrctper: decimal.Decimal | None = None
-    pertodist: decimal.Decimal | None = None
+    pertotdist: decimal.Decimal | None = None
     totempcont: decimal.Decimal | None = None
     amtallocableirr: decimal.Decimal | None = None
     firstyeardesigroth: Annotated[int | None, Length(4)] = None
@@ -303,6 +311,24 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     recacct: Annotated[str | None, Length(32)] = None
     fatca: bool | None = None
     dtbenefitpmt: datetime.datetime | None = None
+
+    @property
+    def netunapmp(self) -> decimal.Decimal | None:
+        """Deprecated: the element is NETUNAPEMP, now ``netunapemp``"""
+        warn_caller(
+            "TAX1099R_V100.netunapmp is deprecated; use netunapemp",
+            DeprecationWarning,
+        )
+        return self.netunapemp
+
+    @property
+    def pertodist(self) -> decimal.Decimal | None:
+        """Deprecated: the element is PERTOTDIST, now ``pertotdist``"""
+        warn_caller(
+            "TAX1099R_V100.pertodist is deprecated; use pertotdist",
+            DeprecationWarning,
+        )
+        return self.pertotdist
 
     @classmethod
     @override
