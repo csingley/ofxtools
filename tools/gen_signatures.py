@@ -99,7 +99,7 @@ def _item_type(cls: type, classdef: ast.ClassDef, source: str) -> str:
     raise TypeError(f"{cls.__name__}: base class has no type parameter")
 
 
-def _fields(cls: type) -> Iterator[tuple[str, object]]:
+def _fields(cls: type[Aggregate]) -> Iterator[tuple[str, object]]:
     """
     The elements that typed_init() gives type checkers as keyword arguments:
     annotations of the decorated classes in the MRO, bases first
@@ -138,7 +138,7 @@ def _render(annotation: object, namespace: dict[str, object], where: str) -> str
     if annotation is type(None):
         return "None"
     if annotation in (str, int, bool):
-        return annotation.__name__  # type: ignore[attr-defined]
+        return annotation.__name__
     for module in (datetime, decimal):
         if isinstance(annotation, type) and annotation.__module__ == module.__name__:
             name = f"{module.__name__}.{annotation.__name__}"
@@ -158,7 +158,9 @@ def _render(annotation: object, namespace: dict[str, object], where: str) -> str
     raise TypeError(f"{where}: can't render type {annotation!r}")
 
 
-def _require(name: str, value: object, namespace: dict[str, object], where: str):
+def _require(
+    name: str, value: object, namespace: dict[str, object], where: str
+) -> None:
     if namespace.get(name) is not value:
         raise NameError(f"{where}: import {name} in its module, to spell out its type")
 
@@ -235,7 +237,9 @@ def update(check: bool = False) -> list[str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
+    parser = argparse.ArgumentParser(
+        description=(__doc__ or "").split("\n\n")[0].strip()
+    )
     parser.add_argument(
         "--check",
         action="store_true",
