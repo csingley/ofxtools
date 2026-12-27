@@ -4,6 +4,8 @@ Investment positions - OFX Section 13.9.2.6
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["INVPOS", "POSDEBT", "POSMF", "POSOPT", "POSOTHER", "POSSTOCK", "INVPOSLIST"]
 
 
@@ -15,7 +17,7 @@ from typing import Annotated, ClassVar, Literal, final
 from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
@@ -140,7 +142,7 @@ class POSSTOCK(Aggregate, InvposAliases):
 
 @final
 @typed_init
-class INVPOSLIST(AggregateList[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
+class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
     posdebt: ClassVar = ListAggregate(POSDEBT)
@@ -148,3 +150,10 @@ class INVPOSLIST(AggregateList[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     posopt: ClassVar = ListAggregate(POSOPT)
     posother: ClassVar = ListAggregate(POSOTHER)
     posstock: ClassVar = ListAggregate(POSSTOCK)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK,
+        ) -> None: ...

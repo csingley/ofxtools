@@ -4,6 +4,8 @@ Bill pay message sets - OFX Section 12.11
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["BILLPAYMSGSRQV1", "BILLPAYMSGSRSV1", "BILLPAYMSGSETV1", "BILLPAYMSGSET"]
 
 
@@ -11,7 +13,7 @@ import datetime
 from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.billpay.list import PAYEETRNRQ, PAYEETRNRS
 from ofxtools.models.billpay.mail import (
     PMTMAILSYNCRQ,
@@ -43,7 +45,7 @@ DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUN
 @final
 @typed_init
 class BILLPAYMSGSRQV1(
-    AggregateList[
+    Aggregate[
         PMTTRNRQ
         | RECPMTTRNRQ
         | PAYEETRNRQ
@@ -67,11 +69,26 @@ class BILLPAYMSGSRQV1(
     payeesyncrq: ClassVar = ListAggregate(PAYEESYNCRQ)
     pmtmailsyncrq: ClassVar = ListAggregate(PMTMAILSYNCRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PMTTRNRQ
+            | RECPMTTRNRQ
+            | PAYEETRNRQ
+            | PMTINQTRNRQ
+            | PMTMAILTRNRQ
+            | PMTSYNCRQ
+            | RECPMTSYNCRQ
+            | PAYEESYNCRQ
+            | PMTMAILSYNCRQ,
+        ) -> None: ...
+
 
 @final
 @typed_init
 class BILLPAYMSGSRSV1(
-    AggregateList[
+    Aggregate[
         PMTTRNRS
         | RECPMTTRNRS
         | PAYEETRNRS
@@ -94,6 +111,21 @@ class BILLPAYMSGSRSV1(
     recpmtsyncrs: ClassVar = ListAggregate(RECPMTSYNCRS)
     payeesyncrs: ClassVar = ListAggregate(PAYEESYNCRS)
     pmtmailsyncrs: ClassVar = ListAggregate(PMTMAILSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PMTTRNRS
+            | RECPMTTRNRS
+            | PAYEETRNRS
+            | PMTINQTRNRS
+            | PMTMAILTRNRS
+            | PMTSYNCRS
+            | RECPMTSYNCRS
+            | PAYEESYNCRS
+            | PMTMAILSYNCRS,
+        ) -> None: ...
 
 
 @final
@@ -121,6 +153,32 @@ class BILLPAYMSGSETV1(ElementList[str]):
     difffirstpmt: bool
     difflastpmt: bool
     billpubcontext: bool | None = None
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            msgsetcore: MSGSETCORE,
+            dayswith: int,
+            dfltdaystopay: int,
+            xferdayswith: int,
+            xferdfltdaystopay: int,
+            procendtm: datetime.time,
+            modelwnd: int,
+            postprocwnd: int,
+            stsviamods: bool,
+            pmtbyaddr: bool,
+            pmtbyxfer: bool,
+            pmtbypayeeid: bool,
+            canaddpayee: bool,
+            hasextdpmt: bool,
+            canmodpmts: bool,
+            canmodmdls: bool,
+            difffirstpmt: bool,
+            difflastpmt: bool,
+            billpubcontext: bool | None = None,
+        ) -> None: ...
 
 
 @final

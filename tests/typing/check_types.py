@@ -52,6 +52,7 @@ from ofxtools.models import (
 from ofxtools.models.bank.msgsets import BANKMSGSRSV1, CREDITCARDMSGSRSV1
 from ofxtools.models.bank.stmt import STMTRQ, STMTTRNRQ, TrnType
 from ofxtools.models.bank.stmtend import CCSTMTENDRS, STMTENDRS
+from ofxtools.models.bank.sync import INTRASYNCRQ
 from ofxtools.models.invest.msgsets import INVSTMTMSGSRSV1, SECLISTMSGSRSV1, SecInfo
 from ofxtools.models.invest.transactions import BuyType
 from ofxtools.models.ofx import OFX, Statement, StatementRequest
@@ -125,14 +126,21 @@ def check_typed_init(now: datetime.datetime, ledgerbal: LEDGERBAL) -> None:
     )
     STMTTRNRQ(trnuid="1", stmtrq=stmtrq)
     STMTTRNRQ(stmtrq=stmtrq)  # type: ignore[call-arg]
-    # List items are passed as items=, checked against the list item type
-    banktranlist = BANKTRANLIST(dtstart=now, dtend=now, items=[stmttrn, stmttrn])
+    # A model holding list items takes them positionally, checked against the
+    # list item type, from the signature tools/gen_signatures.py writes out
+    banktranlist = BANKTRANLIST(stmttrn, stmttrn, dtstart=now, dtend=now)
     assert_type(banktranlist[0], STMTTRN)
-    BANKTRANLIST(dtstart=now, dtend=now, items=[ledgerbal])  # type: ignore[list-item]
-    # Positionally, they work at runtime, but type checkers flag them
-    BANKTRANLIST(stmttrn, dtstart=now, dtend=now)  # type: ignore[call-arg]
-    # items= is a constructor argument, not an attribute
-    banktranlist.items  # type: ignore[attr-defined]
+    BANKTRANLIST(dtstart=now, dtend=now)
+    BANKTRANLIST(ledgerbal, dtstart=now, dtend=now)  # type: ignore[arg-type]
+    BANKTRANLIST(stmttrn, dtstart=now)  # type: ignore[call-arg]
+    BANKTRANLIST(stmttrn, dtstart="now", dtend=now)  # type: ignore[arg-type]
+    BANKTRANLIST(stmttrn, dtstart=now, dtend=now, bogus=1)  # type: ignore[call-arg]
+    # Inherited elements too
+    INTRASYNCRQ(token="1", rejectifmissing=False)
+    INTRASYNCRQ(token="1")  # type: ignore[call-arg]
+    # ElementList items
+    TAX1099RQ(2019, 2020, acctnum="1")
+    TAX1099RQ("2019")  # type: ignore[arg-type]
     STMTRS(
         curdef="USD",
         bankacctfrom=BANKACCTFROM(bankid="1", acctid="2", accttype="CHECKING"),

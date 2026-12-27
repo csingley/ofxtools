@@ -6,6 +6,8 @@ PAYEE is defined in ``ofxtools.models.bank.stmt`` to avoid circular imports.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "BPACCTINFO",
     "BILLPUBINFO",
@@ -26,7 +28,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final
 
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO, PAYEE
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import SvcStatus
 from ofxtools.Types import (
     Length,
@@ -88,7 +90,7 @@ class LINEITEM(Aggregate):
 
 @final
 @typed_init
-class INVOICE(AggregateList[LINEITEM]):
+class INVOICE(Aggregate[LINEITEM]):
     """OFX Section 12.5.2.3"""
 
     invno: Annotated[str, Length(32)]
@@ -100,24 +102,55 @@ class INVOICE(AggregateList[LINEITEM]):
     adjustment: ADJUSTMENT | None = None
     lineitem: ClassVar = ListAggregate(LINEITEM)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: LINEITEM,
+            invno: str,
+            invtotalamt: decimal.Decimal,
+            invpaidamt: decimal.Decimal,
+            invdate: datetime.datetime,
+            invdesc: str,
+            discount: DISCOUNT | None = None,
+            adjustment: ADJUSTMENT | None = None,
+        ) -> None: ...
+
 
 @final
 @typed_init
-class EXTDPMTINV(AggregateList[INVOICE]):
+class EXTDPMTINV(Aggregate[INVOICE]):
     """OFX Section 12.5.2.2"""
 
     invoice: ClassVar = ListAggregate(INVOICE)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVOICE,
+        ) -> None: ...
+
 
 @final
 @typed_init
-class EXTDPMT(AggregateList[EXTDPMTINV]):
+class EXTDPMT(Aggregate[EXTDPMTINV]):
     """OFX Section 12.5.2.2"""
 
     extdpmtfor: Literal["INDIVIDUAL", "BUSINESS"] | None = None
     extdpmtchk: Annotated[int | None, Length(10)] = None
     extdpmtdsc: Annotated[str | None, Length(255)] = None
     extdpmtinv: ClassVar = ListAggregate(EXTDPMTINV)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: EXTDPMTINV,
+            extdpmtfor: Literal["INDIVIDUAL", "BUSINESS"] | None = None,
+            extdpmtchk: int | None = None,
+            extdpmtdsc: str | None = None,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -134,7 +167,7 @@ class EXTDPMT(AggregateList[EXTDPMTINV]):
 
 @final
 @typed_init
-class PMTINFO(AggregateList[EXTDPMT]):
+class PMTINFO(Aggregate[EXTDPMT]):
     """OFX Section 12.5.2"""
 
     bankacctfrom: BANKACCTFROM
@@ -149,6 +182,24 @@ class PMTINFO(AggregateList[EXTDPMT]):
     memo: Annotated[str | None, Length(255)] = None
     billrefinfo: Annotated[str | None, Length(80)] = None
     billpubinfo: BILLPUBINFO | None = None
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: EXTDPMT,
+            bankacctfrom: BANKACCTFROM,
+            trnamt: decimal.Decimal,
+            payeeid: str | None = None,
+            payee: PAYEE | None = None,
+            payeelstid: str | None = None,
+            bankacctto: BANKACCTTO | None = None,
+            payacct: str,
+            dtdue: datetime.datetime,
+            memo: str | None = None,
+            billrefinfo: str | None = None,
+            billpubinfo: BILLPUBINFO | None = None,
+        ) -> None: ...
 
     requiredMutexes = [["payeeid", "payee"]]
 

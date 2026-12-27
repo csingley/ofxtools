@@ -4,6 +4,8 @@ Payee lists - OFX Section 12.9
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "PAYEERQ",
     "PAYEERS",
@@ -35,6 +37,16 @@ class PAYEERQ(ElementList[str]):
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            payeeid: str | None = None,
+            payee: PAYEE | None = None,
+            bankacctto: BANKACCTTO | None = None,
+        ) -> None: ...
+
     requiredMutexes = [["payeeid", "payee"]]
 
 
@@ -49,6 +61,17 @@ class PAYEERS(ElementList[str]):
     extdpayee: EXTDPAYEE | None = None
     payacct: ClassVar = ListElement(String(32))
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            payeelstid: str,
+            payee: PAYEE | None = None,
+            bankacctto: BANKACCTTO | None = None,
+            extdpayee: EXTDPAYEE | None = None,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -59,6 +82,16 @@ class PAYEEMODRQ(ElementList[str]):
     payee: PAYEE | None = None
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            payeelstid: str,
+            payee: PAYEE | None = None,
+            bankacctto: BANKACCTTO | None = None,
+        ) -> None: ...
 
 
 @final
@@ -71,6 +104,17 @@ class PAYEEMODRS(ElementList[str]):
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
     extdpayee: EXTDPAYEE | None = None
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            payeelstid: str,
+            payee: PAYEE | None = None,
+            bankacctto: BANKACCTTO | None = None,
+            extdpayee: EXTDPAYEE | None = None,
+        ) -> None: ...
 
 
 @final

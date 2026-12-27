@@ -26,7 +26,7 @@ the OFX spec, to be found in the package namespace by
 
 from __future__ import annotations
 
-__all__ = ["Aggregate", "AggregateList", "ElementList", "typed_init"]
+__all__ = ["Aggregate", "ElementList", "typed_init"]
 
 
 # stdlib imports
@@ -39,7 +39,7 @@ import sys
 import types
 import typing
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
     TYPE_CHECKING,
@@ -53,8 +53,6 @@ from typing import (
 )
 
 if TYPE_CHECKING:
-    from dataclasses import InitVar
-
     from typing_extensions import TypeVar
 else:
     from typing import TypeVar
@@ -153,13 +151,12 @@ class Aggregate(list[_I], Generic[_I]):
     as instance attributes instead.
 
     For type checkers, ``Aggregate`` is generic in the type of its list items.
-    Subclasses that hold list items derive from ``AggregateList``, parametrized
-    with the union of the list items' types, e.g.
-    ``class BANKTRANLIST(TranList[STMTTRN])``.
+    Subclasses that hold list items parametrize the base class with the union
+    of the list items' types, e.g. ``class BANKTRANLIST(TranList[STMTTRN])``.
 
     Use ``Aggregate.from_etree()`` to construct instances from parsed XML, or
     instantiate directly by passing element values as keyword arguments and
-    list items as ``items=`` (see ``AggregateList``).
+    list items as positional arguments.
 
     Class-level mutual-exclusion constraints from the OFX spec are expressed
     via ``requiredMutexes`` and ``optionalMutexes``.
@@ -189,27 +186,10 @@ class Aggregate(list[_I], Generic[_I]):
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         """
-        Positional args interepreted as list items (of variable #); they may
-        instead be passed as a sequence, ``items=``, which type checkers check
-        (see ``AggregateList``).
+        Positional args interepreted as list items (of variable #).
         kwargs interpreted as singular sub-elements.
         """
         super().__init__()
-        if "items" in kwargs and (self.listaggregates or self.listelements):
-            items = kwargs.pop("items")
-            if args:
-                raise TypeError(
-                    f"{self.__class__.__name__}: pass list items positionally "
-                    + "or as items=, not both"
-                )
-            # An Aggregate is a list too, but here it's a single list item
-            if not isinstance(items, Iterable) or isinstance(
-                items, (str, bytes, Aggregate)
-            ):
-                raise TypeError(
-                    f"{self.__class__.__name__}: items= must be a sequence of list items"
-                )
-            args = tuple(cast("Iterable[object]", items))
         self.validate_args(*args, **kwargs)
 
         for attr in self.spec_no_listaggregates:
@@ -760,16 +740,13 @@ def typed_init(cls: _C) -> _C:
     argument of its annotated type, required unless optional; e.g.
     ``STMTTRN(trntype="CREDIT", ...)`` is checked against the annotations.
 
-    A model that holds list items must derive from ``AggregateList``, whose
-    constructor takes them as ``items=``.  A model can't inherit elements from
-    a base class not decorated with it, since type checkers wouldn't know of
-    them.
+    PEP 681 can't express list items, which are passed positionally, so a
+    model that holds them spells out its constructor's signature for type
+    checkers, in an ``if TYPE_CHECKING:`` block written by
+    ``tools/gen_signatures.py``; type checkers use that instead.  A model
+    can't inherit elements from a base class not decorated with it, since
+    type checkers wouldn't know of them.
     """
-    if (cls.listaggregates or cls.listelements) and not issubclass(cls, AggregateList):
-        raise TypeError(
-            f"{cls.__name__} holds list items, so it must derive from AggregateList "
-            + "to be decorated with typed_init()"
-        )
     for base in cls.__mro__[1:]:
         if base.__dict__.get("_typed_init"):
             continue
@@ -784,26 +761,7 @@ def typed_init(cls: _C) -> _C:
 
 
 @typed_init
-class AggregateList(Aggregate[_I]):
-    """
-    Base class for Aggregates that hold list items, e.g.
-    ``class BANKTRANLIST(TranList[STMTTRN])`` with ``TranList`` derived from
-    ``AggregateList``.  The type parameter is the type of the list items.
-
-    For type checkers, decorated subclasses' constructors take the list items
-    as ``items=``, a sequence checked against the type parameter, e.g.
-    ``BANKTRANLIST(dtstart=..., dtend=..., items=[stmttrn0, stmttrn1])``.
-    At runtime they may also be passed positionally, as the parser does, but
-    type checkers flag that.
-    """
-
-    if TYPE_CHECKING:
-        # A constructor argument, not an attribute
-        items: InitVar[Sequence[_I]] = ()
-
-
-@typed_init
-class ElementList(AggregateList[_I]):
+class ElementList(Aggregate[_I]):
     """
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """

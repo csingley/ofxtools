@@ -5,14 +5,26 @@ Unit tests for declaring model elements by annotation, and ``typed_init()``
 from __future__ import annotations
 
 # stdlib imports
+import ast
 import datetime
 import decimal
+import importlib.util
+import inspect
+import pathlib
 import unittest
 from typing import Annotated, ClassVar, Literal
 
 # local imports
-from ofxtools.models.bank.stmt import BALLIST, CCACCTFROM, LEDGERBAL, PAYEE, STMTTRN
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.bank.stmt import (
+    BALLIST,
+    BANKTRANLIST,
+    CCACCTFROM,
+    LEDGERBAL,
+    PAYEE,
+    STMTTRN,
+)
+from ofxtools.models.bank.sync import INTRASYNCRQ
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import BAL
 from ofxtools.models.tax1099 import TAX1099RQ
 from ofxtools.Types import (
@@ -216,16 +228,10 @@ class TypedInitTestCase(unittest.TestCase):
                 self.assertTrue(cls._typed_init)
 
     def testListItems(self):
-        # A model holding list items must derive from AggregateList, whose
-        # constructor takes them as items=
-        with self.assertRaisesRegex(TypeError, "must derive from AggregateList"):
-
-            @typed_init
-            class Bad(Aggregate[PAYEE]):
-                payee: ClassVar = ListAggregate(PAYEE)
-
+        # Allowed; the constructor's signature is written out for type
+        # checkers (see SignaturesTestCase)
         @typed_init
-        class Good(AggregateList[PAYEE]):
+        class Good(Aggregate[PAYEE]):
             payee: ClassVar = ListAggregate(PAYEE)
 
         self.assertTrue(Good._typed_init)
@@ -252,8 +258,8 @@ class TypedInitTestCase(unittest.TestCase):
         self.assertEqual(list(Good.spec), ["acctid", "acctkey"])
 
 
-class ItemsTestCase(unittest.TestCase):
-    """List items passed as items="""
+class ListItemsTestCase(unittest.TestCase):
+    """List items, passed positionally"""
 
     now = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
@@ -268,38 +274,83 @@ class ItemsTestCase(unittest.TestCase):
         )
 
     def testItems(self):
-        # Same as passing them positionally
-        by_keyword = BALLIST(items=[self.bal, self.bal])
-        positional = BALLIST(self.bal, self.bal)
-        self.assertEqual(list(by_keyword), [self.bal, self.bal])
-        self.assertEqual(by_keyword.to_etree().tag, "BALLIST")
-        self.assertEqual(len(positional), 2)
-        self.assertEqual(len(BALLIST(items=())), 0)
+        ballist = BALLIST(self.bal, self.bal)
+        self.assertEqual(list(ballist), [self.bal, self.bal])
+        self.assertEqual(len(BALLIST()), 0)
 
     def testItemsChecked(self):
-        # Validated just as positional list items are
         with self.assertRaises(TypeError):
-            BALLIST(items=[self.ledgerbal])
+            BALLIST(self.ledgerbal)
 
     def testElementListItems(self):
         # Converted by the ListElement, e.g. TAX1099RQ's TAXYEARs
-        rq = TAX1099RQ(items=["2019", 2020])
-        self.assertEqual(list(rq), [2019, 2020])
+        self.assertEqual(list(TAX1099RQ("2019", 2020)), [2019, 2020])
 
-    def testBoth(self):
-        with self.assertRaisesRegex(TypeError, "not both"):
-            BALLIST(self.bal, items=[self.bal])
 
-    def testNotSequence(self):
-        for items in (self.bal, "2020", None, 1):
-            with self.subTest(items=items):
-                with self.assertRaisesRegex(TypeError, "must be a sequence"):
-                    TAX1099RQ(items=items)
+class SignaturesTestCase(unittest.TestCase):
+    """
+    Constructor signatures of models that hold list items, written for type
+    checkers by tools/gen_signatures.py
+    """
 
-    def testNoListItems(self):
-        # A model that holds no list items has no items= argument
-        with self.assertRaisesRegex(ValueError, "does not define"):
-            LEDGERBAL(balamt=decimal.Decimal("1"), dtasof=self.now, items=[])
+    @classmethod
+    def setUpClass(cls):
+        path = pathlib.Path(__file__).parents[1] / "tools" / "gen_signatures.py"
+        spec = importlib.util.spec_from_file_location("gen_signatures", path)
+        assert spec is not None and spec.loader is not None
+        cls.gen = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.gen)
+
+    def _classdef(self, cls):
+        source = pathlib.Path(inspect.getfile(cls)).read_text()
+        tree = ast.parse(source)
+        (classdef,) = (
+            node
+            for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == cls.__name__
+        )
+        return classdef, source
+
+    def testUpToDate(self):
+        stale = self.gen.update(check=True)
+        self.assertEqual(
+            stale, [], "Run tools/gen_signatures.py to write these models' signatures"
+        )
+
+    def testSignature(self):
+        classdef, source = self._classdef(BANKTRANLIST)
+        self.assertEqual(
+            self.gen.signature(BANKTRANLIST, classdef, source),
+            """    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRN,
+            dtstart: datetime.datetime,
+            dtend: datetime.datetime,
+        ) -> None: ...
+""",
+        )
+
+    def testOptional(self):
+        # Inherited from SyncRqList; optional elements default to None
+        classdef, source = self._classdef(INTRASYNCRQ)
+        signature = self.gen.signature(INTRASYNCRQ, classdef, source)
+        self.assertIn("            *items: INTRATRNRQ,\n", signature)
+        self.assertIn("            token: str | None = None,\n", signature)
+        self.assertIn("            rejectifmissing: bool,\n", signature)
+        self.assertIn(
+            "            bankacctfrom: BANKACCTFROM | None = None,\n", signature
+        )
+
+    def testStale(self):
+        classdef, source = self._classdef(BANKTRANLIST)
+        existing = self.gen._existing(classdef)
+        assert existing is not None
+        signature = self.gen.signature(BANKTRANLIST, classdef, source)
+        self.assertTrue(self.gen._same(existing, signature))
+        stale = signature.replace("            dtend: datetime.datetime,\n", "")
+        self.assertFalse(self.gen._same(existing, stale))
 
 
 def _models():
@@ -317,10 +368,6 @@ def _models():
     }
 
 
-def _holds_list_items(cls):
-    return bool(cls.listaggregates or cls.listelements)
-
-
 class ModelsTestCase(unittest.TestCase):
     """The rules for ofxtools.models"""
 
@@ -336,13 +383,9 @@ class ModelsTestCase(unittest.TestCase):
                     self.assertTrue(cls.__dict__.get("_typed_init"))
 
     def testDecorated(self):
-        # Every model is decorated, and holds list items only if it derives
-        # from AggregateList
         for cls in _models():
             with self.subTest(cls=cls.__name__):
                 self.assertTrue(cls.__dict__.get("_typed_init"))
-                if _holds_list_items(cls):
-                    self.assertTrue(issubclass(cls, AggregateList))
 
 
 if __name__ == "__main__":

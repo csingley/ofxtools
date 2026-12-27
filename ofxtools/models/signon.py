@@ -4,6 +4,8 @@ Client signon - OFX Section 2.5
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "FI",
     "MFACHALLENGE",
@@ -35,7 +37,7 @@ import datetime
 from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import MSGSETCORE, STATUS
 from ofxtools.models.i18n import LangCode
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
@@ -119,7 +121,7 @@ class MFACHALLENGEA(Aggregate):
 
 @final
 @typed_init
-class SONRQ(AggregateList[MFACHALLENGEA]):
+class SONRQ(Aggregate[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
     dtclient: datetime.datetime
@@ -141,6 +143,30 @@ class SONRQ(AggregateList[MFACHALLENGEA]):
     accesskey: Annotated[str | None, Length(1000)] = None
     mfachallengea: ClassVar = ListAggregate(MFACHALLENGEA)
     ofxextension: ClassVar = Unsupported()
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MFACHALLENGEA,
+            dtclient: datetime.datetime,
+            userid: str | None = None,
+            userpass: str | None = None,
+            userkey: str | None = None,
+            accesstoken: str | None = None,
+            genuserkey: bool | None = None,
+            language: str,
+            fi: FI | None = None,
+            sesscookie: str | None = None,
+            appid: str,
+            appver: str,
+            appkey: str | None = None,
+            clientuid: str | None = None,
+            usercred1: str | None = None,
+            usercred2: str | None = None,
+            authtoken: str | None = None,
+            accesskey: str | None = None,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -268,10 +294,17 @@ class MFACHALLENGERQ(Aggregate):
 
 @final
 @typed_init
-class MFACHALLENGERS(AggregateList[MFACHALLENGE]):
+class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
     mfachallenge: ClassVar = ListAggregate(MFACHALLENGE)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MFACHALLENGE,
+        ) -> None: ...
 
     @classmethod
     @override

@@ -483,14 +483,18 @@ defined with a validator of type ``ofxtools.Types.ListAggregate``, annotated as
 a ``ClassVar``, and accessed via the Python list API.  Unique children are
 annotated in the usual manner, and accessed as instance attributes.
 
-A model holding list items derives from ``ofxtools.models.base.AggregateList``
-(here by way of ``SyncRqList`` / ``SyncRsList``), whose type parameter (e.g.
-``SyncRqList[INTRATRNRQ]``) is the type of the list items.  Its constructor
-takes the list items as ``items=``, a sequence that type checkers check
-against that type, e.g. ``INTRASYNCRQ(token="1", rejectifmissing=False,
-bankacctfrom=acct, items=[intratrnrq0, intratrnrq1])``.  The parser passes
-list items positionally, which also works at runtime, but type checkers
-flag it.
+The base class's type parameter (e.g. ``SyncRqList[INTRATRNRQ]``) is the type
+of the list items.  The constructor takes the list items as positional
+arguments, e.g. ``INTRASYNCRQ(intratrnrq0, intratrnrq1, token="1",
+rejectifmissing=False, bankacctfrom=acct)``.  ``typed_init`` can't express
+those, so a model holding list items spells out its constructor's signature
+for type checkers, in an ``if TYPE_CHECKING:`` block.  Don't write it by hand:
+``tools/gen_signatures.py`` writes it from the annotations and the base
+class's type parameter.  Run it after adding or changing such a model::
+
+    python tools/gen_signatures.py
+
+The tests fail if any model's block is missing or stale.
 
 The token elements shared by all ``*SYNCRQ`` / ``*SYNCRS`` are factored out
 in ``ofxtools.models.wrapperbases`` as ``SyncRqList`` and ``SyncRsList``.
@@ -498,7 +502,7 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 .. code:: python
 
-    from typing import ClassVar
+    from typing import TYPE_CHECKING, ClassVar
 
     from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
     from ofxtools.Types import ListAggregate
@@ -512,11 +516,26 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
         ccacctfrom: CCACCTFROM | None = None
         intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
 
+        if TYPE_CHECKING:
+            # Written by tools/gen_signatures.py
+            def __init__(
+                self,
+                *items: INTRATRNRQ,
+                token: str | None = None,
+                tokenonly: bool | None = None,
+                refresh: bool | None = None,
+                rejectifmissing: bool,
+                bankacctfrom: BANKACCTFROM | None = None,
+                ccacctfrom: CCACCTFROM | None = None,
+            ) -> None: ...
+
         requiredMutexes = [
             *SyncRqList.requiredMutexes,
             ["bankacctfrom", "ccacctfrom"],
         ]
 
+
+    # The other models' generated signatures are left out here
 
     @final
     @typed_init
@@ -566,7 +585,7 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 
     @final
     @typed_init
-    class BANKMSGSRQV1(AggregateList[...]):
+    class BANKMSGSRQV1(Aggregate[...]):
         """OFX section 11.13.1.1.1"""
 
         ...
@@ -579,7 +598,7 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 
     @final
     @typed_init
-    class BANKMSGSRSV1(AggregateList[...]):
+    class BANKMSGSRSV1(Aggregate[...]):
         """OFX section 11.13.1.1.2"""
 
         ...
@@ -589,12 +608,15 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
         recintrasyncrs: ClassVar = ListAggregate(RECINTRASYNCRS)
         ...
 
+Add the new list items' types to each base class's type parameter too, then
+rerun ``tools/gen_signatures.py`` to update the signatures.
+
 Then we need to define the funds transfer profile.
 
 .. image:: intrasyncrs.png
 
 ``PROCDAYSOFF`` may appear any number of times, so ``XFERPROF`` is an
-``ElementList`` (an ``AggregateList``), which holds the values of a repeated
+``ElementList``, which holds the values of a repeated
 element (rather than aggregates) as its list items.  These are declared with a validator of type
 ``ofxtools.Types.ListElement``, which wraps the validator of each value.
 

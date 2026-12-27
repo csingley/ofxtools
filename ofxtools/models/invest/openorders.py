@@ -4,6 +4,8 @@ Investments - OFX Section 13
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "UNITTYPES",
     "UnitType",
@@ -30,7 +32,7 @@ from typing import Annotated, ClassVar, Literal, final, get_args
 from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
@@ -177,7 +179,7 @@ class SWITCHMF(Aggregate):
 @final
 @typed_init
 class INVOOLIST(
-    AggregateList[
+    Aggregate[
         OOBUYDEBT
         | OOBUYMF
         | OOBUYOPT
@@ -204,3 +206,20 @@ class INVOOLIST(
     oosellother: ClassVar = ListAggregate(OOSELLOTHER)
     oosellstock: ClassVar = ListAggregate(OOSELLSTOCK)
     switchmf: ClassVar = ListAggregate(SWITCHMF)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: OOBUYDEBT
+            | OOBUYMF
+            | OOBUYOPT
+            | OOBUYOTHER
+            | OOBUYSTOCK
+            | OOSELLDEBT
+            | OOSELLMF
+            | OOSELLOPT
+            | OOSELLOTHER
+            | OOSELLSTOCK
+            | SWITCHMF,
+        ) -> None: ...

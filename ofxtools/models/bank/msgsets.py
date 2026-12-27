@@ -4,6 +4,8 @@ Banking message sets
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "BANKMSGSRQV1",
     "BANKMSGSRSV1",
@@ -80,7 +82,7 @@ from ofxtools.models.bank.sync import (
 )
 from ofxtools.models.bank.wire import WIRETRNRQ, WIRETRNRS
 from ofxtools.models.bank.xfer import INTRATRNRQ, INTRATRNRS
-from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.Types import (
     Length,
@@ -99,7 +101,7 @@ DAYS: tuple[Day, ...] = get_args(Day)
 @final
 @typed_init
 class BANKMSGSRQV1(
-    AggregateList[
+    Aggregate[
         STMTTRNRQ
         | STMTENDTRNRQ
         | STPCHKTRNRQ
@@ -125,6 +127,22 @@ class BANKMSGSRQV1(
     recintrasyncrq: ClassVar = ListAggregate(RECINTRASYNCRQ)
     bankmailsyncrq: ClassVar = ListAggregate(BANKMAILSYNCRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRNRQ
+            | STMTENDTRNRQ
+            | STPCHKTRNRQ
+            | INTRATRNRQ
+            | RECINTRATRNRQ
+            | BANKMAILTRNRQ
+            | STPCHKSYNCRQ
+            | INTRASYNCRQ
+            | RECINTRASYNCRQ
+            | BANKMAILSYNCRQ,
+        ) -> None: ...
+
     @property
     def statements(self) -> list[STMTRQ | STMTENDRQ]:
         stmts: list[STMTRQ | STMTENDRQ] = []
@@ -143,7 +161,7 @@ class BANKMSGSRQV1(
 @final
 @typed_init
 class BANKMSGSRSV1(
-    AggregateList[
+    Aggregate[
         STMTTRNRS
         | STMTENDTRNRS
         | STPCHKTRNRS
@@ -168,6 +186,22 @@ class BANKMSGSRSV1(
     intrasyncrs: ClassVar = ListAggregate(INTRASYNCRS)
     recintrasyncrs: ClassVar = ListAggregate(RECINTRASYNCRS)
     bankmailsyncrs: ClassVar = ListAggregate(BANKMAILSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRNRS
+            | STMTENDTRNRS
+            | STPCHKTRNRS
+            | INTRATRNRS
+            | RECINTRATRNRS
+            | BANKMAILTRNRS
+            | STPCHKSYNCRS
+            | INTRASYNCRS
+            | RECINTRASYNCRS
+            | BANKMAILSYNCRS,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[STMTRS | STMTENDRS]:
@@ -207,6 +241,24 @@ class XFERPROF(ElementList[str]):
     dayswith: Annotated[int, Length(3)]
     dfltdaystopay: Annotated[int, Length(3)]
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            procendtm: datetime.time,
+            cansched: bool,
+            canrecur: bool,
+            canloan: bool | None = None,
+            canschedloan: bool | None = None,
+            canrecurloan: bool | None = None,
+            canmodxfers: bool,
+            canmodmdls: bool,
+            modelwnd: int,
+            dayswith: int,
+            dfltdaystopay: int,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -218,6 +270,17 @@ class STPCHKPROF(ElementList[str]):
     canuserange: bool
     canusedesc: bool
     stpchkfee: decimal.Decimal
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            procendtm: datetime.time,
+            canuserange: bool,
+            canusedesc: bool,
+            stpchkfee: decimal.Decimal,
+        ) -> None: ...
 
 
 @final
@@ -243,6 +306,19 @@ class BANKMSGSETV1(ElementList[str]):
     emailprof: EMAILPROF
     imageprof: ClassVar = Unsupported()
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            msgsetcore: MSGSETCORE,
+            closingavail: bool,
+            pendingavail: bool | None = None,
+            xferprof: XFERPROF | None = None,
+            stpchkprof: STPCHKPROF | None = None,
+            emailprof: EMAILPROF,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -254,11 +330,18 @@ class BANKMSGSET(Aggregate):
 
 @final
 @typed_init
-class CREDITCARDMSGSRQV1(AggregateList[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
+class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     """OFX section 11.13.1.1.1"""
 
     ccstmttrnrq: ClassVar = ListAggregate(CCSTMTTRNRQ)
     ccstmtendtrnrq: ClassVar = ListAggregate(CCSTMTENDTRNRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCSTMTTRNRQ | CCSTMTENDTRNRQ,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[CCSTMTRQ | CCSTMTENDRQ]:
@@ -273,11 +356,18 @@ class CREDITCARDMSGSRQV1(AggregateList[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
 
 @final
 @typed_init
-class CREDITCARDMSGSRSV1(AggregateList[CCSTMTTRNRS | CCSTMTENDTRNRS]):
+class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
     """OFX section 11.13.1.1.2"""
 
     ccstmttrnrs: ClassVar = ListAggregate(CCSTMTTRNRS)
     ccstmtendtrnrs: ClassVar = ListAggregate(CCSTMTENDTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCSTMTTRNRS | CCSTMTENDTRNRS,
+        ) -> None: ...
 
     @property
     def statements(self) -> list[CCSTMTRS | CCSTMTENDRS]:
@@ -319,7 +409,7 @@ class CREDITCARDMSGSET(Aggregate):
 @final
 @typed_init
 class INTERXFERMSGSRQV1(
-    AggregateList[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
+    Aggregate[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
 ):
     """OFX section 11.13.1.3.1"""
 
@@ -328,11 +418,18 @@ class INTERXFERMSGSRQV1(
     intersyncrq: ClassVar = ListAggregate(INTERSYNCRQ)
     recintersyncrq: ClassVar = ListAggregate(RECINTERSYNCRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ,
+        ) -> None: ...
+
 
 @final
 @typed_init
 class INTERXFERMSGSRSV1(
-    AggregateList[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
+    Aggregate[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
 ):
     """OFX section 11.13.1.3.2"""
 
@@ -340,6 +437,13 @@ class INTERXFERMSGSRSV1(
     recintertrnrs: ClassVar = ListAggregate(RECINTERTRNRS)
     intersyncrs: ClassVar = ListAggregate(INTERSYNCRS)
     recintersyncrs: ClassVar = ListAggregate(RECINTERSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS,
+        ) -> None: ...
 
 
 @final
@@ -365,20 +469,34 @@ class INTERXFERMSGSET(Aggregate):
 
 @final
 @typed_init
-class WIREXFERMSGSRQV1(AggregateList[WIRETRNRQ | WIRESYNCRQ]):
+class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
     """OFX section 11.13.1.4.1"""
 
     wiretrnrq: ClassVar = ListAggregate(WIRETRNRQ)
     wiresyncrq: ClassVar = ListAggregate(WIRESYNCRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: WIRETRNRQ | WIRESYNCRQ,
+        ) -> None: ...
+
 
 @final
 @typed_init
-class WIREXFERMSGSRSV1(AggregateList[WIRETRNRS | WIRESYNCRS]):
+class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
     """OFX section 11.13.1.4.2"""
 
     wiretrnrs: ClassVar = ListAggregate(WIRETRNRS)
     wiresyncrs: ClassVar = ListAggregate(WIRESYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: WIRETRNRS | WIRESYNCRS,
+        ) -> None: ...
 
 
 @final
@@ -392,6 +510,18 @@ class WIREXFERMSGSETV1(ElementList[str]):
     cansched: bool
     domxferfee: decimal.Decimal
     intlxferfee: decimal.Decimal
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            msgsetcore: MSGSETCORE,
+            procendtm: datetime.time,
+            cansched: bool,
+            domxferfee: decimal.Decimal,
+            intlxferfee: decimal.Decimal,
+        ) -> None: ...
 
 
 @final

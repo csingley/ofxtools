@@ -4,6 +4,8 @@ Bank statement download - OFX Section 11.4
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "INV401KSOURCES",
     "Inv401kSource",
@@ -41,7 +43,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import BAL, SvcStatus
 from ofxtools.models.i18n import (
     CURRENCY,
@@ -235,6 +237,15 @@ class BANKTRANLIST(TranList[STMTTRN]):
 
     stmttrn: ClassVar = ListAggregate(STMTTRN)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STMTTRN,
+            dtstart: datetime.datetime,
+            dtend: datetime.datetime,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -256,10 +267,17 @@ class AVAILBAL(Aggregate):
 
 @final
 @typed_init
-class BALLIST(AggregateList[BAL]):
+class BALLIST(Aggregate[BAL]):
     """OFX section 11.4.2.2 & 13.9.2.7"""
 
     bal: ClassVar = ListAggregate(BAL)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: BAL,
+        ) -> None: ...
 
 
 @final

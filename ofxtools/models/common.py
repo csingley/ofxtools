@@ -4,6 +4,8 @@ Common Aggregates (OFX Section 3.1); message extensions (OFX Section 2.7)
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "SVCSTATUSES",
     "SvcStatus",
@@ -20,7 +22,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
-from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.i18n import CURRENCY, LANG_CODES
 from ofxtools.Types import (
     Length,
@@ -70,10 +72,17 @@ class OFXELEMENT(Aggregate):
 
 @final
 @typed_init
-class OFXEXTENSION(AggregateList[OFXELEMENT]):
+class OFXEXTENSION(Aggregate[OFXELEMENT]):
     """OFX section 2.7.2"""
 
     ofxelement: ClassVar = ListAggregate(OFXELEMENT)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: OFXELEMENT,
+        ) -> None: ...
 
 
 @final
@@ -92,6 +101,23 @@ class MSGSETCORE(ElementList[str]):
     respfileer: bool
     spname: Annotated[str | None, Length(32)] = None
     ofxextension: OFXEXTENSION | None = None
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: str,
+            ver: int,
+            url: str,
+            ofxsec: Literal["NONE", "TYPE1"],
+            transpsec: bool,
+            signonrealm: str,
+            syncmode: Literal["FULL", "LITE"],
+            refreshsupt: bool | None = None,
+            respfileer: bool,
+            spname: str | None = None,
+            ofxextension: OFXEXTENSION | None = None,
+        ) -> None: ...
 
     @classmethod
     @override

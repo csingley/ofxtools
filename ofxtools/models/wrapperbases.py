@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Annotated
 
 # local imports
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import OFXEXTENSION, STATUS
 from ofxtools.Types import Length
 from ofxtools.utils import override
@@ -62,7 +62,7 @@ class TrnRs(Aggregate):
 
 
 @typed_init
-class TranList(AggregateList[_I]):
+class TranList(Aggregate[_I]):
     """
     Base class for OFX *TRANLIST
 
@@ -92,7 +92,7 @@ class WrapperIds:
 
 
 @typed_init
-class SyncRqList(AggregateList[_I]):
+class SyncRqList(Aggregate[_I]):
     """Base class for *SYNCRQ"""
 
     token: Annotated[str | None, Length(10)] = None
@@ -104,7 +104,7 @@ class SyncRqList(AggregateList[_I]):
 
 
 @typed_init
-class SyncRsList(AggregateList[_I]):
+class SyncRsList(Aggregate[_I]):
     """Base class for *SYNCRS"""
 
     token: Annotated[str, Length(10)]

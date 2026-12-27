@@ -4,6 +4,8 @@ Investments - OFX Section 13
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "LOANPMTFREQUENCIES",
     "LoanPmtFrequency",
@@ -35,7 +37,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CurrencyCode
 from ofxtools.models.invest.acct import INVACCTFROM
 from ofxtools.models.invest.openorders import INVOOLIST
@@ -172,10 +174,17 @@ class CONTRIBSECURITY(Aggregate):
 
 @final
 @typed_init
-class CONTRIBINFO(AggregateList[CONTRIBSECURITY]):
+class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
     contribsecurity: ClassVar = ListAggregate(CONTRIBSECURITY)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CONTRIBSECURITY,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -283,7 +292,7 @@ class INV401KSUMMARY(Aggregate):
 
 @final
 @typed_init
-class INV401K(AggregateList[VESTINFO | LOANINFO]):
+class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
     employername: Annotated[str, Length(32, strict=False)]
@@ -299,6 +308,24 @@ class INV401K(AggregateList[VESTINFO | LOANINFO]):
     vestinfo: ClassVar = ListAggregate(VESTINFO)
     loaninfo: ClassVar = ListAggregate(LOANINFO)
     inv401ksummary: INV401KSUMMARY | None = None
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: VESTINFO | LOANINFO,
+            employername: str,
+            planid: str | None = None,
+            planjoindate: datetime.datetime | None = None,
+            employercontactinfo: str | None = None,
+            brokercontactinfo: str | None = None,
+            deferpctpretax: decimal.Decimal | None = None,
+            deferpctaftertax: decimal.Decimal | None = None,
+            matchinfo: MATCHINFO | None = None,
+            contribinfo: CONTRIBINFO | None = None,
+            currentvestpct: decimal.Decimal | None = None,
+            inv401ksummary: INV401KSUMMARY | None = None,
+        ) -> None: ...
 
 
 @final

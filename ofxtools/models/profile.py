@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "SIGNONINFO",
     "SIGNONINFOLIST",
@@ -27,7 +29,7 @@ from ofxtools.models.bank.msgsets import (
     INTERXFERMSGSET,
     WIREXFERMSGSET,
 )
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.billpay.msgsets import BILLPAYMSGSET
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.email import EMAILMSGSET
@@ -64,7 +66,7 @@ class PROFMSGSET(Aggregate):
 @final
 @typed_init
 class MSGSETLIST(
-    AggregateList[
+    Aggregate[
         SIGNONMSGSET
         | SIGNUPMSGSET
         | BANKMSGSET
@@ -97,6 +99,24 @@ class MSGSETLIST(
     presdlvmsgset: ClassVar = Unsupported()
     profmsgset: ClassVar = ListAggregate(PROFMSGSET)
     tax1099msgset: ClassVar = ListAggregate(TAX1099MSGSET)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SIGNONMSGSET
+            | SIGNUPMSGSET
+            | BANKMSGSET
+            | CREDITCARDMSGSET
+            | INVSTMTMSGSET
+            | INTERXFERMSGSET
+            | WIREXFERMSGSET
+            | BILLPAYMSGSET
+            | EMAILMSGSET
+            | SECLISTMSGSET
+            | PROFMSGSET
+            | TAX1099MSGSET,
+        ) -> None: ...
 
     @classmethod
     @override
@@ -135,10 +155,17 @@ class SIGNONINFO(Aggregate):
 
 @final
 @typed_init
-class SIGNONINFOLIST(AggregateList[SIGNONINFO]):
+class SIGNONINFOLIST(Aggregate[SIGNONINFO]):
     """OFX section 7.2"""
 
     signoninfo: ClassVar = ListAggregate(SIGNONINFO)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SIGNONINFO,
+        ) -> None: ...
 
 
 @final
@@ -195,11 +222,25 @@ class PROFTRNRS(TrnRs):
 
 @final
 @typed_init
-class PROFMSGSRQV1(AggregateList[PROFTRNRQ]):
+class PROFMSGSRQV1(Aggregate[PROFTRNRQ]):
     proftrnrq: ClassVar = ListAggregate(PROFTRNRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PROFTRNRQ,
+        ) -> None: ...
 
 
 @final
 @typed_init
-class PROFMSGSRSV1(AggregateList[PROFTRNRS]):
+class PROFMSGSRSV1(Aggregate[PROFTRNRS]):
     proftrnrs: ClassVar = ListAggregate(PROFTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PROFTRNRS,
+        ) -> None: ...

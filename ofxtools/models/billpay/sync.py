@@ -4,6 +4,8 @@ Data synchronization for payments - OFX Section 12.10
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "PMTSYNCRQ",
     "PMTSYNCRS",
@@ -34,6 +36,18 @@ class PMTSYNCRQ(SyncRqList[PMTTRNRQ]):
     bankacctfrom: BANKACCTFROM
     pmttrnrq: ClassVar = ListAggregate(PMTTRNRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PMTTRNRQ,
+            token: str | None = None,
+            tokenonly: bool | None = None,
+            refresh: bool | None = None,
+            rejectifmissing: bool,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -42,6 +56,16 @@ class PMTSYNCRS(SyncRsList[PMTTRNRS]):
 
     bankacctfrom: BANKACCTFROM
     pmttrnrs: ClassVar = ListAggregate(PMTTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PMTTRNRS,
+            token: str,
+            lostsync: bool | None = None,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
 
 
 @final
@@ -52,6 +76,18 @@ class RECPMTSYNCRQ(SyncRqList[RECPMTTRNRQ]):
     bankacctfrom: BANKACCTFROM
     recpmttrnrq: ClassVar = ListAggregate(RECPMTTRNRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: RECPMTTRNRQ,
+            token: str | None = None,
+            tokenonly: bool | None = None,
+            refresh: bool | None = None,
+            rejectifmissing: bool,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -61,6 +97,16 @@ class RECPMTSYNCRS(SyncRsList[RECPMTTRNRS]):
     bankacctfrom: BANKACCTFROM
     recpmttrnrs: ClassVar = ListAggregate(RECPMTTRNRS)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: RECPMTTRNRS,
+            token: str,
+            lostsync: bool | None = None,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -69,6 +115,17 @@ class PAYEESYNCRQ(SyncRqList[PAYEETRNRQ]):
 
     payeetrnrq: ClassVar = ListAggregate(PAYEETRNRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PAYEETRNRQ,
+            token: str | None = None,
+            tokenonly: bool | None = None,
+            refresh: bool | None = None,
+            rejectifmissing: bool,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -76,3 +133,12 @@ class PAYEESYNCRS(SyncRsList[PAYEETRNRS]):
     """OFX Section 12.9.4.2"""
 
     payeetrnrs: ClassVar = ListAggregate(PAYEETRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PAYEETRNRS,
+            token: str,
+            lostsync: bool | None = None,
+        ) -> None: ...

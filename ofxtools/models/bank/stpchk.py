@@ -4,6 +4,8 @@ Bank stop check - OFX Section 11.6
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "CHKRANGE",
     "CHKDESC",
@@ -21,7 +23,7 @@ from typing import Annotated, ClassVar, Literal, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, CurrencyCode, Origcurrency
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import Length, ListAggregate
@@ -78,7 +80,7 @@ class STPCHKNUM(Aggregate, Origcurrency):
 
 @final
 @typed_init
-class STPCHKRS(AggregateList[STPCHKNUM]):
+class STPCHKRS(Aggregate[STPCHKNUM]):
     """OFX section 11.6.1.1"""
 
     curdef: CurrencyCode
@@ -86,6 +88,17 @@ class STPCHKRS(AggregateList[STPCHKNUM]):
     stpchknum: ClassVar = ListAggregate(STPCHKNUM)
     fee: decimal.Decimal
     feemsg: Annotated[str, Length(80)]
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: STPCHKNUM,
+            curdef: str,
+            bankacctfrom: BANKACCTFROM,
+            fee: decimal.Decimal,
+            feemsg: str,
+        ) -> None: ...
 
 
 @final

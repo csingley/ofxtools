@@ -4,7 +4,7 @@ Investment Email - OFX Section 13.10
 
 from __future__ import annotations
 
-from typing import ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 # local imports
 from ofxtools.models.base import Aggregate, typed_init
@@ -54,6 +54,20 @@ class INVMAILSYNCRQ(SyncRqList[INVMAILTRNRQ]):
     invacctfrom: INVACCTFROM | None = None
     invmailtrnrq: ClassVar = ListAggregate(INVMAILTRNRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVMAILTRNRQ,
+            token: str | None = None,
+            tokenonly: bool | None = None,
+            refresh: bool | None = None,
+            rejectifmissing: bool,
+            incimages: bool,
+            usehtml: bool,
+            invacctfrom: INVACCTFROM | None = None,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -62,3 +76,13 @@ class INVMAILSYNCRS(SyncRsList[INVMAILTRNRS]):
 
     invacctfrom: INVACCTFROM | None = None
     invmailtrnrs: ClassVar = ListAggregate(INVMAILTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: INVMAILTRNRS,
+            token: str,
+            lostsync: bool | None = None,
+            invacctfrom: INVACCTFROM | None = None,
+        ) -> None: ...

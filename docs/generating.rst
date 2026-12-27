@@ -11,7 +11,7 @@ not validate against a DTD.
 Don't forget to make datetimes timezone-aware.
 
 The models' constructors take each element as a keyword argument, and list
-items (e.g. the transactions in a ``BANKTRANLIST``) as ``items=``.  Type
+items (e.g. the transactions in a ``BANKTRANLIST``) as positional arguments.  Type
 checkers such as mypy and pyright check these arguments against the models'
 annotations; values are also converted and validated when the models are
 created.
@@ -34,13 +34,13 @@ along in section 11.4.2.2 of the OFX spec.
 
 Now wrap the statement in the required OFX transaction and message-set containers.
 A message set holds its transaction wrappers as list items, which are passed
-as ``items=``.
+positionally.
 
 .. code:: python
 
     In [8]: status = STATUS(code=0, severity='INFO')
     In [9]: stmttrnrs = STMTTRNRS(trnuid='5678', status=status, stmtrs=stmtrs)
-    In [10]: bankmsgsrs = BANKMSGSRSV1(items=[stmttrnrs])
+    In [10]: bankmsgsrs = BANKMSGSRSV1(stmttrnrs)
     In [11]: fi = FI(org='Illuminati', fid='666')  # Required for Quicken compatibility
     In [12]: sonrs = SONRS(status=status,
         ...:               dtserver=datetime(2015, 1, 2, 17, tzinfo=UTC),

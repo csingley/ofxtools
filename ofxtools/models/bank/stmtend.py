@@ -4,6 +4,8 @@ Statement closing information - OFX Section 11.5
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "CLOSING",
     "STMTENDRQ",
@@ -25,7 +27,7 @@ from typing import Annotated, ClassVar, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM, REWARDINFO
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, CurrencyCode, Origcurrency
 from ofxtools.models.wrapperbases import TrnRq, TrnRs, WrapperIds
 from ofxtools.Types import (
@@ -72,12 +74,21 @@ class STMTENDRQ(Aggregate):
 
 @final
 @typed_init
-class STMTENDRS(AggregateList[CLOSING], WrapperIds):
+class STMTENDRS(Aggregate[CLOSING], WrapperIds):
     """OFX section 11.5.2"""
 
     curdef: CurrencyCode
     bankacctfrom: BANKACCTFROM
     closing: ClassVar = ListAggregate(CLOSING)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CLOSING,
+            curdef: str,
+            bankacctfrom: BANKACCTFROM,
+        ) -> None: ...
 
 
 @final
@@ -154,12 +165,21 @@ class CCSTMTENDRQ(Aggregate):
 
 @final
 @typed_init
-class CCSTMTENDRS(AggregateList[CCCLOSING], WrapperIds):
+class CCSTMTENDRS(Aggregate[CCCLOSING], WrapperIds):
     """OFX section 11.5.4"""
 
     curdef: CurrencyCode
     ccacctfrom: CCACCTFROM
     ccclosing: ClassVar = ListAggregate(CCCLOSING)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: CCCLOSING,
+            curdef: str,
+            ccacctfrom: CCACCTFROM,
+        ) -> None: ...
 
 
 @final

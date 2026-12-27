@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, final, get_args
 
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 
@@ -98,10 +98,17 @@ class SECRQ(Aggregate):
 
 @final
 @typed_init
-class SECLISTRQ(AggregateList[SECRQ]):
+class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq: ClassVar = ListAggregate(SECRQ)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: SECRQ,
+        ) -> None: ...
 
 
 @final
@@ -173,10 +180,17 @@ class PORTION(Aggregate):
 
 @final
 @typed_init
-class MFASSETCLASS(AggregateList[PORTION]):  # pylint: disable=too-many-ancestors
+class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion: ClassVar = ListAggregate(PORTION)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: PORTION,
+        ) -> None: ...
 
 
 @final
@@ -190,10 +204,17 @@ class FIPORTION(Aggregate):
 
 @final
 @typed_init
-class FIMFASSETCLASS(AggregateList[FIPORTION]):  # pylint: disable=too-many-ancestors
+class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion: ClassVar = ListAggregate(FIPORTION)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: FIPORTION,
+        ) -> None: ...
 
 
 @final
@@ -315,7 +336,7 @@ class STOCKINFO(Aggregate, SecinfoAliases):
 
 @final
 @typed_init
-class SECLIST(AggregateList[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
+class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
     debtinfo: ClassVar = ListAggregate(DEBTINFO)
@@ -323,6 +344,13 @@ class SECLIST(AggregateList[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]
     optinfo: ClassVar = ListAggregate(OPTINFO)
     otherinfo: ClassVar = ListAggregate(OTHERINFO)
     stockinfo: ClassVar = ListAggregate(STOCKINFO)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO,
+        ) -> None: ...
 
 
 @final

@@ -4,6 +4,8 @@ email - OFX Section 9
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "MAIL",
     "MAILRQ",
@@ -30,7 +32,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from typing import Annotated, ClassVar, final
 
-from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.wrapperbases import SyncRqList, SyncRsList, TrnRq, TrnRs
 
@@ -129,6 +131,19 @@ class MAILSYNCRQ(SyncRqList[MAILTRNRQ]):
     usehtml: bool
     mailtrnrq: ClassVar = ListAggregate(MAILTRNRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MAILTRNRQ,
+            token: str | None = None,
+            tokenonly: bool | None = None,
+            refresh: bool | None = None,
+            rejectifmissing: bool,
+            incimages: bool,
+            usehtml: bool,
+        ) -> None: ...
+
 
 @final
 @typed_init
@@ -136,6 +151,15 @@ class MAILSYNCRS(SyncRsList[MAILTRNRS]):
     """OFX section 9.2.4"""
 
     mailtrnrs: ClassVar = ListAggregate(MAILTRNRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MAILTRNRS,
+            token: str,
+            lostsync: bool | None = None,
+        ) -> None: ...
 
 
 @final
@@ -172,22 +196,36 @@ class GETMIMETRNRS(TrnRs):
 
 @final
 @typed_init
-class EMAILMSGSRQV1(AggregateList[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
+class EMAILMSGSRQV1(Aggregate[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
     """OFX section 9.4.1.1"""
 
     mailtrnrq: ClassVar = ListAggregate(MAILTRNRQ)
     getmimetrnrq: ClassVar = ListAggregate(GETMIMETRNRQ)
     mailsyncrq: ClassVar = ListAggregate(MAILSYNCRQ)
 
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ,
+        ) -> None: ...
+
 
 @final
 @typed_init
-class EMAILMSGSRSV1(AggregateList[MAILTRNRS | GETMIMETRNRS | MAILSYNCRS]):
+class EMAILMSGSRSV1(Aggregate[MAILTRNRS | GETMIMETRNRS | MAILSYNCRS]):
     """OFX section 9.4.1.2"""
 
     mailtrnrs: ClassVar = ListAggregate(MAILTRNRS)
     getmimetrnrs: ClassVar = ListAggregate(GETMIMETRNRS)
     mailsyncrs: ClassVar = ListAggregate(MAILSYNCRS)
+
+    if TYPE_CHECKING:
+        # Written by tools/gen_signatures.py
+        def __init__(
+            self,
+            *items: MAILTRNRS | GETMIMETRNRS | MAILSYNCRS,
+        ) -> None: ...
 
 
 @final
