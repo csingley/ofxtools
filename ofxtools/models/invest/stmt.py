@@ -4,8 +4,6 @@ Investments - OFX Section 13
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "LOANPMTFREQUENCIES",
     "LoanPmtFrequency",
@@ -173,18 +171,10 @@ class CONTRIBSECURITY(Aggregate):
 
 
 @final
-@typed_init
 class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
     contribsecurity: ClassVar = ListAggregate(CONTRIBSECURITY)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: CONTRIBSECURITY,
-        ) -> None: ...
 
     @classmethod
     @override
@@ -291,7 +281,6 @@ class INV401KSUMMARY(Aggregate):
 
 
 @final
-@typed_init
 class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
@@ -308,24 +297,6 @@ class INV401K(Aggregate[VESTINFO | LOANINFO]):
     vestinfo: ClassVar = ListAggregate(VESTINFO)
     loaninfo: ClassVar = ListAggregate(LOANINFO)
     inv401ksummary: INV401KSUMMARY | None = None
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: VESTINFO | LOANINFO,
-            employername: str,
-            planid: str | None = None,
-            planjoindate: datetime.datetime | None = None,
-            employercontactinfo: str | None = None,
-            brokercontactinfo: str | None = None,
-            deferpctpretax: decimal.Decimal | None = None,
-            deferpctaftertax: decimal.Decimal | None = None,
-            matchinfo: MATCHINFO | None = None,
-            contribinfo: CONTRIBINFO | None = None,
-            currentvestpct: decimal.Decimal | None = None,
-            inv401ksummary: INV401KSUMMARY | None = None,
-        ) -> None: ...
 
 
 @final

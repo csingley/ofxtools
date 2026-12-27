@@ -529,7 +529,6 @@ class TRANSFER(Aggregate, InvtranAliases, SecidAliases):
 
 
 @final
-@typed_init
 class INVTRANLIST(
     TranList[
         INVBANKTRAN
@@ -578,32 +577,3 @@ class INVTRANLIST(
     sellstock: ClassVar = ListAggregate(SELLSTOCK)
     split: ClassVar = ListAggregate(SPLIT)
     transfer: ClassVar = ListAggregate(TRANSFER)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: INVBANKTRAN
-            | BUYDEBT
-            | BUYMF
-            | BUYOPT
-            | BUYOTHER
-            | BUYSTOCK
-            | CLOSUREOPT
-            | INCOME
-            | INVEXPENSE
-            | JRNLFUND
-            | JRNLSEC
-            | MARGININTEREST
-            | REINVEST
-            | RETOFCAP
-            | SELLDEBT
-            | SELLMF
-            | SELLOPT
-            | SELLOTHER
-            | SELLSTOCK
-            | SPLIT
-            | TRANSFER,
-            dtstart: datetime.datetime,
-            dtend: datetime.datetime,
-        ) -> None: ...

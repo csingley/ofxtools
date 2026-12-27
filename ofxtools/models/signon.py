@@ -4,8 +4,6 @@ Client signon - OFX Section 2.5
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "FI",
     "MFACHALLENGE",
@@ -120,7 +118,6 @@ class MFACHALLENGEA(Aggregate):
 
 
 @final
-@typed_init
 class SONRQ(Aggregate[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
@@ -143,30 +140,6 @@ class SONRQ(Aggregate[MFACHALLENGEA]):
     accesskey: Annotated[str | None, Length(1000)] = None
     mfachallengea: ClassVar = ListAggregate(MFACHALLENGEA)
     ofxextension: ClassVar = Unsupported()
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: MFACHALLENGEA,
-            dtclient: datetime.datetime,
-            userid: str | None = None,
-            userpass: str | None = None,
-            userkey: str | None = None,
-            accesstoken: str | None = None,
-            genuserkey: bool | None = None,
-            language: str,
-            fi: FI | None = None,
-            sesscookie: str | None = None,
-            appid: str,
-            appver: str,
-            appkey: str | None = None,
-            clientuid: str | None = None,
-            usercred1: str | None = None,
-            usercred2: str | None = None,
-            authtoken: str | None = None,
-            accesskey: str | None = None,
-        ) -> None: ...
 
     @classmethod
     @override
@@ -293,18 +266,10 @@ class MFACHALLENGERQ(Aggregate):
 
 
 @final
-@typed_init
 class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
     mfachallenge: ClassVar = ListAggregate(MFACHALLENGE)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: MFACHALLENGE,
-        ) -> None: ...
 
     @classmethod
     @override

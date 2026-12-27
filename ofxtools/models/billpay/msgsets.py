@@ -4,8 +4,6 @@ Bill pay message sets - OFX Section 12.11
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = ["BILLPAYMSGSRQV1", "BILLPAYMSGSRSV1", "BILLPAYMSGSETV1", "BILLPAYMSGSET"]
 
 
@@ -43,7 +41,6 @@ DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUN
 
 
 @final
-@typed_init
 class BILLPAYMSGSRQV1(
     Aggregate[
         PMTTRNRQ
@@ -69,24 +66,8 @@ class BILLPAYMSGSRQV1(
     payeesyncrq: ClassVar = ListAggregate(PAYEESYNCRQ)
     pmtmailsyncrq: ClassVar = ListAggregate(PMTMAILSYNCRQ)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: PMTTRNRQ
-            | RECPMTTRNRQ
-            | PAYEETRNRQ
-            | PMTINQTRNRQ
-            | PMTMAILTRNRQ
-            | PMTSYNCRQ
-            | RECPMTSYNCRQ
-            | PAYEESYNCRQ
-            | PMTMAILSYNCRQ,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class BILLPAYMSGSRSV1(
     Aggregate[
         PMTTRNRS
@@ -112,24 +93,8 @@ class BILLPAYMSGSRSV1(
     payeesyncrs: ClassVar = ListAggregate(PAYEESYNCRS)
     pmtmailsyncrs: ClassVar = ListAggregate(PMTMAILSYNCRS)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: PMTTRNRS
-            | RECPMTTRNRS
-            | PAYEETRNRS
-            | PMTINQTRNRS
-            | PMTMAILTRNRS
-            | PMTSYNCRS
-            | RECPMTSYNCRS
-            | PAYEESYNCRS
-            | PMTMAILSYNCRS,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class BILLPAYMSGSETV1(ElementList[str]):
     """OFX section 12.11.2"""
 
@@ -153,32 +118,6 @@ class BILLPAYMSGSETV1(ElementList[str]):
     difffirstpmt: bool
     difflastpmt: bool
     billpubcontext: bool | None = None
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: str,
-            msgsetcore: MSGSETCORE,
-            dayswith: int,
-            dfltdaystopay: int,
-            xferdayswith: int,
-            xferdfltdaystopay: int,
-            procendtm: datetime.time,
-            modelwnd: int,
-            postprocwnd: int,
-            stsviamods: bool,
-            pmtbyaddr: bool,
-            pmtbyxfer: bool,
-            pmtbypayeeid: bool,
-            canaddpayee: bool,
-            hasextdpmt: bool,
-            canmodpmts: bool,
-            canmodmdls: bool,
-            difffirstpmt: bool,
-            difflastpmt: bool,
-            billpubcontext: bool | None = None,
-        ) -> None: ...
 
 
 @final

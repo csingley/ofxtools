@@ -127,20 +127,16 @@ def check_typed_init(now: datetime.datetime, ledgerbal: LEDGERBAL) -> None:
     STMTTRNRQ(trnuid="1", stmtrq=stmtrq)
     STMTTRNRQ(stmtrq=stmtrq)  # type: ignore[call-arg]
     # A model holding list items takes them positionally, checked against the
-    # list item type, from the signature tools/gen_signatures.py writes out
+    # base class's type parameter
     banktranlist = BANKTRANLIST(stmttrn, stmttrn, dtstart=now, dtend=now)
     assert_type(banktranlist[0], STMTTRN)
-    BANKTRANLIST(dtstart=now, dtend=now)
     BANKTRANLIST(ledgerbal, dtstart=now, dtend=now)  # type: ignore[arg-type]
-    BANKTRANLIST(stmttrn, dtstart=now)  # type: ignore[call-arg]
-    BANKTRANLIST(stmttrn, dtstart="now", dtend=now)  # type: ignore[arg-type]
-    BANKTRANLIST(stmttrn, dtstart=now, dtend=now, bogus=1)  # type: ignore[call-arg]
-    # Inherited elements too
     INTRASYNCRQ(token="1", rejectifmissing=False)
-    INTRASYNCRQ(token="1")  # type: ignore[call-arg]
     # ElementList items
     TAX1099RQ(2019, 2020, acctnum="1")
     TAX1099RQ("2019")  # type: ignore[arg-type]
+    # Its keyword arguments aren't checked, since typed_init() can't be used
+    BANKTRANLIST(stmttrn, dtstart=now, bogus=1)
     STMTRS(
         curdef="USD",
         bankacctfrom=BANKACCTFROM(bankid="1", acctid="2", accttype="CHECKING"),

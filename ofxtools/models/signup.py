@@ -4,8 +4,6 @@ Activation and Account Information - OFX Section 8
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "ENROLLRQ",
     "ENROLLRS",
@@ -131,7 +129,6 @@ class ENROLLTRNRS(TrnRs):
 
 
 @final
-@typed_init
 class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     """
     OFX section 8.5.3
@@ -158,15 +155,6 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     ccacctinfo: ClassVar = ListAggregate(CCACCTINFO)
     bpacctinfo: ClassVar = ListAggregate(BPACCTINFO)
     invacctinfo: ClassVar = ListAggregate(INVACCTINFO)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO,
-            desc: str | None = None,
-            phone: str | None = None,
-        ) -> None: ...
     #  presacctinfo = ListAggregate(PRESACCTINFO)
 
     @classmethod
@@ -203,20 +191,11 @@ class ACCTINFORQ(Aggregate):
 
 
 @final
-@typed_init
 class ACCTINFORS(Aggregate[ACCTINFO]):
     """OFX section 8.5.2"""
 
     dtacctup: datetime.datetime
     acctinfo: ClassVar = ListAggregate(ACCTINFO)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: ACCTINFO,
-            dtacctup: datetime.datetime,
-        ) -> None: ...
 
     @override
     def __repr__(self) -> str:
@@ -325,39 +304,17 @@ class ACCTTRNRS(TrnRs):
 
 
 @final
-@typed_init
 class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
     """OFX section 8.6.4.1"""
 
     accttrnrq: ClassVar = ListAggregate(ACCTTRNRQ)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: ACCTTRNRQ,
-            token: str | None = None,
-            tokenonly: bool | None = None,
-            refresh: bool | None = None,
-            rejectifmissing: bool,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class ACCTSYNCRS(SyncRsList[ACCTTRNRS]):
     """OFX section 8.6.4.2"""
 
     accttrnrs: ClassVar = ListAggregate(ACCTTRNRS)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: ACCTTRNRS,
-            token: str,
-            lostsync: bool | None = None,
-        ) -> None: ...
 
 
 @final
@@ -418,43 +375,20 @@ class CHGUSERINFOTRNRS(TrnRs):
 
 
 @final
-@typed_init
 class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
     """OFX section 8.7.4.1"""
 
     chguserinfotrnrq: ClassVar = ListAggregate(CHGUSERINFOTRNRQ)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: CHGUSERINFOTRNRQ,
-            token: str | None = None,
-            tokenonly: bool | None = None,
-            refresh: bool | None = None,
-            rejectifmissing: bool,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
     """OFX section 8.7.4.2"""
 
     chguserinfotrnrs: ClassVar = ListAggregate(CHGUSERINFOTRNRS)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: CHGUSERINFOTRNRS,
-            token: str,
-            lostsync: bool | None = None,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class SIGNUPMSGSRQV1(
     Aggregate[ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ]
 ):
@@ -465,16 +399,8 @@ class SIGNUPMSGSRQV1(
     accttrnrq: ClassVar = ListAggregate(ACCTTRNRQ)
     chguserinfotrnrq: ClassVar = ListAggregate(CHGUSERINFOTRNRQ)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class SIGNUPMSGSRSV1(
     Aggregate[ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS]
 ):
@@ -484,13 +410,6 @@ class SIGNUPMSGSRSV1(
     acctinfotrnrs: ClassVar = ListAggregate(ACCTINFOTRNRS)
     accttrnrs: ClassVar = ListAggregate(ACCTTRNRS)
     chguserinfotrnrs: ClassVar = ListAggregate(CHGUSERINFOTRNRS)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS,
-        ) -> None: ...
 
 
 @final

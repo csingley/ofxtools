@@ -13,8 +13,8 @@ Don't forget to make datetimes timezone-aware.
 The models' constructors take each element as a keyword argument, and list
 items (e.g. the transactions in a ``BANKTRANLIST``) as positional arguments.  Type
 checkers such as mypy and pyright check these arguments against the models'
-annotations; values are also converted and validated when the models are
-created.
+annotations, except for the keyword arguments of models that hold list items.
+Values are also converted and validated when the models are created.
 
 As an example, we'll create a trivial bank statement response.  You can follow
 along in section 11.4.2.2 of the OFX spec.

@@ -4,8 +4,6 @@ Statement closing information - OFX Section 11.5
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "CLOSING",
     "STMTENDRQ",
@@ -73,22 +71,12 @@ class STMTENDRQ(Aggregate):
 
 
 @final
-@typed_init
 class STMTENDRS(Aggregate[CLOSING], WrapperIds):
     """OFX section 11.5.2"""
 
     curdef: CurrencyCode
     bankacctfrom: BANKACCTFROM
     closing: ClassVar = ListAggregate(CLOSING)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: CLOSING,
-            curdef: str,
-            bankacctfrom: BANKACCTFROM,
-        ) -> None: ...
 
 
 @final
@@ -164,22 +152,12 @@ class CCSTMTENDRQ(Aggregate):
 
 
 @final
-@typed_init
 class CCSTMTENDRS(Aggregate[CCCLOSING], WrapperIds):
     """OFX section 11.5.4"""
 
     curdef: CurrencyCode
     ccacctfrom: CCACCTFROM
     ccclosing: ClassVar = ListAggregate(CCCLOSING)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: CCCLOSING,
-            curdef: str,
-            ccacctfrom: CCACCTFROM,
-        ) -> None: ...
 
 
 @final
