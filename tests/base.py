@@ -533,7 +533,8 @@ class OfxTestCase:
 
     def testFromOfx(self):
         self.assertIsInstance(self.tree._root, ET.Element)
-        self._eqAggregate(self.aggregate, self.tree.convert())
+        converted = self.tree.convert(type(self.aggregate))
+        self._eqAggregate(self.aggregate, converted)
 
     def testToOfx(self):
         root = self.aggregate.to_etree()

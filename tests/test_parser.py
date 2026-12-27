@@ -7,12 +7,12 @@ from collections import namedtuple
 from io import BytesIO
 from tempfile import NamedTemporaryFile
 from unittest import TestCase
-from unittest.mock import MagicMock, call, patch, sentinel
-from xml.etree.ElementTree import Element
+from unittest.mock import MagicMock, Mock, call, patch, sentinel
+from xml.etree.ElementTree import Element, SubElement
 
 # local imports
 from ofxtools.header import OFXHeaderV1
-from ofxtools.models import OFX
+from ofxtools.models import OFX, STATUS
 from ofxtools.Parser import OFXTree, ParseError, TreeBuilder
 
 # Container for results of TreeBuilderRegexTestCase._parsetag()
@@ -659,10 +659,24 @@ class OFXTreeTestCase(TestCase):
         self.tree._root = Element("FAKE")
 
         # OFXTree.convert() returns an OFX instance constructed from its root
-        with patch("ofxtools.Parser.Aggregate") as MockAggregate:
+        fake_ofx = Mock(spec=OFX)
+        with patch(
+            "ofxtools.Parser.Aggregate.from_etree", return_value=fake_ofx
+        ) as from_etree:
             ofx = self.tree.convert()
-            MockAggregate.from_etree.assert_called_once_with(self.tree._root)
-            self.assertEqual(ofx, MockAggregate.from_etree())
+            from_etree.assert_called_once_with(self.tree._root)
+            self.assertIs(ofx, fake_ofx)
+
+    def test_convert_other_root(self):
+        # A root other than OFX needs its class passed to convert()
+        self.tree._root = Element("STATUS")
+        SubElement(self.tree._root, "CODE").text = "0"
+        SubElement(self.tree._root, "SEVERITY").text = "INFO"
+        with self.assertRaisesRegex(TypeError, "Expected OFX, got STATUS"):
+            self.tree.convert()
+        self.assertIsInstance(self.tree.convert(STATUS), STATUS)
+        with self.assertRaisesRegex(TypeError, "Expected OFX, got STATUS"):
+            self.tree.convert(OFX)
 
     def test_convert_unparsed(self):
         # Calling OFXTree.convert() without first calling OFXTree.parse()

@@ -29,16 +29,35 @@ __all__ = ["OFXTree", "TreeBuilder", "ParseError"]
 
 
 # stdlib imports
+import argparse
 import contextlib
 import logging
+import os
 import re
 import xml.etree.ElementTree as ET
-from typing import Any, cast
+from typing import TYPE_CHECKING, BinaryIO, Protocol, TypeVar, cast, overload
+
+if TYPE_CHECKING:
+    from _typeshed import FileDescriptorOrPath, SupportsRead
+
+    # What ElementTree.parse() accepts as its source
+    Source = FileDescriptorOrPath | SupportsRead[bytes] | SupportsRead[str]
 
 # local imports
 from ofxtools.header import OFXHeaderType, parse_header
 from ofxtools.models.base import Aggregate
+from ofxtools.models.ofx import OFX
 from ofxtools.utils import override
+
+_A = TypeVar("_A", bound=Aggregate)
+
+
+class Feeder(Protocol):
+    """A parser for OFXTree.parse(): e.g. ``TreeBuilder``, or ElementTree's ``XMLParser``"""
+
+    def feed(self, data: str, /) -> None: ...
+    def close(self) -> object: ...
+
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +94,7 @@ class OFXTree(ET.ElementTree):
     _root: ET.Element | None = None
 
     @override
-    def parse(self, source: Any, parser: Any = None) -> ET.Element:
+    def parse(self, source: Source, parser: Feeder | None = None) -> ET.Element:
         """
         Deserialize OFX document into tree of `ElementTree.Element` instances.
 
@@ -84,7 +103,7 @@ class OFXTree(ET.ElementTree):
 
         Overrides ElementTree.ElementTree.parse().
         """
-        logger.info(f"Parsing OFX from {source}")
+        logger.info("Parsing OFX from %s", source)
         # Stash the converted OFX header
         header, message = self._read(source)
         self.header = header
@@ -105,7 +124,7 @@ class OFXTree(ET.ElementTree):
         return root
 
     @staticmethod
-    def _read(source: Any) -> tuple[OFXHeaderType, str]:
+    def _read(source: Source) -> tuple[OFXHeaderType, str]:
         """
         Validate/convert OFX header and return it as an instance of
         `ofxtools.header.OFXHeader{V1, V2}`, along with message body as `str`.
@@ -113,26 +132,36 @@ class OFXTree(ET.ElementTree):
         Factored out from `parse()` to facilitate unit testing.
         """
         with contextlib.ExitStack() as stack:
-            if not hasattr(source, "read"):
+            if isinstance(source, (str, bytes, os.PathLike, int)):
                 source = stack.enter_context(open(source, "rb"))
-            if hasattr(source, "mode") and "b" not in source.mode:
+            elif "b" not in getattr(source, "mode", "b"):
                 raise ValueError("Source must be opened in binary mode")
-            header, message = parse_header(source)
+            # A binary file object, as far as can be checked
+            header, message = parse_header(cast(BinaryIO, source))
         return header, message
 
-    def convert(self) -> Any:
+    @overload
+    def convert(self) -> OFX: ...
+    @overload
+    def convert(self, cls: type[_A]) -> _A: ...
+    def convert(self, cls: type[Aggregate] = OFX) -> Aggregate:
         """
         Transform tree of `ElementTree.Element` instances into hierarchy of
         `ofxtools.models.base.Aggregate` & `ofxtools.Types.Element` instances.
 
-        For a parsed OFX document, returns an ``ofxtools.models.OFX`` instance;
-        the return type is ``Any`` because the class depends on the parsed data.
-        Annotate the result (e.g. ``ofx: OFX = tree.convert()``) for static
-        type checking.
+        Returns an ``ofxtools.models.OFX`` instance, as a parsed OFX document
+        yields.  To convert a tree with another root, pass the ``Aggregate``
+        class expected, e.g. ``tree.convert(STMTRS)``.  Raises ``TypeError``
+        if the result isn't an instance of that class.
         """
         if not isinstance(self._root, ET.Element):
             raise ValueError("Must first call parse() to have data to convert")
         instance = Aggregate.from_etree(self._root)
+        if not isinstance(instance, cls):
+            raise TypeError(
+                f"Expected {cls.__name__}, got {type(instance).__name__}; "
+                + "pass the expected class to convert()"
+            )
         return instance
 
 
@@ -192,8 +221,7 @@ class TreeBuilder(ET.TreeBuilder):
                 self._feedmatch(tag, text, closetag)
             except ParseError as err:
                 # Report the position of the error
-                msg = err.args[0]
-                msg += f" - position=[{match.start()}:{match.end()}]"
+                msg = f"{err} - position=[{match.start()}:{match.end()}]"
                 raise ParseError(msg)
 
     def _feedmatch(self, tag: str, text: str | None, closetag: str | None) -> None:
@@ -263,12 +291,18 @@ def main(*files: str) -> None:
 LOG_LEVELS = {0: logging.WARNING, 1: logging.INFO, 2: logging.DEBUG}
 
 
-if __name__ == "__main__":
-    from argparse import ArgumentParser
+class _Args(argparse.Namespace):
+    """Parsed command line of ``python -m ofxtools.Parser``"""
 
+    # Set by ArgumentParser.parse_args()
+    file: list[str]  # pyright: ignore[reportUninitializedInstanceVariable]
+    verbose: int  # pyright: ignore[reportUninitializedInstanceVariable]
+
+
+if __name__ == "__main__":
     from ofxtools.config import configure_logging
 
-    argparser = ArgumentParser(description="Parse OFX data; dump transactions")
+    argparser = argparse.ArgumentParser(description="Parse OFX data; dump transactions")
     argparser.add_argument("file", nargs="+", help="OFX file(s)")
     argparser.add_argument(
         "--verbose",
@@ -277,7 +311,7 @@ if __name__ == "__main__":
         default=0,
         help="Give more output (option can be repeated)",
     )
-    args = argparser.parse_args()
+    args = argparser.parse_args(namespace=_Args())
     log_level = LOG_LEVELS.get(args.verbose, logging.DEBUG)
     configure_logging(log_level)
     main(*args.file)
