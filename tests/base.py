@@ -1,6 +1,7 @@
 """Common classes reused by unit tests in this package"""
 
 # stdlib imports
+import inspect
 import itertools
 import unittest
 import xml.etree.ElementTree as ET
@@ -17,7 +18,74 @@ from ofxtools.utils import classproperty, indent
 
 
 class TestAggregate:
+    """
+    Generic tests for an ``Aggregate`` subclass, driven by the data a test
+    class supplies (``etree``, ``aggregate``, ``requiredElements`` and so on).
+
+    A concrete test class (one that's also a ``unittest.TestCase``) gets only
+    the generic tests that have something to check for it; see
+    ``__init_subclass__()``.
+    """
+
     __test__ = False
+
+    # Generic tests that check nothing unless the test class supplies this data
+    _needs_data = {
+        "testRequired": "requiredElements",
+        "testOptional": "optionalElements",
+        "testOneOf": "oneOfs",
+        "testUnsupported": "unsupported",
+    }
+    # Generic tests that check only the default unless the test class
+    # overrides this classproperty
+    _needs_override = {
+        "testValidSoup": "validSoup",
+        "testInvalidSoup": "invalidSoup",
+    }
+    # Generic tests of Aggregate.from_etree()'s handling of unknown and private
+    # tags, which test_models_base.py tests directly.  Run them only for a
+    # model with its own groom(), which renames tags before from_etree() sees
+    # them.
+    _needs_groom = ("testExtraElement", "testPrivateTagElement")
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if not issubclass(cls, unittest.TestCase):
+            return  # Abstract mixin, e.g. TrnrqTestCase
+
+        def keep(test, wanted):
+            # A test the class defines itself is always kept.  Otherwise set
+            # it to None, which unittest and pytest don't collect.
+            if test in cls.__dict__ and cls.__dict__[test] is not None:
+                return
+            setattr(cls, test, getattr(TestAggregate, test) if wanted else None)
+
+        def supplied(attr):
+            try:
+                return bool(getattr(cls, attr))
+            except Exception:
+                return True  # Let the test run, and fail, rather than hide it
+
+        def overridden(attr):
+            default = TestAggregate.__dict__[attr]
+            return inspect.getattr_static(cls, attr) is not default
+
+        def grooms():
+            # The model is named after the test class, e.g. MFINFO for
+            # MfinfoTestCase.  (Its ``aggregate`` may not be buildable yet,
+            # if it uses test classes defined further down the module.)
+            name = cls.__name__.removesuffix("TestCase").upper()
+            model = getattr(ofxtools.models, name, None)
+            if not (isinstance(model, type) and issubclass(model, Aggregate)):
+                return True
+            return model.groom is not Aggregate.groom
+
+        for test, attr in cls._needs_data.items():
+            keep(test, supplied(attr))
+        for test, attr in cls._needs_override.items():
+            keep(test, overridden(attr))
+        for test in cls._needs_groom:
+            keep(test, grooms())
 
     # Here "Element" refers to ``xml.etree.ElementTree.Element``,
     # not ``ofxtools.Types.Element`` (i.e. includes both Aggregates & Elements)
