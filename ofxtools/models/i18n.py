@@ -20,7 +20,7 @@ from ofxtools.Types import Decimal, OneOf, SubAggregate
 from ofxtools.utils import override
 
 # 3-letter language codes
-ISO639_2: tuple[str, ...] = (
+ISO639_2 = (
     "AAR",
     "ABK",
     "ACE",
@@ -495,7 +495,8 @@ ISO639_2: tuple[str, ...] = (
     "ZZA",
 )
 
-LANG_CODES = ISO639_2
+# Typed as str: pyright infers Any for a OneOf of this many literals
+LANG_CODES: tuple[str, ...] = ISO639_2
 
 # Currency codes
 ISO4217 = (
@@ -695,7 +696,8 @@ ISO4217 = (
     "CNH",
 )
 
-CURRENCY_CODES = ISO4217
+# Typed as str: pyright infers Any for a OneOf of this many literals
+CURRENCY_CODES: tuple[str, ...] = ISO4217
 
 # 2-letter Country codes
 ISO3166_1a2 = (
@@ -1204,7 +1206,8 @@ ISO3166_1a3 = (
     "ZWE",
 )
 
-COUNTRY_CODES = ISO3166_1a3
+# Typed as str: pyright infers Any for a OneOf of this many literals
+COUNTRY_CODES: tuple[str, ...] = ISO3166_1a3
 
 
 @final

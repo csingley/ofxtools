@@ -39,7 +39,6 @@ import re
 import warnings
 from collections.abc import Mapping
 from typing import (
-    Any,
     Generic,
     Literal,
     SupportsIndex,
@@ -56,13 +55,13 @@ from ofxtools.utils import TZS, UTC, gmt_offset, override
 # Python type of the value an ``Element`` yields when read from a model instance,
 # e.g. ``decimal.Decimal`` for ``Decimal(required=True)`` or
 # ``decimal.Decimal | None`` for ``Decimal()``.
-_T = TypeVar("_T")
+_T = TypeVar("_T", covariant=True)
 # Type of the values allowed by ``OneOf``
 _V = TypeVar("_V")
 # ``Aggregate`` subclass referenced by ``SubAggregate``
 _A = TypeVar("_A")
 # ``Element`` subclass; returned when the descriptor is accessed on the class
-_E = TypeVar("_E", bound="Element[Any]")
+_E = TypeVar("_E", bound="Element[object]")
 
 
 class OFXTypeWarning(UserWarning):
@@ -767,7 +766,7 @@ class Time(DateTime[_T]):
                 )
 
 
-class ListElement(Element[Any]):
+class ListElement(Element[object]):
     """
     ``Element`` that can be repeated on the parent ``Aggregate``.
 
@@ -780,9 +779,9 @@ class ListElement(Element[Any]):
     not as an instance attribute, so this descriptor isn't typed by value.
     """
 
-    def __init__(self, converter: Element[Any], *, required: bool = False) -> None:
+    def __init__(self, converter: Element[object], *, required: bool = False) -> None:
         super().__init__(required=required)
-        self.converter: Element[Any] = converter
+        self.converter: Element[object] = converter
 
     @override
     def __repr__(self) -> str:
@@ -843,7 +842,7 @@ class SubAggregate(Element[_T]):
         raise TypeError(f"'{value}' is not an instance of {self.aggregate_type}")
 
 
-class ListAggregate(SubAggregate[Any]):
+class ListAggregate(SubAggregate[object]):
     """
     ``SubAggregate`` that can be repeated on the parent ``Aggregate``.
 
