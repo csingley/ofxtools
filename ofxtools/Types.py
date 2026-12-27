@@ -37,6 +37,7 @@ import datetime
 import decimal
 import re
 import warnings
+from collections.abc import Mapping
 from typing import Any, Generic, Literal, TypeVar, final, overload
 from xml.sax import saxutils
 
@@ -574,7 +575,7 @@ class DateTime(Element[_T]):
                     + f"can't convert to {self.__type__}"
                 )
 
-    def _convert_str(self, value: str) -> datetime.datetime:
+    def _convert_str(self, value: str) -> datetime.datetime | datetime.time:
         match = self.regex.match(value)
         if match is None:
             raise OFXSpecError(
@@ -593,7 +594,7 @@ class DateTime(Element[_T]):
 
         # OFX time formats give milliseconds, but datetime.datetime wants microseconds
         intmatches["microsecond"] = 1000 * intmatches.pop("millisecond")
-        return self._normalize_to_gmt(self.__type__(**intmatches), gmt_offset)  # type: ignore[arg-type]
+        return self._from_fields(intmatches, gmt_offset)
 
     def _parse_gmt_offset(
         self, hours: str | None, minutes: str | None, tz_name: str | None
@@ -616,9 +617,19 @@ class DateTime(Element[_T]):
             gmt_offset = -gmt_offset
         return gmt_offset
 
-    def _normalize_to_gmt(
-        self, value: datetime.datetime, gmt_offset: datetime.timedelta
-    ) -> datetime.datetime:
+    def _from_fields(
+        self, fields: Mapping[str, int], gmt_offset: datetime.timedelta
+    ) -> datetime.datetime | datetime.time:
+        """Build the GMT value from the parsed fields and their GMT offset."""
+        value = datetime.datetime(
+            fields["year"],
+            fields["month"],
+            fields["day"],
+            fields["hour"],
+            fields["minute"],
+            fields["second"],
+            fields["microsecond"],
+        )
         return (value - gmt_offset).replace(tzinfo=utils.UTC)
 
     @override
@@ -701,18 +712,18 @@ class Time(DateTime[_T]):
                 )
 
     @override
-    def _normalize_to_gmt(  # type: ignore[override]
-        self, value: datetime.time, gmt_offset: datetime.timedelta
+    def _from_fields(
+        self, fields: Mapping[str, int], gmt_offset: datetime.timedelta
     ) -> datetime.time:
         # Can't directly subtract datetime.timedelta from datetime.time
         dt = datetime.datetime(
             1999,
             6,
             8,
-            value.hour,
-            value.minute,
-            value.second,
-            microsecond=value.microsecond,
+            fields["hour"],
+            fields["minute"],
+            fields["second"],
+            microsecond=fields["microsecond"],
         )
         return (dt - gmt_offset).time().replace(tzinfo=utils.UTC)
 
@@ -842,7 +853,7 @@ class Unsupported(Element[None]):
 
     # Reads as None on the class as well as on instances
     @override
-    def __get__(self, obj: Any, objtype: Any = None) -> None:  # type: ignore[override]
+    def __get__(self, obj: Any, objtype: Any = None) -> None:  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         return None
 
     @override

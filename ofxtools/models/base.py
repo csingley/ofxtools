@@ -259,8 +259,8 @@ class Aggregate(list[_I], Generic[_I]):
             raise OFXSpecError(f"ofxtools.models doesn't define {elem.tag}")
 
         logger.info(f"Converting <{elem.tag}> to {SubClass.__name__}")
-        instance = SubClass._convert(elem)
-        return instance  # type: ignore[no-any-return]
+        instance: Aggregate = SubClass._convert(elem)
+        return instance
 
     @classmethod
     def _convert(cls, elem: ET.Element) -> Aggregate:
@@ -470,11 +470,11 @@ class Aggregate(list[_I], Generic[_I]):
         ]
 
     @override
-    def __hash__(self) -> int:  # type: ignore[override]
+    def __hash__(self) -> int:  # type: ignore[override]  # pyright: ignore[reportIncompatibleVariableOverride]
         """
         Aggregate subclasses list, so it inherits list's __hash__ = None.
-        We need instances to be hashable so they can serve as descriptor
-        keys in Types.Element.__get__/__set__.
+        Keep instances hashable by identity, as they have always been, so
+        they can still be used in sets and as dict keys.
         """
         return object.__hash__(self)
 

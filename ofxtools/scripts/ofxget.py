@@ -660,17 +660,17 @@ def _merge_acctinfo(args: ArgsType, markup: BytesIO) -> None:
     acctinfos: list[AcctInfo] = sorted(extract_acctinfos(markup), key=sortKey)
 
     def parse_acctinfos(clsName: str, acctinfos: Any) -> Any:
-        dispatcher: dict[str, Callable[..., Any]] = {
+        dispatcher: dict[str, Callable[[Any], ParsedAcctinfo]] = {
             "BANKACCTINFO": parse_bankacctinfos,
             "CCACCTINFO": parse_ccacctinfos,
             "INVACCTINFO": parse_invacctinfos,
         }
 
-        def _noop(_acctinfos: Any) -> Any:
+        def _noop(_acctinfos: Any) -> ParsedAcctinfo:
             return {}
 
         parser_fn = dispatcher.get(clsName, _noop)
-        return parser_fn(acctinfos)  # type: ignore[no-untyped-call]
+        return parser_fn(acctinfos)
 
     parsed_args: list[ParsedAcctinfo] = [
         parse_acctinfos(clsnm, infos)
@@ -961,26 +961,25 @@ CONFIGURABLE = CONFIGURABLE_SRVR
 CONFIGURABLE.update(CONFIGURABLE_USER)
 
 
-def read_config(cfg: configparser.ConfigParser, section: str) -> Mapping[str, ArgType]:
+def read_config(cfg: configparser.ConfigParser, section: str) -> dict[str, ArgType]:
     logger.info(f"Loading {cfg.__class__.__name__}")
-    args: Mapping[str, ArgType] = {}
+    args: dict[str, ArgType] = {}
     if section not in cfg:
         return args
 
     proxy = cfg[section]
-    handlers: dict[type | None, Callable[[str], ArgType | None]] = {
+    handlers: dict[type, Callable[[str], ArgType | None]] = {
         bool: proxy.getboolean,
         int: proxy.getint,
         list: proxy.getlist,
         str: proxy.get,
-        None: lambda x: None,
     }
 
-    args = {
-        opt: handlers[CONFIGURABLE.get(opt, None)](opt)  # type: ignore[misc]
-        for opt in proxy
-        if opt in CONFIGURABLE
-    }
+    for opt in proxy:
+        if opt in CONFIGURABLE:
+            value = handlers[CONFIGURABLE[opt]](opt)
+            if value is not None:
+                args[opt] = value
     logger.debug(f"Loaded {args}")
 
     return args
@@ -1105,7 +1104,7 @@ def merge_config(
     else:
         user_cfg = {}
     logger.debug(f"Configs: {user_cfg}")
-    merged: ArgsType = ChainMap(_args, user_cfg, DEFAULTS)  # type: ignore[arg-type]
+    merged: ArgsType = ChainMap(_args, user_cfg, DEFAULTS)
     #  logger.debug(f"CLI args merged with user configs and defaults: {extrargs(merged)}")
 
     if not (

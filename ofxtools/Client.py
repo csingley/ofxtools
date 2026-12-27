@@ -872,14 +872,18 @@ class OFXClient:
             logger.info("Using requests lib to post request")
             with requests.Session() as sess:
                 if self.persist_cookies:
-                    sess.cookies = self.cookiejar  # type: ignore[assignment]
+                    # Share our jar, so cookies the server sets persist between
+                    # requests; requests accepts any CookieJar, though its stubs
+                    # declare its RequestsCookieJar subclass
+                    sess.cookies = self.cookiejar  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]
 
                 # Replace session default headers entirely rather than merging
                 # via the headers= kwarg. Some FIs (e.g. Amex) validate HTTP
                 # header ordering and reject requests where User-Agent is not
                 # the first header — which happens when requests prepends its
                 # own defaults before ours.
-                sess.headers = self.http_headers  # type: ignore[assignment]
+                sess.headers.clear()
+                sess.headers.update(self.http_headers)
 
                 response = sess.request(
                     method="POST",

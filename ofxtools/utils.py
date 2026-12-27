@@ -37,9 +37,13 @@ _T = TypeVar("_T")
 class classproperty(property):
     """Descriptor that makes a classmethod behave like a property."""
 
+    # Unlike property, also returns the value when read from the class
     @override
-    def __get__(self, cls: Any, owner: type) -> Any:  # type: ignore[override]
-        return self.fget.__get__(None, owner)()  # type: ignore[union-attr]
+    def __get__(self, cls: Any, owner: type) -> Any:  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        fget = self.fget
+        if fget is None:
+            raise AttributeError("classproperty has no getter")
+        return fget.__get__(None, owner)()
 
 
 def fixpath(path: str) -> str:
