@@ -852,7 +852,7 @@ class OFXClientV1TestCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cachedir = Path(tmp) / "fiprofiles"
             with (
-                patch("ofxtools.config.DATADIR", Path(tmp)),
+                patch("ofxtools.Client.DATADIR", Path(tmp)),
                 patch(
                     "ofxtools.Client.OFXClient.post_request",
                     side_effect=AssertionError("unexpected network request"),

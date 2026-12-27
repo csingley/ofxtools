@@ -42,8 +42,7 @@ from typing import Any, Generic, Literal, TypeVar, final, overload
 from xml.sax import saxutils
 
 # local imports
-from ofxtools import utils
-from ofxtools.utils import override
+from ofxtools.utils import TZS, UTC, gmt_offset, override
 
 # Python type of the value an ``Element`` yields when read from a model instance,
 # e.g. ``decimal.Decimal`` for ``Decimal(required=True)`` or
@@ -605,17 +604,17 @@ class DateTime(Element[_T]):
             # Interactive Brokers sends invalid date/time data formatted like
             #  YYYYMMDDHHMMSS.XXX[-:TZ]
             # If we can't parse hours, try to infer from TZ name
-            if tz_name not in utils.TZS:
+            if tz_name not in TZS:
                 raise ValueError(
                     f"Can't parse timezone '{tz_name}' into a valid GMT offset"
                 )
-            gmt_offset_hours = utils.TZS[tz_name]
+            gmt_offset_hours = TZS[tz_name]
 
-        gmt_offset = utils.gmt_offset(gmt_offset_hours, int(minutes or 0))
+        offset = gmt_offset(gmt_offset_hours, int(minutes or 0))
         # int("-0") is 0, so an offset such as "-0.30" loses its sign above
         if gmt_offset_hours == 0 and hours is not None and hours.startswith("-"):
-            gmt_offset = -gmt_offset
-        return gmt_offset
+            offset = -offset
+        return offset
 
     def _from_fields(
         self, fields: Mapping[str, int], gmt_offset: datetime.timedelta
@@ -630,7 +629,7 @@ class DateTime(Element[_T]):
             fields["second"],
             fields["microsecond"],
         )
-        return (value - gmt_offset).replace(tzinfo=utils.UTC)
+        return (value - gmt_offset).replace(tzinfo=UTC)
 
     @override
     def _unconvert(self, value: Any) -> Any:
@@ -725,7 +724,7 @@ class Time(DateTime[_T]):
             fields["second"],
             microsecond=fields["microsecond"],
         )
-        return (dt - gmt_offset).time().replace(tzinfo=utils.UTC)
+        return (dt - gmt_offset).time().replace(tzinfo=UTC)
 
     @override
     def _unconvert(self, value: Any) -> Any:

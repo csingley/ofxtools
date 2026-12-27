@@ -24,8 +24,8 @@ For example:
 ...                    org="B1", fid="10898",
 ...                    version=220, prettyprint=True,
 ...                    bankid="111000614")
->>> dtstart = datetime.datetime(2015, 1, 1, tzinfo=ofxtools.utils.UTC)
->>> dtend = datetime.datetime(2015, 1, 31, tzinfo=ofxtools.utils.UTC)
+>>> dtstart = datetime.datetime(2015, 1, 1, tzinfo=ofxtools.UTC)
+>>> dtend = datetime.datetime(2015, 1, 31, tzinfo=ofxtools.UTC)
 >>> s0 = StmtRq(acctid="1", accttype="CHECKING", dtstart=dtstart, dtend=dtend)
 >>> s1 = StmtRq(acctid="2", accttype="SAVINGS", dtstart=dtstart, dtend=dtend)
 >>> c0 = CcStmtEndRq(acctid="3", dtstart=dtstart, dtend=dtend)
@@ -80,7 +80,7 @@ else:
 
 
 # local imports
-from ofxtools import config, utils
+from ofxtools.config import DATADIR
 from ofxtools.header import make_header
 from ofxtools.models import ACCTINFORQ, ACCTINFOTRNRQ
 from ofxtools.models.bank import (
@@ -124,7 +124,7 @@ from ofxtools.models.tax1099 import (
     TAX1099TRNRQ,
 )
 from ofxtools.Parser import OFXTree
-from ofxtools.utils import UTC, override
+from ofxtools.utils import UTC, override, tostring_unclosed_elements
 
 AUTH_PLACEHOLDER = f"{'anonymous':0<32}"
 
@@ -241,7 +241,7 @@ class OFXClient:
             bankid="111000614",
         )
         import datetime
-        dtstart = datetime.datetime(2024, 1, 1, tzinfo=ofxtools.utils.UTC)
+        dtstart = datetime.datetime(2024, 1, 1, tzinfo=ofxtools.UTC)
         rq = StmtRq(acctid="123456789", accttype="CHECKING", dtstart=dtstart)
         response = client.request_statements("s3cr3t", rq)
     """
@@ -511,7 +511,7 @@ class OFXClient:
         Pass ``persist=False`` to leave the on-disk profile cache unchanged.
         """
         filename = f"{self.org}-{self.fid}.profrs"
-        persistdir = config.DATADIR / "fiprofiles"
+        persistdir = DATADIR / "fiprofiles"
         persistpath = persistdir / filename
 
         if persistpath.exists():
@@ -959,7 +959,7 @@ class OFXClient:
                 raise ValueError(
                     f"OFX version {version} requires ending tags for elements"
                 )
-            body = utils.tostring_unclosed_elements(tree)
+            body = tostring_unclosed_elements(tree)
         else:
             # ``method="html"`` skips the initial XML declaration
             body = ET.tostring(tree, encoding="utf_8", method="html")

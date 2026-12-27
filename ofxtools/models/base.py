@@ -8,7 +8,7 @@ XML elements whose only content is other elements; they don't themselves
 have text content.
 
 Aggregates may contain other aggregates (which relationship is implemented
-by the ``Types.SubAggregate`` and ``ListAggregate`` classes) and/or data-bearing
+by the ``SubAggregate`` and ``ListAggregate`` classes) and/or data-bearing
 "Elements", i.e. leaf nodes, which are defined in ``ofxtools.Types``.
 
 Names of all Aggregate classes must be ALL CAPS, following the convention of
@@ -42,7 +42,13 @@ else:
 import ofxtools.models
 
 # local imports
-from ofxtools import Types
+from ofxtools.Types import (
+    Element,
+    ListAggregate,
+    ListElement,
+    SubAggregate,
+    Unsupported,
+)
 from ofxtools.utils import override
 
 logger = logging.getLogger(__name__)
@@ -98,9 +104,9 @@ class Aggregate(list[_I], Generic[_I]):
     elements but no direct text data.
 
     Each concrete subclass corresponds to one OFX aggregate tag (named in ALL
-    CAPS per the spec).  Class attributes are either ``Types.Element``
-    descriptors (leaf data nodes) or ``Types.SubAggregate`` /
-    ``Types.ListAggregate`` descriptors (nested aggregate references).
+    CAPS per the spec).  Class attributes are either ``Element``
+    descriptors (leaf data nodes) or ``SubAggregate`` /
+    ``ListAggregate`` descriptors (nested aggregate references).
 
     ``Aggregate`` subclasses ``list`` to hold variable-count child aggregates
     declared with ``ListAggregate``; singular children declared with
@@ -318,7 +324,7 @@ class Aggregate(list[_I], Generic[_I]):
                 value: str | Aggregate | None = None
             elif attrname not in cls.subaggregates:
                 # Element - extract as string; type conversion happens in
-                # ``ofxtools.Types.Element.__set__()`` during __init__.
+                # ``ofxtools.Element.__set__()`` during __init__.
                 # Use the class spec (not elem.text) to discriminate text
                 # elements from aggregates so empty elements (<MEMO></MEMO>
                 # or <MEMO/>) are handled correctly.
@@ -372,7 +378,7 @@ class Aggregate(list[_I], Generic[_I]):
         list_processed = False
 
         for attr, type_ in self.spec.items():
-            if isinstance(type_, (Types.ListAggregate, Types.ListElement)):
+            if isinstance(type_, (ListAggregate, ListElement)):
                 # All list members are assumed to be contiguous in the class
                 # definition. Process all contained sequence items on first
                 # encounter; skip for subsequent list attrs of the same class.
@@ -425,30 +431,29 @@ class Aggregate(list[_I], Generic[_I]):
         for base in reversed(cls.mro()):
             superdict.update(vars(base))
         cls._superdict = superdict
-        cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Types.Element)}
+        cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Element)}
         cls.spec_no_listaggregates = {
             k: v
             for k, v in superdict.items()
-            if isinstance(v, Types.Element)
-            and not isinstance(v, (Types.ListAggregate, Types.ListElement))
+            if isinstance(v, Element)
+            and not isinstance(v, (ListAggregate, ListElement))
         }
         cls.elements = {
             k: v
             for k, v in superdict.items()
-            if isinstance(v, Types.Element)
-            and not isinstance(v, (Types.SubAggregate, Types.Unsupported))
+            if isinstance(v, Element) and not isinstance(v, (SubAggregate, Unsupported))
         }
         cls.subaggregates = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.SubAggregate)
+            k: v for k, v in superdict.items() if isinstance(v, SubAggregate)
         }
         cls.unsupported = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.Unsupported)
+            k: v for k, v in superdict.items() if isinstance(v, Unsupported)
         }
         cls.listaggregates = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.ListAggregate)
+            k: v for k, v in superdict.items() if isinstance(v, ListAggregate)
         }
         cls.listelements = {
-            k: v for k, v in superdict.items() if isinstance(v, Types.ListElement)
+            k: v for k, v in superdict.items() if isinstance(v, ListElement)
         }
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -525,7 +530,7 @@ class ElementList(Aggregate[_I]):
         super()._init_class_attrs()
         # Override: listaggregates returns ListElements instead of ListAggregates
         cls.listaggregates = {
-            k: v for k, v in cls._superdict.items() if isinstance(v, Types.ListElement)
+            k: v for k, v in cls._superdict.items() if isinstance(v, ListElement)
         }
 
     @override
