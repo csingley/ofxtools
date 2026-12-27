@@ -69,7 +69,7 @@ testpaths = ["tests"]
 source = ["ofxtools"]
 
 [tool.mypy]
-files = ["ofxtools", "tests/typing"]
+files = ["ofxtools", "tests/typing", "tools"]
 strict = true
 
 [tool.ruff.lint]
