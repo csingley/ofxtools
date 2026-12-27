@@ -99,6 +99,7 @@ BoolSetting = Literal[
     "nokeyring",
     "nonewfileuid",
     "skipprofile",
+    "pdf",
 ]
 IntSetting = Literal["verbose", "version"]
 StrSetting = Literal[
@@ -580,6 +581,12 @@ def add_tax_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
         help="Account # of recipient, if different than tax ID",
     )
     group.add_argument("--recid", dest="recid", help="ID of recipient")
+    group.add_argument(
+        "--pdf",
+        dest="pdf",
+        action="store_true",
+        help="Ask for a PDF of each form too",
+    )
 
     return group
 
@@ -912,6 +919,7 @@ def request_tax1099(args: ArgsType) -> None:
         *args["years"],
         acctnum=args["acctnum"],
         recid=args["recid"],
+        include_pdf=args["pdf"],
         dryrun=args["dryrun"],
         gen_newfileuid=not args["nonewfileuid"],
         skip_profile=args["skipprofile"],
@@ -986,6 +994,7 @@ DEFAULTS: dict[str, object] = {
     "years": [],
     "acctnum": "",
     "recid": "",
+    "pdf": False,
     "dryrun": False,
     "unsafe": False,
     "write": False,

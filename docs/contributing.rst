@@ -135,6 +135,27 @@ In this case, we employ the awkwardly-named
 exactly one of each sequence of attribute names must be passed to
 ``Aggregate.__init__()``.  Note the lower-case naming.
 
+Occasionally the spec gives one tag different structures under different
+parents.  For example, the OFX Tax Extension's ``PAYERADDR`` lists the payer's
+name first in most forms, but last in ``TAX1099G_V100`` and a few others.
+Since the class name is the tag, the second structure needs a class of its own
+under another name, which declares the tag it really has:
+
+.. code:: python
+
+    @final
+    @typed_init
+    class PAYERADDRESSTYPE(Aggregate):
+        """Payer name and address, name last"""
+
+        ofxtag: ClassVar[str] = "PAYERADDR"
+        ...
+
+The parent annotates its attribute with that class
+(``payeraddr: PAYERADDRESSTYPE | None = None``), and ``Aggregate`` parses the
+child with the class its parent declares.  A tag on its own still means the
+class named for it.
+
 With ``XFERINFO`` in hand, defining the request aggregate (``INTRARQ``) is simple.
 
 .. image:: intrarq.png

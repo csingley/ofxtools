@@ -608,6 +608,7 @@ class OFXClient:
         *taxyears: int | str,
         acctnum: str | None = None,
         recid: str | None = None,
+        include_pdf: bool = False,
         gen_newfileuid: bool = True,
         dryrun: bool = False,
         timeout: float | None = None,
@@ -615,6 +616,8 @@ class OFXClient:
     ) -> BinaryIO:
         """
         Request US federal income tax form 1099 (TAX1099RQ)
+
+        ``include_pdf`` asks the server to send a PDF of each form too.
         """
         url = self._url_from_profile(dryrun, skip_profile, timeout, gen_newfileuid)
         logger.info("Creating tax 1099 request")
@@ -624,6 +627,7 @@ class OFXClient:
             *(int(year) for year in taxyears),
             acctnum=acctnum or None,
             recid=recid or None,
+            includepdfattachments=True if include_pdf else None,
         )
         msgs = TAX1099MSGSRQV1(TAX1099TRNRQ(trnuid=self.uuid(), tax1099rq=rq))
 

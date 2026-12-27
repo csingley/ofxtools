@@ -935,6 +935,16 @@ class OFXClientV1TestCase(unittest.TestCase):
             data,
         )
 
+    def testRequestTax1099IncludePdf(self):
+        data = self._testRequest(
+            self.client.request_tax1099, "t0ps3kr1t", 2025, include_pdf=True
+        )
+        self.assertIn(
+            "<TAX1099RQ><TAXYEAR>2025</TAXYEAR>"
+            "<INCLUDEPDFATTACHMENTS>Y</INCLUDEPDFATTACHMENTS></TAX1099RQ>",
+            data,
+        )
+
 
 class OFXClientV2TestCase(unittest.TestCase):
     def testUnclosedTagsOFXv2(self):

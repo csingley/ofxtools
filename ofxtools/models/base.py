@@ -174,6 +174,13 @@ class Aggregate(list[_I], Generic[_I]):
     # Set by the typed_init() decorator
     _typed_init: ClassVar[bool] = False
 
+    # The OFX tag this class reads and writes: by default its class name.
+    # Declare it in the class body for a class whose tag another class
+    # already has, e.g. where the spec gives one tag different structures in
+    # different parents.  Such a class isn't found by tag alone: only as the
+    # declared type of a parent's attribute.
+    ofxtag: ClassVar[str]
+
     # Validation constraints used by ``validate_args()``.
 
     # Aggregate MAY have at most child from  `optionalMutexes``
@@ -377,8 +384,12 @@ class Aggregate(list[_I], Generic[_I]):
                 # or <MEMO/>) are handled correctly.
                 value = child.text
             else:
-                # Aggregate - recurse
-                value = Aggregate.from_etree(child)
+                # Aggregate - recurse, with the class this one declares
+                declared = cls.subaggregates[attrname].aggregate_type
+                if issubclass(declared, Aggregate) and declared.ofxtag == child.tag:
+                    value = declared._convert(child)
+                else:
+                    value = Aggregate.from_etree(child)
 
             if is_listmember:
                 args.append(value)
@@ -421,7 +432,7 @@ class Aggregate(list[_I], Generic[_I]):
         Convert self and children to `ElementTree.Element` hierarchy
         """
         cls = self.__class__
-        root = ET.Element(cls.__name__)
+        root = ET.Element(cls.ofxtag)
         groups = cls._list_groups()
 
         for attr, type_ in self.spec.items():
@@ -604,7 +615,12 @@ class Aggregate(list[_I], Generic[_I]):
         super().__init_subclass__(**kwargs)
         cls._declare_annotated()
         cls._init_class_attrs()
-        if cls.__module__.startswith("ofxtools.models.") and cls.__name__.isupper():
+        cls.ofxtag = cls.__dict__.get("ofxtag", cls.__name__)
+        if (
+            cls.__module__.startswith("ofxtools.models.")
+            and cls.__name__.isupper()
+            and cls.ofxtag == cls.__name__
+        ):
             _models_by_tag[cls.__name__] = cls
 
     @property
@@ -838,3 +854,5 @@ class ElementList(Aggregate[_I]):
 # cover Aggregate and ElementList since they are not their own subclasses.
 Aggregate._init_class_attrs()  # pyright: ignore[reportPrivateUsage]
 ElementList._init_class_attrs()  # pyright: ignore[reportPrivateUsage]
+Aggregate.ofxtag = "Aggregate"
+ElementList.ofxtag = "ElementList"

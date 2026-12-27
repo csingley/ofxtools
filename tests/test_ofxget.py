@@ -732,6 +732,7 @@ class MakeArgParserTestCase(unittest.TestCase):
         args["years"] = [2017, 2018]
         args["acctnum"] = "12345"
         args["recid"] = "67890"
+        args["pdf"] = True
 
         with patch("getpass.getpass") as fake_getpass:
             with patch("builtins.print") as mock_print:
@@ -755,6 +756,7 @@ class MakeArgParserTestCase(unittest.TestCase):
                         {
                             "acctnum": "12345",
                             "recid": "67890",
+                            "include_pdf": True,
                             "dryrun": False,
                             "gen_newfileuid": True,
                             "skip_profile": False,
