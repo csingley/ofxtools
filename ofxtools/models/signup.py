@@ -40,9 +40,10 @@ __all__ = [
 
 
 # stdlib imports
+import datetime
 import itertools
 import operator
-from typing import final
+from typing import Annotated, ClassVar, Literal, final, get_args
 
 from ofxtools.models.bank import (
     BANKACCTFROM,
@@ -52,45 +53,47 @@ from ofxtools.models.bank import (
     CCACCTINFO,
     CCACCTTO,
 )
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.billpay import BPACCTINFO
-from ofxtools.models.common import MSGSETCORE, SVCSTATUSES
-from ofxtools.models.i18n import COUNTRY_CODES
+from ofxtools.models.common import MSGSETCORE, SvcStatus
+from ofxtools.models.i18n import CountryCode
 from ofxtools.models.invest import INVACCTFROM, INVACCTINFO, INVACCTTO
 from ofxtools.models.wrapperbases import SyncRqList, SyncRsList, TrnRq, TrnRs
 
 # local imports
-from ofxtools.Types import Bool, DateTime, ListAggregate, OneOf, String, SubAggregate
+from ofxtools.Types import Length, ListAggregate
 from ofxtools.utils import override
 
 # Enums used in aggregate validation
-SVCS = ("BANKSVC", "BPSVC", "INVSVC", "PRESSVC")
+Svc = Literal["BANKSVC", "BPSVC", "INVSVC", "PRESSVC"]
+SVCS: tuple[Svc, ...] = get_args(Svc)
 
 
 @final
+@typed_init
 class ENROLLRQ(Aggregate):
     """OFX section 8.4.2"""
 
-    firstname = String(32, required=True)
-    middlename = String(32)
-    lastname = String(32, required=True)
-    addr1 = String(32, required=True)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32, required=True)
-    state = String(5, required=True)
-    postalcode = String(11, required=True)
-    country = OneOf(*COUNTRY_CODES)
-    dayphone = String(32)
-    evephone = String(32)
-    email = String(80, required=True)
-    userid = String(32)
-    taxid = String(32)
-    securityname = String(32)
-    datebirth = DateTime()
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    invacctfrom = SubAggregate(INVACCTFROM)
+    firstname: Annotated[str, Length(32)]
+    middlename: Annotated[str | None, Length(32)] = None
+    lastname: Annotated[str, Length(32)]
+    addr1: Annotated[str, Length(32)]
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str, Length(32)]
+    state: Annotated[str, Length(5)]
+    postalcode: Annotated[str, Length(11)]
+    country: CountryCode | None = None
+    dayphone: Annotated[str | None, Length(32)] = None
+    evephone: Annotated[str | None, Length(32)] = None
+    email: Annotated[str, Length(80)]
+    userid: Annotated[str | None, Length(32)] = None
+    taxid: Annotated[str | None, Length(32)] = None
+    securityname: Annotated[str | None, Length(32)] = None
+    datebirth: datetime.datetime | None = None
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    invacctfrom: INVACCTFROM | None = None
 
     optionalMutexes = [
         ["bankacctfrom", "ccacctfrom"],
@@ -100,26 +103,29 @@ class ENROLLRQ(Aggregate):
 
 
 @final
+@typed_init
 class ENROLLRS(Aggregate):
     """OFX section 8.4.3"""
 
-    temppass = String(32)
-    userid = String(32)
-    dtexpire = DateTime()
+    temppass: Annotated[str | None, Length(32)] = None
+    userid: Annotated[str | None, Length(32)] = None
+    dtexpire: datetime.datetime | None = None
 
 
 @final
+@typed_init
 class ENROLLTRNRQ(TrnRq):
     """OFX section 8.4.2"""
 
-    enrollrq = SubAggregate(ENROLLRQ, required=True)
+    enrollrq: ENROLLRQ
 
 
 @final
+@typed_init
 class ENROLLTRNRS(TrnRs):
     """OFX section 8.4.3"""
 
-    enrollrs = SubAggregate(ENROLLRS)
+    enrollrs: ENROLLRS | None = None
 
 
 @final
@@ -143,12 +149,12 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     </xsd:sequence>
     """
 
-    desc = String(80)
-    phone = String(32)
-    bankacctinfo = ListAggregate(BANKACCTINFO)
-    ccacctinfo = ListAggregate(CCACCTINFO)
-    bpacctinfo = ListAggregate(BPACCTINFO)
-    invacctinfo = ListAggregate(INVACCTINFO)
+    desc: Annotated[str | None, Length(80)] = None
+    phone: Annotated[str | None, Length(32)] = None
+    bankacctinfo: ClassVar = ListAggregate(BANKACCTINFO)
+    ccacctinfo: ClassVar = ListAggregate(CCACCTINFO)
+    bpacctinfo: ClassVar = ListAggregate(BPACCTINFO)
+    invacctinfo: ClassVar = ListAggregate(INVACCTINFO)
     #  presacctinfo = ListAggregate(PRESACCTINFO)
 
     @classmethod
@@ -177,18 +183,19 @@ class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
 
 
 @final
+@typed_init
 class ACCTINFORQ(Aggregate):
     """OFX section 8.5.1"""
 
-    dtacctup = DateTime(required=True)
+    dtacctup: datetime.datetime
 
 
 @final
 class ACCTINFORS(Aggregate[ACCTINFO]):
     """OFX section 8.5.2"""
 
-    dtacctup = DateTime(required=True)
-    acctinfo = ListAggregate(ACCTINFO)
+    dtacctup: datetime.datetime
+    acctinfo: ClassVar = ListAggregate(ACCTINFO)
 
     @override
     def __repr__(self) -> str:
@@ -196,40 +203,44 @@ class ACCTINFORS(Aggregate[ACCTINFO]):
 
 
 @final
+@typed_init
 class ACCTINFOTRNRQ(TrnRq):
     """OFX section 8.5"""
 
-    acctinforq = SubAggregate(ACCTINFORQ, required=True)
+    acctinforq: ACCTINFORQ
 
 
 @final
+@typed_init
 class ACCTINFOTRNRS(TrnRs):
     """OFX section 8.5.2"""
 
-    acctinfors = SubAggregate(ACCTINFORS)
+    acctinfors: ACCTINFORS | None = None
 
 
 @final
+@typed_init
 class SVCADD(Aggregate):
     """OFX section 8.6.1.1"""
 
-    bankacctto = SubAggregate(BANKACCTTO)
-    ccacctto = SubAggregate(CCACCTTO)
-    invacctto = SubAggregate(INVACCTTO)
+    bankacctto: BANKACCTTO | None = None
+    ccacctto: CCACCTTO | None = None
+    invacctto: INVACCTTO | None = None
 
     requiredMutexes = [["bankacctto", "ccacctto", "invacctto"]]
 
 
 @final
+@typed_init
 class SVCCHG(Aggregate):
     """OFX section 8.6.1.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    invacctfrom = SubAggregate(INVACCTFROM)
-    bankacctto = SubAggregate(BANKACCTTO)
-    ccacctto = SubAggregate(CCACCTTO)
-    invacctto = SubAggregate(INVACCTTO)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    invacctfrom: INVACCTFROM | None = None
+    bankacctto: BANKACCTTO | None = None
+    ccacctto: CCACCTTO | None = None
+    invacctto: INVACCTTO | None = None
 
     requiredMutexes = [
         ["bankacctfrom", "ccacctfrom", "invacctfrom"],
@@ -238,134 +249,143 @@ class SVCCHG(Aggregate):
 
 
 @final
+@typed_init
 class SVCDEL(Aggregate):
     """OFX section 8.6.1.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    invacctfrom = SubAggregate(INVACCTFROM)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    invacctfrom: INVACCTFROM | None = None
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom", "invacctfrom"]]
 
 
 @final
+@typed_init
 class ACCTRQ(Aggregate):
     """OFX section 8.6.1"""
 
-    svcadd = SubAggregate(SVCADD)
-    svcchg = SubAggregate(SVCCHG)
-    svcdel = SubAggregate(SVCDEL)
-    svc = OneOf(*SVCS, required=True)
+    svcadd: SVCADD | None = None
+    svcchg: SVCCHG | None = None
+    svcdel: SVCDEL | None = None
+    svc: Svc
 
     requiredMutexes = [["svcadd", "svcchg", "svcdel"]]
 
 
 @final
+@typed_init
 class ACCTRS(Aggregate):
     """OFX section 8.6.2"""
 
-    svcadd = SubAggregate(SVCADD)
-    svcchg = SubAggregate(SVCCHG)
-    svcdel = SubAggregate(SVCDEL)
-    svc = OneOf(*SVCS, required=True)
-    svcstatus = OneOf(*SVCSTATUSES, required=True)
+    svcadd: SVCADD | None = None
+    svcchg: SVCCHG | None = None
+    svcdel: SVCDEL | None = None
+    svc: Svc
+    svcstatus: SvcStatus
 
     requiredMutexes = [["svcadd", "svcchg", "svcdel"]]
 
 
 @final
+@typed_init
 class ACCTTRNRQ(TrnRq):
     """OFX section 8.6.1"""
 
-    acctrq = SubAggregate(ACCTRQ, required=True)
+    acctrq: ACCTRQ
 
 
 @final
+@typed_init
 class ACCTTRNRS(TrnRs):
     """OFX section 8.6.2"""
 
-    acctrs = SubAggregate(ACCTRS)
+    acctrs: ACCTRS | None = None
 
 
 @final
 class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
     """OFX section 8.6.4.1"""
 
-    accttrnrq = ListAggregate(ACCTTRNRQ)
+    accttrnrq: ClassVar = ListAggregate(ACCTTRNRQ)
 
 
 @final
 class ACCTSYNCRS(SyncRsList[ACCTTRNRS]):
     """OFX section 8.6.4.2"""
 
-    accttrnrs = ListAggregate(ACCTTRNRS)
+    accttrnrs: ClassVar = ListAggregate(ACCTTRNRS)
 
 
 @final
+@typed_init
 class CHGUSERINFORQ(Aggregate):
     """OFX section 8.7.1"""
 
-    firstname = String(32)
-    middlename = String(32)
-    lastname = String(32)
-    addr1 = String(32)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32)
-    state = String(5)
-    postalcode = String(11)
-    country = OneOf(*COUNTRY_CODES)
-    dayphone = String(32)
-    evephone = String(32)
-    email = String(80)
+    firstname: Annotated[str | None, Length(32)] = None
+    middlename: Annotated[str | None, Length(32)] = None
+    lastname: Annotated[str | None, Length(32)] = None
+    addr1: Annotated[str | None, Length(32)] = None
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str | None, Length(32)] = None
+    state: Annotated[str | None, Length(5)] = None
+    postalcode: Annotated[str | None, Length(11)] = None
+    country: CountryCode | None = None
+    dayphone: Annotated[str | None, Length(32)] = None
+    evephone: Annotated[str | None, Length(32)] = None
+    email: Annotated[str | None, Length(80)] = None
 
 
 @final
+@typed_init
 class CHGUSERINFORS(Aggregate):
     """OFX section 8.7.2"""
 
-    firstname = String(32)
-    middlename = String(32)
-    lastname = String(32)
-    addr1 = String(32)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32)
-    state = String(5)
-    postalcode = String(11)
-    country = OneOf(*COUNTRY_CODES)
-    dayphone = String(32)
-    evephone = String(32)
-    email = String(80)
-    dtinfochg = DateTime(required=True)
+    firstname: Annotated[str | None, Length(32)] = None
+    middlename: Annotated[str | None, Length(32)] = None
+    lastname: Annotated[str | None, Length(32)] = None
+    addr1: Annotated[str | None, Length(32)] = None
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str | None, Length(32)] = None
+    state: Annotated[str | None, Length(5)] = None
+    postalcode: Annotated[str | None, Length(11)] = None
+    country: CountryCode | None = None
+    dayphone: Annotated[str | None, Length(32)] = None
+    evephone: Annotated[str | None, Length(32)] = None
+    email: Annotated[str | None, Length(80)] = None
+    dtinfochg: datetime.datetime
 
 
 @final
+@typed_init
 class CHGUSERINFOTRNRQ(TrnRq):
     """OFX section 8.7"""
 
-    chguserinforq = SubAggregate(CHGUSERINFORQ, required=True)
+    chguserinforq: CHGUSERINFORQ
 
 
 @final
+@typed_init
 class CHGUSERINFOTRNRS(TrnRs):
     """OFX section 8.7"""
 
-    chguserinfors = SubAggregate(CHGUSERINFORS)
+    chguserinfors: CHGUSERINFORS | None = None
 
 
 @final
 class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
     """OFX section 8.7.4.1"""
 
-    chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
+    chguserinfotrnrq: ClassVar = ListAggregate(CHGUSERINFOTRNRQ)
 
 
 @final
 class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
     """OFX section 8.7.4.2"""
 
-    chguserinfotrnrs = ListAggregate(CHGUSERINFOTRNRS)
+    chguserinfotrnrs: ClassVar = ListAggregate(CHGUSERINFOTRNRS)
 
 
 @final
@@ -374,10 +394,10 @@ class SIGNUPMSGSRQV1(
 ):
     """OFX section 8.1"""
 
-    enrolltrnrq = ListAggregate(ENROLLTRNRQ)
-    acctinfotrnrq = ListAggregate(ACCTINFOTRNRQ)
-    accttrnrq = ListAggregate(ACCTTRNRQ)
-    chguserinfotrnrq = ListAggregate(CHGUSERINFOTRNRQ)
+    enrolltrnrq: ClassVar = ListAggregate(ENROLLTRNRQ)
+    acctinfotrnrq: ClassVar = ListAggregate(ACCTINFOTRNRQ)
+    accttrnrq: ClassVar = ListAggregate(ACCTTRNRQ)
+    chguserinfotrnrq: ClassVar = ListAggregate(CHGUSERINFOTRNRQ)
 
 
 @final
@@ -386,44 +406,48 @@ class SIGNUPMSGSRSV1(
 ):
     """OFX section 8.1"""
 
-    enrolltrnrs = ListAggregate(ENROLLTRNRS)
-    acctinfotrnrs = ListAggregate(ACCTINFOTRNRS)
-    accttrnrs = ListAggregate(ACCTTRNRS)
-    chguserinfotrnrs = ListAggregate(CHGUSERINFOTRNRS)
+    enrolltrnrs: ClassVar = ListAggregate(ENROLLTRNRS)
+    acctinfotrnrs: ClassVar = ListAggregate(ACCTINFOTRNRS)
+    accttrnrs: ClassVar = ListAggregate(ACCTTRNRS)
+    chguserinfotrnrs: ClassVar = ListAggregate(CHGUSERINFOTRNRS)
 
 
 @final
+@typed_init
 class CLIENTENROLL(Aggregate):
     """OFX section 8.8"""
 
-    acctrequired = Bool(required=True)
+    acctrequired: bool
 
 
 @final
+@typed_init
 class WEBENROLL(Aggregate):
     """OFX section 8.8"""
 
-    url = String(255, required=True)
+    url: Annotated[str, Length(255)]
 
 
 @final
+@typed_init
 class OTHERENROLL(Aggregate):
     """OFX section 8.8"""
 
-    message = String(80, required=True)
+    message: Annotated[str, Length(80)]
 
 
 @final
+@typed_init
 class SIGNUPMSGSETV1(Aggregate):
     """OFX section 8.8"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    clientenroll = SubAggregate(CLIENTENROLL)
-    webenroll = SubAggregate(WEBENROLL)
-    otherenroll = SubAggregate(OTHERENROLL)
-    chguserinfo = Bool(required=True)
-    availaccts = Bool(required=True)
-    clientactreq = Bool(required=True)
+    msgsetcore: MSGSETCORE
+    clientenroll: CLIENTENROLL | None = None
+    webenroll: WEBENROLL | None = None
+    otherenroll: OTHERENROLL | None = None
+    chguserinfo: bool
+    availaccts: bool
+    clientactreq: bool
 
     optionalMutexes = [
         ["clientenroll", "webenroll"],
@@ -433,7 +457,8 @@ class SIGNUPMSGSETV1(Aggregate):
 
 
 @final
+@typed_init
 class SIGNUPMSGSET(Aggregate):
     """OFX section 8.8"""
 
-    signupmsgsetv1 = SubAggregate(SIGNUPMSGSETV1, required=True)
+    signupmsgsetv1: SIGNUPMSGSETV1

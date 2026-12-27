@@ -6,6 +6,7 @@ from __future__ import annotations
 
 __all__ = [
     "LOANPMTFREQUENCIES",
+    "LoanPmtFrequency",
     "INCPOS",
     "INVSTMTRQ",
     "INVBAL",
@@ -31,32 +32,25 @@ __all__ = [
 
 import datetime
 import decimal
-from typing import final
+from typing import Annotated, ClassVar, Literal, final, get_args
 
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
-from ofxtools.models.base import Aggregate
-from ofxtools.models.i18n import CURRENCY_CODES
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.i18n import CurrencyCode
 from ofxtools.models.invest.acct import INVACCTFROM
 from ofxtools.models.invest.openorders import INVOOLIST
 from ofxtools.models.invest.positions import INVPOSLIST
 from ofxtools.models.invest.securities import SECID
 from ofxtools.models.invest.transactions import INVTRANLIST
-from ofxtools.models.wrapperbases import TrnRq, TrnRs
+from ofxtools.models.wrapperbases import TrnRq, TrnRs, WrapperIds
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
-    Integer,
+    Length,
     ListAggregate,
-    NagString,
-    OneOf,
-    String,
-    SubAggregate,
 )
 from ofxtools.utils import all_equal, override
 
 #  OFX section 13.9.3
-LOANPMTFREQUENCIES = (
+LoanPmtFrequency = Literal[
     "WEEKLY",
     "BIWEEKLY",
     "TWICEMONTHLY",
@@ -67,89 +61,96 @@ LOANPMTFREQUENCIES = (
     "SEMIANNUALLY",
     "ANNUALLY",
     "OTHER",
-)
+]
+LOANPMTFREQUENCIES: tuple[LoanPmtFrequency, ...] = get_args(LoanPmtFrequency)
 
 
 @final
+@typed_init
 class INCPOS(Aggregate):
     """OFX section 13.9.1.2"""
 
-    dtasof = DateTime()
-    include = Bool(required=True)
+    dtasof: datetime.datetime | None = None
+    include: bool
 
 
 @final
+@typed_init
 class INVSTMTRQ(Aggregate):
     """OFX section 13.9.1.2"""
 
-    invacctfrom = SubAggregate(INVACCTFROM, required=True)
-    inctran = SubAggregate(INCTRAN)
-    incoo = Bool(required=True)
-    incpos = SubAggregate(INCPOS, required=True)
-    incbal = Bool(required=True)
-    inc401k = Bool()
-    inc401kbal = Bool()
-    inctranimg = Bool()
+    invacctfrom: INVACCTFROM
+    inctran: INCTRAN | None = None
+    incoo: bool
+    incpos: INCPOS
+    incbal: bool
+    inc401k: bool | None = None
+    inc401kbal: bool | None = None
+    inctranimg: bool | None = None
 
 
 @final
+@typed_init
 class INVBAL(Aggregate):
     """OFX section 13.9.2.7"""
 
-    availcash = Decimal(required=True)
-    marginbalance = Decimal(required=True)
-    shortbalance = Decimal(required=True)
-    buypower = Decimal()
-    ballist = SubAggregate(BALLIST)
+    availcash: decimal.Decimal
+    marginbalance: decimal.Decimal
+    shortbalance: decimal.Decimal
+    buypower: decimal.Decimal | None = None
+    ballist: BALLIST | None = None
 
 
 @final
+@typed_init
 class INV401KBAL(Aggregate):
     """OFX section 13.9.2.9"""
 
-    cashbal = Decimal()
-    pretax = Decimal()
-    aftertax = Decimal()
-    match = Decimal()
-    profitsharing = Decimal()
-    rollover = Decimal()
-    othervest = Decimal()
-    othernonvest = Decimal()
-    total = Decimal(required=True)
-    ballist = SubAggregate(BALLIST)
+    cashbal: decimal.Decimal | None = None
+    pretax: decimal.Decimal | None = None
+    aftertax: decimal.Decimal | None = None
+    match: decimal.Decimal | None = None
+    profitsharing: decimal.Decimal | None = None
+    rollover: decimal.Decimal | None = None
+    othervest: decimal.Decimal | None = None
+    othernonvest: decimal.Decimal | None = None
+    total: decimal.Decimal
+    ballist: BALLIST | None = None
 
 
 @final
+@typed_init
 class MATCHINFO(Aggregate):
     """OFX section 13.9.3"""
 
-    matchpct = Decimal(required=True)
-    maxmatchamt = Decimal()
-    maxmatchpct = Decimal()
-    startofyear = DateTime()
-    basematchamt = Decimal()
-    basematchpct = Decimal()
+    matchpct: decimal.Decimal
+    maxmatchamt: decimal.Decimal | None = None
+    maxmatchpct: decimal.Decimal | None = None
+    startofyear: datetime.datetime | None = None
+    basematchamt: decimal.Decimal | None = None
+    basematchpct: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class CONTRIBSECURITY(Aggregate):
     """OFX section 13.9.3"""
 
-    secid = SubAggregate(SECID, required=True)
-    pretaxcontribpct = Decimal()
-    pretaxcontribamt = Decimal()
-    aftertaxcontribpct = Decimal()
-    aftertaxcontribamt = Decimal()
-    matchcontribpct = Decimal()
-    matchcontribamt = Decimal()
-    profitsharingcontribpct = Decimal()
-    profitsharingcontribamt = Decimal()
-    rollovercontribpct = Decimal()
-    rollovercontribamt = Decimal()
-    othervestpct = Decimal()
-    othervestamt = Decimal()
-    othernonvestpct = Decimal()
-    othernonvestamt = Decimal()
+    secid: SECID
+    pretaxcontribpct: decimal.Decimal | None = None
+    pretaxcontribamt: decimal.Decimal | None = None
+    aftertaxcontribpct: decimal.Decimal | None = None
+    aftertaxcontribamt: decimal.Decimal | None = None
+    matchcontribpct: decimal.Decimal | None = None
+    matchcontribamt: decimal.Decimal | None = None
+    profitsharingcontribpct: decimal.Decimal | None = None
+    profitsharingcontribamt: decimal.Decimal | None = None
+    rollovercontribpct: decimal.Decimal | None = None
+    rollovercontribamt: decimal.Decimal | None = None
+    othervestpct: decimal.Decimal | None = None
+    othervestamt: decimal.Decimal | None = None
+    othernonvestpct: decimal.Decimal | None = None
+    othernonvestamt: decimal.Decimal | None = None
 
     @classmethod
     @override
@@ -173,7 +174,7 @@ class CONTRIBSECURITY(Aggregate):
 class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
-    contribsecurity = ListAggregate(CONTRIBSECURITY)
+    contribsecurity: ClassVar = ListAggregate(CONTRIBSECURITY)
 
     @classmethod
     @override
@@ -186,124 +187,133 @@ class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
 
 
 @final
+@typed_init
 class VESTINFO(Aggregate):
     """OFX section 13.9.3"""
 
-    vestdate = DateTime()
-    vestpct = Decimal(required=True)
+    vestdate: datetime.datetime | None = None
+    vestpct: decimal.Decimal
 
 
 @final
+@typed_init
 class LOANINFO(Aggregate):
     """OFX section 13.9.3"""
 
-    loanid = String(32, required=True)
-    loandesc = String(32)
-    initialloanbal = Decimal()
-    loanstartdate = DateTime()
-    currentloanbal = Decimal(required=True)
-    dtasof = DateTime(required=True)
-    loanrate = Decimal()
-    loanpmtamt = Decimal()
-    loanpmtfreq = OneOf(*LOANPMTFREQUENCIES)
-    loanpmtsinitial = Integer(5)
-    loanpmtsremaining = Integer(5)
-    loanmaturitydate = DateTime()
-    loantotalprojinterest = Decimal()
-    loaninteresttodate = Decimal()
-    loannextpmtdate = DateTime()
+    loanid: Annotated[str, Length(32)]
+    loandesc: Annotated[str | None, Length(32)] = None
+    initialloanbal: decimal.Decimal | None = None
+    loanstartdate: datetime.datetime | None = None
+    currentloanbal: decimal.Decimal
+    dtasof: datetime.datetime
+    loanrate: decimal.Decimal | None = None
+    loanpmtamt: decimal.Decimal | None = None
+    loanpmtfreq: LoanPmtFrequency | None = None
+    loanpmtsinitial: Annotated[int | None, Length(5)] = None
+    loanpmtsremaining: Annotated[int | None, Length(5)] = None
+    loanmaturitydate: datetime.datetime | None = None
+    loantotalprojinterest: decimal.Decimal | None = None
+    loaninteresttodate: decimal.Decimal | None = None
+    loannextpmtdate: datetime.datetime | None = None
 
 
-class Inv401kSubaccountMixin:
-    pretax: Decimal[decimal.Decimal | None] = Decimal()
-    aftertax: Decimal[decimal.Decimal | None] = Decimal()
-    match: Decimal[decimal.Decimal | None] = Decimal()
-    profitsharing: Decimal[decimal.Decimal | None] = Decimal()
-    rollover: Decimal[decimal.Decimal | None] = Decimal()
-    othervest: Decimal[decimal.Decimal | None] = Decimal()
-    othernonvest: Decimal[decimal.Decimal | None] = Decimal()
-    total: Decimal[decimal.Decimal] = Decimal(required=True)
+@typed_init
+class Inv401kSubaccounts(Aggregate):
+    pretax: decimal.Decimal | None = None
+    aftertax: decimal.Decimal | None = None
+    match: decimal.Decimal | None = None
+    profitsharing: decimal.Decimal | None = None
+    rollover: decimal.Decimal | None = None
+    othervest: decimal.Decimal | None = None
+    othernonvest: decimal.Decimal | None = None
+    total: decimal.Decimal
 
 
-class CONTRIBUTIONS(Aggregate, Inv401kSubaccountMixin):
+@typed_init
+class CONTRIBUTIONS(Inv401kSubaccounts):
     """OFX section 13.9.3.1"""
 
 
-class WITHDRAWALS(Aggregate, Inv401kSubaccountMixin):
+@typed_init
+class WITHDRAWALS(Inv401kSubaccounts):
     """OFX section 13.9.3.2"""
 
 
-class EARNINGS(Aggregate, Inv401kSubaccountMixin):
+@typed_init
+class EARNINGS(Inv401kSubaccounts):
     """OFX section 13.9.3.3"""
 
 
-class ToDateMixin:
-    dtstart: DateTime[datetime.datetime] = DateTime(required=True)
-    dtend: DateTime[datetime.datetime] = DateTime(required=True)
-    contributions: SubAggregate[CONTRIBUTIONS | None] = SubAggregate(CONTRIBUTIONS)
-    withdrawals: SubAggregate[WITHDRAWALS | None] = SubAggregate(WITHDRAWALS)
-    earnings: SubAggregate[EARNINGS | None] = SubAggregate(EARNINGS)
+@typed_init
+class ToDate(Aggregate):
+    """Base class for YEARTODATE, INCEPTODATE and PERIODTODATE"""
+
+    dtstart: datetime.datetime
+    dtend: datetime.datetime
+    contributions: CONTRIBUTIONS | None = None
+    withdrawals: WITHDRAWALS | None = None
+    earnings: EARNINGS | None = None
 
 
-class YEARTODATE(Aggregate, ToDateMixin):
+@typed_init
+class YEARTODATE(ToDate):
     """OFX section 13.9.3"""
 
 
-class INCEPTODATE(Aggregate, ToDateMixin):
+@typed_init
+class INCEPTODATE(ToDate):
     """OFX section 13.9.3"""
 
 
-class PERIODTODATE(Aggregate, ToDateMixin):
+@typed_init
+class PERIODTODATE(ToDate):
     """OFX section 13.9.3"""
 
 
 @final
+@typed_init
 class INV401KSUMMARY(Aggregate):
     """OFX section 13.9.3"""
 
-    yeartodate = SubAggregate(YEARTODATE, required=True)
-    inceptodate = SubAggregate(INCEPTODATE)
-    periodtodate = SubAggregate(PERIODTODATE)
+    yeartodate: YEARTODATE
+    inceptodate: INCEPTODATE | None = None
+    periodtodate: PERIODTODATE | None = None
 
 
 @final
 class INV401K(Aggregate[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
-    employername = NagString(32, required=True)
-    planid = String(32)
-    planjoindate = DateTime()
-    employercontactinfo = String(255)
-    brokercontactinfo = String(255)
-    deferpctpretax = Decimal()
-    deferpctaftertax = Decimal()
-    matchinfo = SubAggregate(MATCHINFO)
-    contribinfo = SubAggregate(CONTRIBINFO)
-    currentvestpct = Decimal()
-    vestinfo = ListAggregate(VESTINFO)
-    loaninfo = ListAggregate(LOANINFO)
-    inv401ksummary = SubAggregate(INV401KSUMMARY)
+    employername: Annotated[str, Length(32, strict=False)]
+    planid: Annotated[str | None, Length(32)] = None
+    planjoindate: datetime.datetime | None = None
+    employercontactinfo: Annotated[str | None, Length(255)] = None
+    brokercontactinfo: Annotated[str | None, Length(255)] = None
+    deferpctpretax: decimal.Decimal | None = None
+    deferpctaftertax: decimal.Decimal | None = None
+    matchinfo: MATCHINFO | None = None
+    contribinfo: CONTRIBINFO | None = None
+    currentvestpct: decimal.Decimal | None = None
+    vestinfo: ClassVar = ListAggregate(VESTINFO)
+    loaninfo: ClassVar = ListAggregate(LOANINFO)
+    inv401ksummary: INV401KSUMMARY | None = None
 
 
 @final
-class INVSTMTRS(Aggregate):
+@typed_init
+class INVSTMTRS(Aggregate, WrapperIds):
     """OFX section 13.9.2.1"""
 
-    dtasof = DateTime(required=True)
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    invacctfrom = SubAggregate(INVACCTFROM, required=True)
-    invtranlist = SubAggregate(INVTRANLIST)
-    invposlist = SubAggregate(INVPOSLIST)
-    invbal = SubAggregate(INVBAL)
-    invoolist = SubAggregate(INVOOLIST)
-    mktginfo = String(360)
-    inv401k = SubAggregate(INV401K)
-    inv401kbal = SubAggregate(INV401KBAL)
-
-    # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; None on instances obtained otherwise.
-    trnuid: str | None = None
-    cltcookie: str | None = None
+    dtasof: datetime.datetime
+    curdef: CurrencyCode
+    invacctfrom: INVACCTFROM
+    invtranlist: INVTRANLIST | None = None
+    invposlist: INVPOSLIST | None = None
+    invbal: INVBAL | None = None
+    invoolist: INVOOLIST | None = None
+    mktginfo: Annotated[str | None, Length(360)] = None
+    inv401k: INV401K | None = None
+    inv401kbal: INV401KBAL | None = None
 
     @property
     def account(self) -> INVACCTFROM:
@@ -323,17 +333,19 @@ class INVSTMTRS(Aggregate):
 
 
 @final
+@typed_init
 class INVSTMTTRNRQ(TrnRq):
     """OFX section 13.9.1.1"""
 
-    invstmtrq = SubAggregate(INVSTMTRQ, required=True)
+    invstmtrq: INVSTMTRQ
 
 
 @final
+@typed_init
 class INVSTMTTRNRS(TrnRs):
     """OFX section 13.9.2.1"""
 
-    invstmtrs = SubAggregate(INVSTMTRS)
+    invstmtrs: INVSTMTRS | None = None
 
     @property
     def statement(self) -> INVSTMTRS | None:

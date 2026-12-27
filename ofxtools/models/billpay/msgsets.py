@@ -2,13 +2,16 @@
 Bill pay message sets - OFX Section 12.11
 """
 
+from __future__ import annotations
+
 __all__ = ["BILLPAYMSGSRQV1", "BILLPAYMSGSRSV1", "BILLPAYMSGSETV1", "BILLPAYMSGSET"]
 
 
-from typing import final
+import datetime
+from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, ElementList
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.billpay.list import PAYEETRNRQ, PAYEETRNRS
 from ofxtools.models.billpay.mail import (
     PMTMAILSYNCRQ,
@@ -28,13 +31,10 @@ from ofxtools.models.billpay.sync import (
 )
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.Types import (
-    Bool,
-    Integer,
+    Length,
     ListAggregate,
     ListElement,
     OneOf,
-    SubAggregate,
-    Time,
 )
 
 DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
@@ -56,15 +56,15 @@ class BILLPAYMSGSRQV1(
 ):
     """OFX section 12.11.1.1"""
 
-    pmttrnrq = ListAggregate(PMTTRNRQ)
-    recpmttrnrq = ListAggregate(RECPMTTRNRQ)
-    payeetrnrq = ListAggregate(PAYEETRNRQ)
-    pmtinqtrnrq = ListAggregate(PMTINQTRNRQ)
-    pmtmailtrnrq = ListAggregate(PMTMAILTRNRQ)
-    pmtsyncrq = ListAggregate(PMTSYNCRQ)
-    recpmtsyncrq = ListAggregate(RECPMTSYNCRQ)
-    payeesyncrq = ListAggregate(PAYEESYNCRQ)
-    pmtmailsyncrq = ListAggregate(PMTMAILSYNCRQ)
+    pmttrnrq: ClassVar = ListAggregate(PMTTRNRQ)
+    recpmttrnrq: ClassVar = ListAggregate(RECPMTTRNRQ)
+    payeetrnrq: ClassVar = ListAggregate(PAYEETRNRQ)
+    pmtinqtrnrq: ClassVar = ListAggregate(PMTINQTRNRQ)
+    pmtmailtrnrq: ClassVar = ListAggregate(PMTMAILTRNRQ)
+    pmtsyncrq: ClassVar = ListAggregate(PMTSYNCRQ)
+    recpmtsyncrq: ClassVar = ListAggregate(RECPMTSYNCRQ)
+    payeesyncrq: ClassVar = ListAggregate(PAYEESYNCRQ)
+    pmtmailsyncrq: ClassVar = ListAggregate(PMTMAILSYNCRQ)
 
 
 @final
@@ -83,45 +83,46 @@ class BILLPAYMSGSRSV1(
 ):
     """OFX section 12.11.1.2"""
 
-    pmttrnrs = ListAggregate(PMTTRNRS)
-    recpmttrnrs = ListAggregate(RECPMTTRNRS)
-    payeetrnrs = ListAggregate(PAYEETRNRS)
-    pmtinqtrnrs = ListAggregate(PMTINQTRNRS)
-    pmtmailtrns = ListAggregate(PMTMAILTRNRS)
-    pmtsyncrs = ListAggregate(PMTSYNCRS)
-    recpmtsyncrs = ListAggregate(RECPMTSYNCRS)
-    payeesyncrs = ListAggregate(PAYEESYNCRS)
-    pmtmailsyncrs = ListAggregate(PMTMAILSYNCRS)
+    pmttrnrs: ClassVar = ListAggregate(PMTTRNRS)
+    recpmttrnrs: ClassVar = ListAggregate(RECPMTTRNRS)
+    payeetrnrs: ClassVar = ListAggregate(PAYEETRNRS)
+    pmtinqtrnrs: ClassVar = ListAggregate(PMTINQTRNRS)
+    pmtmailtrns: ClassVar = ListAggregate(PMTMAILTRNRS)
+    pmtsyncrs: ClassVar = ListAggregate(PMTSYNCRS)
+    recpmtsyncrs: ClassVar = ListAggregate(RECPMTSYNCRS)
+    payeesyncrs: ClassVar = ListAggregate(PAYEESYNCRS)
+    pmtmailsyncrs: ClassVar = ListAggregate(PMTMAILSYNCRS)
 
 
 @final
 class BILLPAYMSGSETV1(ElementList[str]):
     """OFX section 12.11.2"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
-    dayswith = Integer(3, required=True)
-    dfltdaystopay = Integer(3, required=True)
-    xferdayswith = Integer(3, required=True)
-    xferdfltdaystopay = Integer(3, required=True)
-    procdaysoff = ListElement(OneOf(*DAYS))
-    procendtm = Time(required=True)
-    modelwnd = Integer(3, required=True)
-    postprocwnd = Integer(3, required=True)
-    stsviamods = Bool(required=True)
-    pmtbyaddr = Bool(required=True)
-    pmtbyxfer = Bool(required=True)
-    pmtbypayeeid = Bool(required=True)
-    canaddpayee = Bool(required=True)
-    hasextdpmt = Bool(required=True)
-    canmodpmts = Bool(required=True)
-    canmodmdls = Bool(required=True)
-    difffirstpmt = Bool(required=True)
-    difflastpmt = Bool(required=True)
-    billpubcontext = Bool()
+    msgsetcore: MSGSETCORE
+    dayswith: Annotated[int, Length(3)]
+    dfltdaystopay: Annotated[int, Length(3)]
+    xferdayswith: Annotated[int, Length(3)]
+    xferdfltdaystopay: Annotated[int, Length(3)]
+    procdaysoff: ClassVar = ListElement(OneOf(*DAYS))
+    procendtm: datetime.time
+    modelwnd: Annotated[int, Length(3)]
+    postprocwnd: Annotated[int, Length(3)]
+    stsviamods: bool
+    pmtbyaddr: bool
+    pmtbyxfer: bool
+    pmtbypayeeid: bool
+    canaddpayee: bool
+    hasextdpmt: bool
+    canmodpmts: bool
+    canmodmdls: bool
+    difffirstpmt: bool
+    difflastpmt: bool
+    billpubcontext: bool | None = None
 
 
 @final
+@typed_init
 class BILLPAYMSGSET(Aggregate):
     """OFX section 12.11.2"""
 
-    billpaymsgsetv1 = SubAggregate(BILLPAYMSGSETV1, required=True)
+    billpaymsgsetv1: BILLPAYMSGSETV1

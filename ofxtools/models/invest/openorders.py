@@ -6,6 +6,7 @@ from __future__ import annotations
 
 __all__ = [
     "UNITTYPES",
+    "UnitType",
     "OO",
     "OOBUYDEBT",
     "OOBUYMF",
@@ -22,144 +23,155 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, ClassVar, Literal, final, get_args
+
+from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.bank import INV401KSOURCES
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
-from ofxtools.models.invest.acct import INVSUBACCTS
+from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
 from ofxtools.models.invest.transactions import (
-    BUYTYPES,
-    OPTBUYTYPES,
-    OPTSELLTYPES,
-    SELLTYPES,
+    BuyType,
+    OptBuyType,
+    OptSellType,
+    SellType,
 )
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
 )
 
-UNITTYPES = ("SHARES", "CURRENCY")
+UnitType = Literal["SHARES", "CURRENCY"]
+UNITTYPES: tuple[UnitType, ...] = get_args(UnitType)
 
 
 @final
+@typed_init
 class OO(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.5.1 - General open order aggregate"""
 
-    fitid = String(255, required=True)
-    srvrtid = String(10)
-    secid = SubAggregate(SECID, required=True)
-    dtplaced = DateTime(required=True)
-    units = Decimal(required=True)
-    subacct = OneOf(*INVSUBACCTS, required=True)
-    duration = OneOf("DAY", "GOODTILCANCEL", "IMMEDIATE", required=True)
-    restriction = OneOf("ALLORNONE", "MINUNITS", "NONE", required=True)
-    minunits = Decimal()
-    limitprice = Decimal()
-    stopprice = Decimal()
-    memo = String(255)
-    currency = SubAggregate(CURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    fitid: Annotated[str, Length(255)]
+    srvrtid: Annotated[str | None, Length(10)] = None
+    secid: SECID
+    dtplaced: datetime.datetime
+    units: decimal.Decimal
+    subacct: InvSubAcct
+    duration: Literal["DAY", "GOODTILCANCEL", "IMMEDIATE"]
+    restriction: Literal["ALLORNONE", "MINUNITS", "NONE"]
+    minunits: decimal.Decimal | None = None
+    limitprice: decimal.Decimal | None = None
+    stopprice: decimal.Decimal | None = None
+    memo: Annotated[str | None, Length(255)] = None
+    currency: CURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
 
 @final
+@typed_init
 class OOBUYDEBT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    auction = Bool(required=True)
-    dtauction = DateTime()
+    oo: OO
+    auction: bool
+    dtauction: datetime.datetime | None = None
 
 
 @final
+@typed_init
 class OOBUYMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    buytype = OneOf(*BUYTYPES, required=True)
-    unittype = OneOf(*UNITTYPES, required=True)
+    oo: OO
+    buytype: BuyType
+    unittype: UnitType
 
 
 @final
+@typed_init
 class OOBUYOPT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    optbuytype = OneOf(*OPTBUYTYPES, required=True)
+    oo: OO
+    optbuytype: OptBuyType
 
 
 @final
+@typed_init
 class OOBUYOTHER(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    unittype = OneOf(*UNITTYPES, required=True)
+    oo: OO
+    unittype: UnitType
 
 
 @final
+@typed_init
 class OOBUYSTOCK(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    buytype = OneOf(*BUYTYPES, required=True)
+    oo: OO
+    buytype: BuyType
 
 
 @final
+@typed_init
 class OOSELLDEBT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
+    oo: OO
 
 
 @final
+@typed_init
 class OOSELLMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    selltype = OneOf(*SELLTYPES, required=True)
-    unittype = OneOf(*UNITTYPES, required=True)
-    sellall = Bool(required=True)
+    oo: OO
+    selltype: SellType
+    unittype: UnitType
+    sellall: bool
 
 
 @final
+@typed_init
 class OOSELLOPT(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    optselltype = OneOf(*OPTSELLTYPES, required=True)
+    oo: OO
+    optselltype: OptSellType
 
 
 @final
+@typed_init
 class OOSELLOTHER(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    unittype = OneOf(*UNITTYPES, required=True)
+    oo: OO
+    unittype: UnitType
 
 
 @final
+@typed_init
 class OOSELLSTOCK(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    selltype = OneOf(*SELLTYPES, required=True)
+    oo: OO
+    selltype: SellType
 
 
 @final
+@typed_init
 class SWITCHMF(Aggregate):
     """OFX section 13.9.2.5.2"""
 
-    oo = SubAggregate(OO, required=True)
-    secid = SubAggregate(SECID, required=True)
-    unittype = OneOf(*UNITTYPES, required=True)
-    switchall = Bool(required=True)
+    oo: OO
+    secid: SECID
+    unittype: UnitType
+    switchall: bool
 
 
 @final
@@ -180,14 +192,14 @@ class INVOOLIST(
 ):
     """OFX section 13.9.2.2"""
 
-    oobuydebt = ListAggregate(OOBUYDEBT)
-    oobuymf = ListAggregate(OOBUYMF)
-    oobuyopt = ListAggregate(OOBUYOPT)
-    oobuyother = ListAggregate(OOBUYOTHER)
-    oobuystock = ListAggregate(OOBUYSTOCK)
-    ooselldebt = ListAggregate(OOSELLDEBT)
-    oosellmf = ListAggregate(OOSELLMF)
-    oosellopt = ListAggregate(OOSELLOPT)
-    oosellother = ListAggregate(OOSELLOTHER)
-    oosellstock = ListAggregate(OOSELLSTOCK)
-    switchmf = ListAggregate(SWITCHMF)
+    oobuydebt: ClassVar = ListAggregate(OOBUYDEBT)
+    oobuymf: ClassVar = ListAggregate(OOBUYMF)
+    oobuyopt: ClassVar = ListAggregate(OOBUYOPT)
+    oobuyother: ClassVar = ListAggregate(OOBUYOTHER)
+    oobuystock: ClassVar = ListAggregate(OOBUYSTOCK)
+    ooselldebt: ClassVar = ListAggregate(OOSELLDEBT)
+    oosellmf: ClassVar = ListAggregate(OOSELLMF)
+    oosellopt: ClassVar = ListAggregate(OOSELLOPT)
+    oosellother: ClassVar = ListAggregate(OOSELLOTHER)
+    oosellstock: ClassVar = ListAggregate(OOSELLSTOCK)
+    switchmf: ClassVar = ListAggregate(SWITCHMF)

@@ -6,8 +6,11 @@ from __future__ import annotations
 
 __all__ = [
     "INV401KSOURCES",
+    "Inv401kSource",
     "ACCTTYPES",
+    "AcctType",
     "TRNTYPES",
+    "TrnType",
     "BANKACCTFROM",
     "BANKACCTTO",
     "BANKACCTINFO",
@@ -33,34 +36,25 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+import decimal
+from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
-from ofxtools.models.base import Aggregate
-from ofxtools.models.common import BAL, SVCSTATUSES
+from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.common import BAL, SvcStatus
 from ofxtools.models.i18n import (
-    COUNTRY_CODES,
     CURRENCY,
-    CURRENCY_CODES,
     ORIGCURRENCY,
+    CountryCode,
+    CurrencyCode,
     Origcurrency,
 )
-from ofxtools.models.wrapperbases import TranList, TrnRq, TrnRs
-from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
-    Integer,
-    ListAggregate,
-    NagString,
-    OneOf,
-    String,
-    SubAggregate,
-    Unsupported,
-)
+from ofxtools.models.wrapperbases import TranList, TrnRq, TrnRs, WrapperIds
+from ofxtools.Types import Length, ListAggregate, Unsupported
 
 # Enums used in aggregate validation
-INV401KSOURCES = (
+Inv401kSource = Literal[
     "PRETAX",
     "AFTERTAX",
     "MATCH",
@@ -68,10 +62,12 @@ INV401KSOURCES = (
     "ROLLOVER",
     "OTHERVEST",
     "OTHERNONVEST",
-)
+]
+INV401KSOURCES: tuple[Inv401kSource, ...] = get_args(Inv401kSource)
 # OFX section 11.3.1.1
-ACCTTYPES = ("CHECKING", "SAVINGS", "MONEYMRKT", "CREDITLINE", "CD")
-TRNTYPES = (
+AcctType = Literal["CHECKING", "SAVINGS", "MONEYMRKT", "CREDITLINE", "CD"]
+ACCTTYPES: tuple[AcctType, ...] = get_args(AcctType)
+TrnType = Literal[
     "CREDIT",
     "DEBIT",
     "INT",
@@ -89,132 +85,141 @@ TRNTYPES = (
     "DIRECTDEBIT",
     "REPEATPMT",
     "OTHER",
-)
+]
+TRNTYPES: tuple[TrnType, ...] = get_args(TrnType)
 
 
 @final
+@typed_init
 class BANKACCTFROM(Aggregate):
     """OFX section 11.3.1"""
 
-    bankid = String(9, required=True)
-    branchid = String(22)
-    acctid = NagString(22, required=True)
-    accttype = OneOf(*ACCTTYPES, required=True)
-    acctkey = String(22)
+    bankid: Annotated[str, Length(9)]
+    branchid: Annotated[str | None, Length(22)] = None
+    acctid: Annotated[str, Length(22, strict=False)]
+    accttype: AcctType
+    acctkey: Annotated[str | None, Length(22)] = None
 
 
 @final
+@typed_init
 class BANKACCTTO(Aggregate):
     """OFX section 11.3.1"""
 
-    bankid = String(9, required=True)
-    branchid = String(22)
-    acctid = NagString(22, required=True)
-    accttype = OneOf(*ACCTTYPES, required=True)
-    acctkey = String(22)
+    bankid: Annotated[str, Length(9)]
+    branchid: Annotated[str | None, Length(22)] = None
+    acctid: Annotated[str, Length(22, strict=False)]
+    accttype: AcctType
+    acctkey: Annotated[str | None, Length(22)] = None
 
 
 @final
+@typed_init
 class BANKACCTINFO(Aggregate):
     """OFX section 11.3.3"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    suptxdl = Bool(required=True)
-    xfersrc = Bool(required=True)
-    xferdest = Bool(required=True)
-    svcstatus = OneOf(*SVCSTATUSES, required=True)
+    bankacctfrom: BANKACCTFROM
+    suptxdl: bool
+    xfersrc: bool
+    xferdest: bool
+    svcstatus: SvcStatus
 
 
 @final
+@typed_init
 class CCACCTFROM(Aggregate):
     """OFX section 11.3.2"""
 
-    acctid = NagString(22, required=True)
-    acctkey = String(22)
+    acctid: Annotated[str, Length(22, strict=False)]
+    acctkey: Annotated[str | None, Length(22)] = None
 
 
 @final
+@typed_init
 class CCACCTTO(Aggregate):
     """OFX section 11.3.2"""
 
-    acctid = NagString(22, required=True)
-    acctkey = String(22)
+    acctid: Annotated[str, Length(22, strict=False)]
+    acctkey: Annotated[str | None, Length(22)] = None
 
 
 @final
+@typed_init
 class CCACCTINFO(Aggregate):
     """OFX section 11.3.4"""
 
-    ccacctfrom = SubAggregate(CCACCTFROM, required=True)
-    suptxdl = Bool(required=True)
-    xfersrc = Bool(required=True)
-    xferdest = Bool(required=True)
-    svcstatus = OneOf(*SVCSTATUSES, required=True)
+    ccacctfrom: CCACCTFROM
+    suptxdl: bool
+    xfersrc: bool
+    xferdest: bool
+    svcstatus: SvcStatus
 
 
 @final
+@typed_init
 class INCTRAN(Aggregate):
     """OFX section 11.4.2.1"""
 
-    dtstart = DateTime()
-    dtend = DateTime()
-    include = Bool(required=True)
+    dtstart: datetime.datetime | None = None
+    dtend: datetime.datetime | None = None
+    include: bool
 
 
 @final
+@typed_init
 class STMTRQ(Aggregate):
     """OFX section 11.4.2.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    inctran = SubAggregate(INCTRAN)
-    includepending = Bool()
-    inctranimg = Bool()
+    bankacctfrom: BANKACCTFROM
+    inctran: INCTRAN | None = None
+    includepending: bool | None = None
+    inctranimg: bool | None = None
 
 
-#  This class is defined here, rather than models.billpay, in order to avoid
-#  circular imports.
 @final
+@typed_init
 class PAYEE(Aggregate):
     """OFX section 12.5.2.1"""
 
-    name = NagString(32, required=True)
-    addr1 = String(32, required=True)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32, required=True)
-    state = String(5, required=True)
-    postalcode = String(11, required=True)
-    country = OneOf(*COUNTRY_CODES)
-    phone = String(32, required=True)
+    name: Annotated[str, Length(32, strict=False)]
+    addr1: Annotated[str, Length(32)]
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str, Length(32)]
+    state: Annotated[str, Length(5)]
+    postalcode: Annotated[str, Length(11)]
+    country: CountryCode | None = None
+    phone: Annotated[str, Length(32)]
 
 
 @final
+@typed_init
 class STMTTRN(Aggregate, Origcurrency):
     """OFX section 11.4.3"""
 
-    trntype = OneOf(*TRNTYPES, required=True)
-    dtposted = DateTime(required=True)
-    dtuser = DateTime()
-    dtavail = DateTime()
-    trnamt = Decimal(required=True)
-    fitid = String(255, required=True)
-    correctfitid = String(255)
-    correctaction = OneOf("REPLACE", "DELETE")
-    srvrtid = String(10)
-    checknum = String(12)
-    refnum = String(32)
-    sic = Integer()
-    payeeid = String(12)
-    name = NagString(32)
-    payee = SubAggregate(PAYEE)
-    extdname = String(100)
-    bankacctto = SubAggregate(BANKACCTTO)
-    ccacctto = SubAggregate(CCACCTTO)
-    memo = String(255)
-    imagedata = Unsupported()
-    currency = SubAggregate(CURRENCY)
-    origcurrency = SubAggregate(ORIGCURRENCY)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    trntype: TrnType
+    dtposted: datetime.datetime
+    dtuser: datetime.datetime | None = None
+    dtavail: datetime.datetime | None = None
+    trnamt: decimal.Decimal
+    fitid: Annotated[str, Length(255)]
+    correctfitid: Annotated[str | None, Length(255)] = None
+    correctaction: Literal["REPLACE", "DELETE"] | None = None
+    srvrtid: Annotated[str | None, Length(10)] = None
+    checknum: Annotated[str | None, Length(12)] = None
+    refnum: Annotated[str | None, Length(32)] = None
+    sic: int | None = None
+    payeeid: Annotated[str | None, Length(12)] = None
+    name: Annotated[str | None, Length(32, strict=False)] = None
+    payee: PAYEE | None = None
+    extdname: Annotated[str | None, Length(100)] = None
+    bankacctto: BANKACCTTO | None = None
+    ccacctto: CCACCTTO | None = None
+    memo: Annotated[str | None, Length(255)] = None
+    imagedata: ClassVar = Unsupported()
+    currency: CURRENCY | None = None
+    origcurrency: ORIGCURRENCY | None = None
+    inv401ksource: Inv401kSource | None = None
 
     optionalMutexes = [
         ["name", "payee"],
@@ -227,51 +232,49 @@ class STMTTRN(Aggregate, Origcurrency):
 class BANKTRANLIST(TranList[STMTTRN]):
     """OFX section 11.4.2.2"""
 
-    stmttrn = ListAggregate(STMTTRN)
+    stmttrn: ClassVar = ListAggregate(STMTTRN)
 
 
 @final
+@typed_init
 class LEDGERBAL(Aggregate):
     """OFX section 11.4.2.2"""
 
-    balamt = Decimal(required=True)
-    dtasof = DateTime(required=True)
+    balamt: decimal.Decimal
+    dtasof: datetime.datetime
 
 
 @final
+@typed_init
 class AVAILBAL(Aggregate):
     """OFX section 11.4.2.2"""
 
-    balamt = Decimal(required=True)
-    dtasof = DateTime(required=True)
+    balamt: decimal.Decimal
+    dtasof: datetime.datetime
 
 
 @final
 class BALLIST(Aggregate[BAL]):
     """OFX section 11.4.2.2 & 13.9.2.7"""
 
-    bal = ListAggregate(BAL)
+    bal: ClassVar = ListAggregate(BAL)
 
 
 @final
-class STMTRS(Aggregate):
+@typed_init
+class STMTRS(Aggregate, WrapperIds):
     """OFX section 11.4.2.2"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    banktranlist = SubAggregate(BANKTRANLIST)
-    banktranlistp = Unsupported()
-    ledgerbal = SubAggregate(LEDGERBAL, required=True)
-    availbal = SubAggregate(AVAILBAL)
-    cashadvbalamt = Decimal()
-    intrate = Decimal()
-    ballist = SubAggregate(BALLIST)
-    mktginfo = String(360)
-
-    # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; None on instances obtained otherwise.
-    trnuid: str | None = None
-    cltcookie: str | None = None
+    curdef: CurrencyCode
+    bankacctfrom: BANKACCTFROM
+    banktranlist: BANKTRANLIST | None = None
+    banktranlistp: ClassVar = Unsupported()
+    ledgerbal: LEDGERBAL
+    availbal: AVAILBAL | None = None
+    cashadvbalamt: decimal.Decimal | None = None
+    intrate: decimal.Decimal | None = None
+    ballist: BALLIST | None = None
+    mktginfo: Annotated[str | None, Length(360)] = None
 
     @property
     def account(self) -> BANKACCTFROM:
@@ -286,18 +289,24 @@ class STMTRS(Aggregate):
         return self.ledgerbal
 
 
+# Transaction wrappers inherit TRNUID etc. from TrnRq/TrnRs, which don't
+# declare elements by annotation, so their constructors aren't typed
+
+
 @final
+@typed_init
 class STMTTRNRQ(TrnRq):
     """OFX section 11.4.2.1"""
 
-    stmtrq = SubAggregate(STMTRQ, required=True)
+    stmtrq: STMTRQ
 
 
 @final
+@typed_init
 class STMTTRNRS(TrnRs):
     """OFX section 11.4.2.2"""
 
-    stmtrs = SubAggregate(STMTRS)
+    stmtrs: STMTRS | None = None
 
     @property
     def statement(self) -> STMTRS | None:
@@ -305,46 +314,44 @@ class STMTTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class REWARDINFO(Aggregate):
     """OFX section 11.4.3.2"""
 
-    name = String(32, required=True)
-    rewardbal = Decimal(required=True)
-    rewardearned = Decimal()
+    name: Annotated[str, Length(32)]
+    rewardbal: decimal.Decimal
+    rewardearned: decimal.Decimal | None = None
 
 
 @final
+@typed_init
 class CCSTMTRQ(Aggregate):
     """OFX section 11.4.3.1"""
 
-    ccacctfrom = SubAggregate(CCACCTFROM, required=True)
-    inctran = SubAggregate(INCTRAN)
-    includepending = Bool()
-    inctranimg = Bool()
+    ccacctfrom: CCACCTFROM
+    inctran: INCTRAN | None = None
+    includepending: bool | None = None
+    inctranimg: bool | None = None
 
 
 @final
-class CCSTMTRS(Aggregate):
+@typed_init
+class CCSTMTRS(Aggregate, WrapperIds):
     """OFX section 11.4.3.2"""
 
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    ccacctfrom = SubAggregate(CCACCTFROM, required=True)
-    banktranlist = SubAggregate(BANKTRANLIST)
-    banktranlistp = Unsupported()
-    ledgerbal = SubAggregate(LEDGERBAL, required=True)
-    availbal = SubAggregate(AVAILBAL)
-    cashadvbalamt = Decimal()
-    intratepurch = Decimal()
-    intratecash = Decimal()
-    intratexfer = Decimal()
-    rewardinfo = SubAggregate(REWARDINFO)
-    ballist = SubAggregate(BALLIST)
-    mktginfo = String(360)
-
-    # Copied from the enclosing transaction wrapper by the message set's
-    # ``statements`` property; None on instances obtained otherwise.
-    trnuid: str | None = None
-    cltcookie: str | None = None
+    curdef: CurrencyCode
+    ccacctfrom: CCACCTFROM
+    banktranlist: BANKTRANLIST | None = None
+    banktranlistp: ClassVar = Unsupported()
+    ledgerbal: LEDGERBAL
+    availbal: AVAILBAL | None = None
+    cashadvbalamt: decimal.Decimal | None = None
+    intratepurch: decimal.Decimal | None = None
+    intratecash: decimal.Decimal | None = None
+    intratexfer: decimal.Decimal | None = None
+    rewardinfo: REWARDINFO | None = None
+    ballist: BALLIST | None = None
+    mktginfo: Annotated[str | None, Length(360)] = None
 
     @property
     def account(self) -> CCACCTFROM:
@@ -360,17 +367,19 @@ class CCSTMTRS(Aggregate):
 
 
 @final
+@typed_init
 class CCSTMTTRNRQ(TrnRq):
     """OFX section 11.4.3.1"""
 
-    ccstmtrq = SubAggregate(CCSTMTRQ, required=True)
+    ccstmtrq: CCSTMTRQ
 
 
 @final
+@typed_init
 class CCSTMTTRNRS(TrnRs):
     """OFX section 11.4.3.2"""
 
-    ccstmtrs = SubAggregate(CCSTMTRS)
+    ccstmtrs: CCSTMTRS | None = None
 
     @property
     def statement(self) -> CCSTMTRS | None:

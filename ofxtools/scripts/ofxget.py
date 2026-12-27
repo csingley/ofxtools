@@ -59,6 +59,7 @@ from ofxtools.Client import (
     StmtRq,
 )
 from ofxtools.header import OFXHeaderError
+from ofxtools.models.bank.stmt import AcctType
 from ofxtools.Parser import OFXTree, ParseError
 from ofxtools.Types import DateTime
 from ofxtools.utils import override
@@ -125,6 +126,13 @@ StrListSetting = Literal[
     "checking", "savings", "moneymrkt", "creditline", "creditcard", "investment"
 ]
 IntListSetting = Literal["years"]
+# Bank accounts' settings, with their OFX account types
+BANK_ACCTTYPES: tuple[tuple[StrListSetting, AcctType], ...] = (
+    ("checking", "CHECKING"),
+    ("savings", "SAVINGS"),
+    ("moneymrkt", "MONEYMRKT"),
+    ("creditline", "CREDITLINE"),
+)
 
 
 class ArgsType(ChainMap[str, object]):
@@ -767,17 +775,17 @@ def request_stmt(args: ArgsType) -> None:
         _merge_acctinfo(args, acctinfo)
 
     stmtrqs: list[StmtRq | CcStmtRq | InvStmtRq] = []
-    for accttype in ("checking", "savings", "moneymrkt", "creditline"):
+    for setting, accttype in BANK_ACCTTYPES:
         stmtrqs.extend(
             [
                 StmtRq(
                     acctid=acctid,
-                    accttype=accttype.upper(),
+                    accttype=accttype,
                     dtstart=dt["start"],
                     dtend=dt["end"],
                     inctran=args["inctran"],
                 )
-                for acctid in args[accttype]
+                for acctid in args[setting]
             ]
         )
 
@@ -848,13 +856,13 @@ def request_stmtend(args: ArgsType) -> None:
         _merge_acctinfo(args, acctinfo)
 
     stmtendrqs: list[StmtEndRq | CcStmtEndRq] = []
-    for accttype in ("checking", "savings", "moneymrkt", "creditline"):
-        acctids = args[accttype]
+    for setting, accttype in BANK_ACCTTYPES:
+        acctids = args[setting]
         stmtendrqs.extend(
             [
                 StmtEndRq(
                     acctid=acctid,
-                    accttype=accttype.upper(),
+                    accttype=accttype,
                     dtstart=dt["start"],
                     dtend=dt["end"],
                 )

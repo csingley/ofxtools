@@ -7,9 +7,17 @@ but do not themselves contain data.  In XML terminology, OFX "Aggregates" are
 XML elements whose only content is other elements; they don't themselves
 have text content.
 
-Aggregates may contain other aggregates (which relationship is implemented
-by the ``SubAggregate`` and ``ListAggregate`` classes) and/or data-bearing
-"Elements", i.e. leaf nodes, which are defined in ``ofxtools.Types``.
+Aggregates may contain other aggregates and/or data-bearing "Elements", i.e.
+leaf nodes.  Model classes declare them by annotation, e.g.
+
+    @typed_init
+    class LEDGERBAL(Aggregate):
+        balamt: decimal.Decimal
+        dtasof: datetime.datetime
+
+which ``Aggregate`` turns into the validators defined in ``ofxtools.Types``
+(here ``Decimal(required=True)`` and ``DateTime(required=True)``).  See
+``Aggregate._declare_annotated()`` for the rules.
 
 Names of all Aggregate classes must be ALL CAPS, following the convention of
 the OFX spec, to be found in the package namespace by
@@ -18,19 +26,30 @@ the OFX spec, to be found in the package namespace by
 
 from __future__ import annotations
 
-__all__ = ["Aggregate", "ElementList"]
+__all__ = ["Aggregate", "ElementList", "typed_init"]
 
 
 # stdlib imports
+import copy
+import datetime
+import decimal
+import inspect
 import logging
+import sys
+import types
+import typing
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
     TYPE_CHECKING,
+    Annotated,
     Any,
+    ClassVar,
     Generic,
+    Literal,
     cast,
+    dataclass_transform,
 )
 
 if TYPE_CHECKING:
@@ -40,11 +59,23 @@ else:
 
 # local imports
 from ofxtools.Types import (
+    Bool,
+    DateTime,
     Element,
+    Integer,
+    Length,
     ListAggregate,
     ListElement,
+    NagString,
+    OneOf,
+    Scale,
+    String,
     SubAggregate,
+    Time,
     Unsupported,
+)
+from ofxtools.Types import (
+    Decimal as DecimalElement,
 )
 from ofxtools.utils import override, warn_caller
 
@@ -106,13 +137,18 @@ class Aggregate(list[_I], Generic[_I]):
     elements but no direct text data.
 
     Each concrete subclass corresponds to one OFX aggregate tag (named in ALL
-    CAPS per the spec).  Class attributes are either ``Element``
-    descriptors (leaf data nodes) or ``SubAggregate`` /
-    ``ListAggregate`` descriptors (nested aggregate references).
+    CAPS per the spec).  Subclasses declare their elements by annotation, in
+    the order of the spec: leaf data nodes by the Python type of their values,
+    and singular child aggregates by their model class.  When a subclass is
+    created, these become descriptors from ``ofxtools.Types`` (``String``,
+    ``SubAggregate``, etc.), which convert and validate values as they're set.
+    Decorate a subclass with ``typed_init`` for type checkers to check its
+    constructor's arguments.
 
-    ``Aggregate`` subclasses ``list`` to hold variable-count child aggregates
-    declared with ``ListAggregate``; singular children declared with
-    ``SubAggregate`` are stored as instance attributes instead.
+    ``Aggregate`` subclasses ``list`` to hold variable-count child aggregates,
+    declared as ``ClassVar`` annotations set to ``ListAggregate`` (or, for an
+    ``ElementList``, ``ListElement``) descriptors; singular children are stored
+    as instance attributes instead.
 
     For type checkers, ``Aggregate`` is generic in the type of its list items.
     Subclasses that declare ``ListAggregate`` should parametrize the base
@@ -137,6 +173,9 @@ class Aggregate(list[_I], Generic[_I]):
     # ListElements instead, for ElementList
     listaggregates: Mapping[str, ListAggregate | ListElement]
     listelements: Mapping[str, ListElement]
+
+    # Set by the typed_init() decorator
+    _typed_init: ClassVar[bool] = False
 
     # Validation constraints used by ``validate_args()``.
 
@@ -434,6 +473,19 @@ class Aggregate(list[_I], Generic[_I]):
         for base in reversed(cls.mro()):
             superdict.update(vars(base))
         cls._superdict = superdict
+        for base in cls.__mro__:
+            clashes = [
+                k
+                for k, v in vars(base).items()
+                if not isinstance(v, Element) and isinstance(superdict.get(k), Element)
+            ]
+            if clashes:
+                # It would hide the attribute, e.g. list.count, and take its
+                # place in the order of elements
+                raise TypeError(
+                    f"{cls.__name__}: elements {clashes} clash with attributes "
+                    + f"of {base.__name__}"
+                )
         cls.spec = {k: v for k, v in superdict.items() if isinstance(v, Element)}
         cls.spec_no_listaggregates = {
             k: v
@@ -459,8 +511,70 @@ class Aggregate(list[_I], Generic[_I]):
             k: v for k, v in superdict.items() if isinstance(v, ListElement)
         }
 
+    @classmethod
+    def _declare_annotated(cls) -> None:
+        """
+        Turn the class's own annotations into ``Element`` descriptors, e.g.
+
+            fitid: Annotated[str, Length(255)]  ->  fitid = String(255, required=True)
+            dtuser: datetime.datetime | None = None  ->  dtuser = DateTime()
+
+        An annotation unset, or set to None, declares an element: required
+        unless the type includes None, in which case it must be set to None
+        (its default, for type checkers).  An annotation may instead be set to
+        an ``Element`` descriptor, for what annotations can't express, e.g.
+        ``stmttrn: ClassVar = ListAggregate(STMTTRN)``.  Annotations set to
+        anything else (e.g. ``requiredMutexes``) aren't elements.
+
+        Elements are kept in the order of the annotations, which is the order
+        of the OFX spec.
+        """
+        namespace = cls.__dict__
+        annotations = inspect.get_annotations(cls)
+        declared: dict[str, Element[object]] = {}
+        for name, annotation in annotations.items():
+            if name in _NOT_ELEMENTS:
+                continue
+            value = namespace.get(name)
+            if isinstance(value, Element):
+                declared[name] = value
+                continue
+            if value is not None:
+                continue
+            resolved = _resolve_annotation(cls, annotation)
+            if typing.get_origin(resolved) is ClassVar:
+                continue
+            declared[name] = _element_for(cls, name, resolved, name in namespace)
+
+        if not any(not isinstance(namespace.get(name), Element) for name in declared):
+            # Nothing declared by annotation alone; the class sets its
+            # Elements by assignment, in order.
+            return
+
+        undeclared = [
+            name
+            for name, value in namespace.items()
+            if isinstance(value, Element) and name not in declared
+        ]
+        if undeclared:
+            raise TypeError(
+                f"{cls.__name__}: {undeclared} must be annotated too, since "
+                + "other elements are declared by annotation; the order of "
+                + "the annotations is the order of the elements"
+            )
+
+        # Reassign in annotation order, which _init_class_attrs() reads off
+        # the class __dict__
+        for name, element in declared.items():
+            if name in namespace:
+                delattr(cls, name)
+        for name, element in declared.items():
+            setattr(cls, name, element)
+            element.__set_name__(cls, name)
+
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
+        cls._declare_annotated()
         cls._init_class_attrs()
         if cls.__module__.startswith("ofxtools.models.") and cls.__name__.isupper():
             _models_by_tag[cls.__name__] = cls
@@ -520,6 +634,133 @@ class Aggregate(list[_I], Generic[_I]):
                     continue
             cls = self.__class__.__name__
             raise AttributeError(f"'{cls}' object has no attribute '{attr}'")
+
+
+# Names annotated on Aggregate subclasses that aren't OFX elements
+_NOT_ELEMENTS = frozenset(
+    {*Aggregate.__annotations__, "requiredMutexes", "optionalMutexes"}
+)
+
+
+def _resolve_annotation(cls: type, annotation: object) -> object:
+    """Evaluate an annotation given as a string, i.e. under PEP 563"""
+    if not isinstance(annotation, str):
+        return annotation
+    module = sys.modules[cls.__module__]
+    return eval(annotation, vars(module), dict(vars(cls)))
+
+
+def _element_for(
+    cls: type, name: str, annotation: object, has_default: bool
+) -> Element[object]:
+    """The ``Element`` descriptor for an element declared by annotation"""
+    metadata: list[object] = []
+    optional = False
+    while True:
+        origin = typing.get_origin(annotation)
+        if origin is Annotated:
+            annotation, *extras = typing.get_args(annotation)
+            metadata.extend(extras)
+        elif origin in (types.UnionType, typing.Union):
+            args = [arg for arg in typing.get_args(annotation) if arg is not type(None)]
+            if len(args) == len(typing.get_args(annotation)) or len(args) != 1:
+                break
+            optional = True
+            annotation = args[0]
+        else:
+            break
+
+    where = f"{cls.__name__}.{name}"
+    if optional and not has_default:
+        raise TypeError(f"{where}: an optional element must be set to None")
+    if has_default and not optional:
+        raise TypeError(f"{where}: a required element can't have a default")
+    required = not optional
+
+    def only(*allowed: type) -> None:
+        for item in metadata:
+            if not isinstance(item, allowed):
+                raise TypeError(f"{where}: {item!r} doesn't apply to {annotation!r}")
+
+    # An Element in the metadata is used as is, e.g.
+    # Annotated[str, OneOf(*CURRENCY_CODES)] for choices defined as a tuple
+    elements = [item for item in metadata if isinstance(item, Element)]
+    if elements:
+        only(Element)
+        if len(elements) > 1:
+            raise TypeError(f"{where}: more than one Element in {metadata!r}")
+        element = copy.copy(elements[0])
+        element.required = required
+        return element
+
+    if typing.get_origin(annotation) is Literal:
+        only()
+        return OneOf(*typing.get_args(annotation), required=required)
+    if annotation is str:
+        only(Length)
+        length = next((item for item in metadata if isinstance(item, Length)), None)
+        if length is None:
+            return String(required=required)
+        Class = String if length.strict else NagString
+        return Class(length.length, required=required)
+    if annotation is bool:
+        only()
+        return Bool(required=required)
+    if annotation is int:
+        only(Length)
+        digits = next(
+            (item.length for item in metadata if isinstance(item, Length)), None
+        )
+        return Integer(digits, required=required)
+    if annotation is decimal.Decimal:
+        only(Scale)
+        scale = next((item.scale for item in metadata if isinstance(item, Scale)), None)
+        return DecimalElement(scale, required=required)
+    if annotation is datetime.datetime:
+        only()
+        return DateTime(required=required)
+    if annotation is datetime.time:
+        only()
+        return Time(required=required)
+    if isinstance(annotation, type) and issubclass(annotation, Aggregate):
+        only()
+        return SubAggregate(annotation, required=required)
+    raise TypeError(f"{where}: can't declare an element of type {annotation!r}")
+
+
+_C = TypeVar("_C", bound=type[Aggregate])
+
+
+@dataclass_transform(kw_only_default=True, eq_default=False)
+def typed_init(cls: _C) -> _C:
+    """
+    Class decorator for a model whose elements are all declared by annotation.
+
+    At runtime it only checks that the class qualifies.  For type checkers
+    (via PEP 681), it makes the constructor take each element as a keyword
+    argument of its annotated type, required unless optional; e.g.
+    ``STMTTRN(trntype="CREDIT", ...)`` is checked against the annotations.
+
+    It can't be used on a model that holds list items, which the constructor
+    takes as positional arguments, or one that inherits elements from a base
+    class not decorated with it, since type checkers wouldn't know of them.
+    """
+    if cls.listaggregates or cls.listelements:
+        raise TypeError(
+            f"{cls.__name__} holds list items, which typed_init() can't type; "
+            + "leave it undecorated"
+        )
+    for base in cls.__mro__[1:]:
+        if base.__dict__.get("_typed_init"):
+            continue
+        inherited = [k for k, v in vars(base).items() if isinstance(v, Element)]
+        if inherited:
+            raise TypeError(
+                f"{cls.__name__} inherits elements {inherited} from {base.__name__}, "
+                + "which isn't decorated with typed_init()"
+            )
+    cls._typed_init = True
+    return cls
 
 
 class ElementList(Aggregate[_I]):

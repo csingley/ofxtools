@@ -10,47 +10,44 @@ __all__ = ["INVPOS", "POSDEBT", "POSMF", "POSOPT", "POSOTHER", "POSSTOCK", "INVP
 # stdlib imports
 import datetime
 import decimal
-from typing import final
+from typing import Annotated, ClassVar, Literal, final
+
+from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.bank import INV401KSOURCES
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
-from ofxtools.models.invest.acct import INVSUBACCTS
+from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Decimal,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
 )
 
 
 @final
+@typed_init
 class INVPOS(Aggregate, SecidAliases, CurrencyAliases):
     """OFX section 13.9.2.6.1"""
 
-    secid = SubAggregate(SECID, required=True)
-    heldinacct = OneOf(*INVSUBACCTS, required=True)
-    postype = OneOf("SHORT", "LONG", required=True)
-    units = Decimal(required=True)
-    unitprice = Decimal(required=True)
-    mktval = Decimal(required=True)
-    avgcostbasis = Decimal()
-    dtpriceasof = DateTime(required=True)
-    currency = SubAggregate(CURRENCY)
-    memo = String(255)
-    inv401ksource = OneOf(*INV401KSOURCES)
+    secid: SECID
+    heldinacct: InvSubAcct
+    postype: Literal["SHORT", "LONG"]
+    units: decimal.Decimal
+    unitprice: decimal.Decimal
+    mktval: decimal.Decimal
+    avgcostbasis: decimal.Decimal | None = None
+    dtpriceasof: datetime.datetime
+    currency: CURRENCY | None = None
+    memo: Annotated[str | None, Length(255)] = None
+    inv401ksource: Inv401kSource | None = None
 
 
 class InvposAliases:
     """Mixin providing shortcuts to INVPOS attributes, for POS* wrappers"""
 
     # Defined by the POS* Aggregate subclasses that use this mixin
-    invpos: SubAggregate[INVPOS]  # pyright: ignore[reportUninitializedInstanceVariable]
+    invpos: INVPOS  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def uniqueid(self) -> str:
@@ -94,54 +91,59 @@ class InvposAliases:
 
 
 @final
+@typed_init
 class POSDEBT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
-    invpos = SubAggregate(INVPOS, required=True)
+    invpos: INVPOS
 
 
 @final
+@typed_init
 class POSMF(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
-    invpos = SubAggregate(INVPOS, required=True)
-    unitsstreet = Decimal()
-    unitsuser = Decimal()
-    reinvdiv = Bool()
-    reinvcg = Bool()
+    invpos: INVPOS
+    unitsstreet: decimal.Decimal | None = None
+    unitsuser: decimal.Decimal | None = None
+    reinvdiv: bool | None = None
+    reinvcg: bool | None = None
 
 
 @final
+@typed_init
 class POSOPT(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
-    invpos = SubAggregate(INVPOS, required=True)
-    secured = OneOf("NAKED", "COVERED")
+    invpos: INVPOS
+    secured: Literal["NAKED", "COVERED"] | None = None
 
 
 @final
+@typed_init
 class POSOTHER(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
-    invpos = SubAggregate(INVPOS, required=True)
+    invpos: INVPOS
 
 
 @final
+@typed_init
 class POSSTOCK(Aggregate, InvposAliases):
     """OFX section 13.9.2.6.1"""
 
-    invpos = SubAggregate(INVPOS, required=True)
-    unitsstreet = Decimal()
-    unitsuser = Decimal()
-    reinvdiv = Bool()
+    invpos: INVPOS
+    unitsstreet: decimal.Decimal | None = None
+    unitsuser: decimal.Decimal | None = None
+    reinvdiv: bool | None = None
 
 
 @final
 class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
-    posdebt = ListAggregate(POSDEBT)
-    posmf = ListAggregate(POSMF)
-    posopt = ListAggregate(POSOPT)
-    posother = ListAggregate(POSOTHER)
-    posstock = ListAggregate(POSSTOCK)
+    posdebt: ClassVar = ListAggregate(POSDEBT)
+    posmf: ClassVar = ListAggregate(POSMF)
+    posopt: ClassVar = ListAggregate(POSOPT)
+    posother: ClassVar = ListAggregate(POSOTHER)
+    posstock: ClassVar = ListAggregate(POSSTOCK)

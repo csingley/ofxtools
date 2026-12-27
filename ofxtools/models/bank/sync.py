@@ -2,6 +2,8 @@
 Data synchronization for banking - OFX Section 11.12
 """
 
+from __future__ import annotations
+
 __all__ = [
     "STPCHKSYNCRQ",
     "STPCHKSYNCRS",
@@ -20,7 +22,7 @@ __all__ = [
 ]
 
 
-from typing import final
+from typing import ClassVar, final
 
 # local imports
 from ofxtools.models.bank.interxfer import INTERTRNRQ, INTERTRNRS
@@ -36,32 +38,32 @@ from ofxtools.models.bank.stpchk import STPCHKTRNRQ, STPCHKTRNRS
 from ofxtools.models.bank.wire import WIRETRNRQ, WIRETRNRS
 from ofxtools.models.bank.xfer import INTRATRNRQ, INTRATRNRS
 from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
-from ofxtools.Types import Bool, ListAggregate, SubAggregate
+from ofxtools.Types import ListAggregate
 
 
 @final
 class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
     """OFX section 11.12.1.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    stpchktrnrq = ListAggregate(STPCHKTRNRQ)
+    bankacctfrom: BANKACCTFROM
+    stpchktrnrq: ClassVar = ListAggregate(STPCHKTRNRQ)
 
 
 @final
 class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
     """OFX section 11.12.1.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    stpchktrnrs = ListAggregate(STPCHKTRNRS)
+    bankacctfrom: BANKACCTFROM
+    stpchktrnrs: ClassVar = ListAggregate(STPCHKTRNRS)
 
 
 @final
 class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     """OFX section 11.12.2.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    intratrnrq = ListAggregate(INTRATRNRQ)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
 
     requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
@@ -70,9 +72,9 @@ class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
 class INTRASYNCRS(SyncRsList[INTRATRNRS]):
     """OFX section 11.12.2.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    intratrnrs = ListAggregate(INTRATRNRS)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    intratrnrs: ClassVar = ListAggregate(INTRATRNRS)
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
@@ -81,9 +83,9 @@ class INTRASYNCRS(SyncRsList[INTRATRNRS]):
 class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     """OFX section 11.12.3.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    intertrnrq = ListAggregate(INTERTRNRQ)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    intertrnrq: ClassVar = ListAggregate(INTERTRNRQ)
 
     requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
@@ -92,9 +94,9 @@ class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
 class INTERSYNCRS(SyncRsList[INTERTRNRS]):
     """OFX section 11.12.3.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    intertrnrs = ListAggregate(INTERTRNRS)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    intertrnrs: ClassVar = ListAggregate(INTERTRNRS)
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
@@ -103,25 +105,25 @@ class INTERSYNCRS(SyncRsList[INTERTRNRS]):
 class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
     """OFX section 11.12.4.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    wiretrnrq = ListAggregate(WIRETRNRQ)
+    bankacctfrom: BANKACCTFROM
+    wiretrnrq: ClassVar = ListAggregate(WIRETRNRQ)
 
 
 @final
 class WIRESYNCRS(SyncRsList[WIRETRNRS]):
     """OFX section 11.12.4.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM, required=True)
-    wiretrnrs = ListAggregate(WIRETRNRS)
+    bankacctfrom: BANKACCTFROM
+    wiretrnrs: ClassVar = ListAggregate(WIRETRNRS)
 
 
 @final
 class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     """OFX section 11.12.5.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    recintratrnrq = ListAggregate(RECINTRATRNRQ)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    recintratrnrq: ClassVar = ListAggregate(RECINTRATRNRQ)
 
     requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
@@ -130,9 +132,9 @@ class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
 class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
     """OFX section 11.12.5.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    recintratrnrs = ListAggregate(RECINTRATRNRS)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    recintratrnrs: ClassVar = ListAggregate(RECINTRATRNRS)
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
@@ -141,9 +143,9 @@ class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
 class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     """OFX section 11.12.5.1"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    recintertrnrq = ListAggregate(RECINTERTRNRQ)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    recintertrnrq: ClassVar = ListAggregate(RECINTERTRNRQ)
 
     requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
@@ -152,9 +154,9 @@ class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
 class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
     """OFX section 11.12.5.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    recintertrnrs = ListAggregate(RECINTERTRNRS)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    recintertrnrs: ClassVar = ListAggregate(RECINTERTRNRS)
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]
 
@@ -163,11 +165,11 @@ class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
 class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     """OFX section 11.12.7.1"""
 
-    incimages = Bool(required=True)
-    usehtml = Bool(required=True)
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    bankmailtrnrq = ListAggregate(BANKMAILTRNRQ)
+    incimages: bool
+    usehtml: bool
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    bankmailtrnrq: ClassVar = ListAggregate(BANKMAILTRNRQ)
 
     requiredMutexes = [*SyncRqList.requiredMutexes, ["bankacctfrom", "ccacctfrom"]]
 
@@ -176,8 +178,8 @@ class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
 class BANKMAILSYNCRS(SyncRsList[BANKMAILTRNRS]):
     """OFX section 11.12.7.2"""
 
-    bankacctfrom = SubAggregate(BANKACCTFROM)
-    ccacctfrom = SubAggregate(CCACCTFROM)
-    bankmailtrnrs = ListAggregate(BANKMAILTRNRS)
+    bankacctfrom: BANKACCTFROM | None = None
+    ccacctfrom: CCACCTFROM | None = None
+    bankmailtrnrs: ClassVar = ListAggregate(BANKMAILTRNRS)
 
     requiredMutexes = [["bankacctfrom", "ccacctfrom"]]

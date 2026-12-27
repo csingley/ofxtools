@@ -2,6 +2,8 @@
 Payee lists - OFX Section 12.9
 """
 
+from __future__ import annotations
+
 __all__ = [
     "PAYEERQ",
     "PAYEERS",
@@ -14,23 +16,23 @@ __all__ = [
 ]
 
 
-from typing import final
+from typing import Annotated, ClassVar, final
 
 from ofxtools.models.bank.stmt import BANKACCTTO, PAYEE
-from ofxtools.models.base import Aggregate, ElementList
+from ofxtools.models.base import Aggregate, ElementList, typed_init
 from ofxtools.models.billpay.common import EXTDPAYEE
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
-from ofxtools.Types import ListElement, String, SubAggregate
+from ofxtools.Types import Length, ListElement, String
 
 
 @final
 class PAYEERQ(ElementList[str]):
     """OFX Section 12.9.1.1"""
 
-    payeeid = String(12)
-    payee = SubAggregate(PAYEE)
-    bankacctto = SubAggregate(BANKACCTTO)
-    payacct = ListElement(String(32))
+    payeeid: Annotated[str | None, Length(12)] = None
+    payee: PAYEE | None = None
+    bankacctto: BANKACCTTO | None = None
+    payacct: ClassVar = ListElement(String(32))
 
     requiredMutexes = [["payeeid", "payee"]]
 
@@ -39,61 +41,65 @@ class PAYEERQ(ElementList[str]):
 class PAYEERS(ElementList[str]):
     """OFX Section 12.9.1.2"""
 
-    payeelstid = String(12, required=True)
-    payee = SubAggregate(PAYEE)
-    bankacctto = SubAggregate(BANKACCTTO)
-    extdpayee = SubAggregate(EXTDPAYEE)
-    payacct = ListElement(String(32))
+    payeelstid: Annotated[str, Length(12)]
+    payee: PAYEE | None = None
+    bankacctto: BANKACCTTO | None = None
+    extdpayee: EXTDPAYEE | None = None
+    payacct: ClassVar = ListElement(String(32))
 
 
 @final
 class PAYEEMODRQ(ElementList[str]):
     """OFX Section 12.9.2.1"""
 
-    payeelstid = String(12, required=True)
-    payee = SubAggregate(PAYEE)
-    bankacctto = SubAggregate(BANKACCTTO)
-    payacct = ListElement(String(32))
+    payeelstid: Annotated[str, Length(12)]
+    payee: PAYEE | None = None
+    bankacctto: BANKACCTTO | None = None
+    payacct: ClassVar = ListElement(String(32))
 
 
 @final
 class PAYEEMODRS(ElementList[str]):
     """OFX Section 12.9.2.2"""
 
-    payeelstid = String(12, required=True)
-    payee = SubAggregate(PAYEE)
-    bankacctto = SubAggregate(BANKACCTTO)
-    payacct = ListElement(String(32))
-    extdpayee = SubAggregate(EXTDPAYEE)
+    payeelstid: Annotated[str, Length(12)]
+    payee: PAYEE | None = None
+    bankacctto: BANKACCTTO | None = None
+    payacct: ClassVar = ListElement(String(32))
+    extdpayee: EXTDPAYEE | None = None
 
 
 @final
+@typed_init
 class PAYEEDELRQ(Aggregate):
     """OFX Section 12.9.3.1"""
 
-    payeelstid = String(12, required=True)
+    payeelstid: Annotated[str, Length(12)]
 
 
 @final
+@typed_init
 class PAYEEDELRS(Aggregate):
     """OFX Section 12.9.3.1"""
 
-    payeelstid = String(12, required=True)
+    payeelstid: Annotated[str, Length(12)]
 
 
 @final
+@typed_init
 class PAYEETRNRQ(TrnRq):
-    payeerq = SubAggregate(PAYEERQ)
-    payeemodrq = SubAggregate(PAYEEMODRQ)
-    payeedelrq = SubAggregate(PAYEEDELRQ)
+    payeerq: PAYEERQ | None = None
+    payeemodrq: PAYEEMODRQ | None = None
+    payeedelrq: PAYEEDELRQ | None = None
 
     requiredMutexes = [["payeerq", "payeemodrq", "payeedelrq"]]
 
 
 @final
+@typed_init
 class PAYEETRNRS(TrnRs):
-    payeers = SubAggregate(PAYEERS)
-    payeemodrs = SubAggregate(PAYEEMODRS)
-    payeedelrs = SubAggregate(PAYEEDELRS)
+    payeers: PAYEERS | None = None
+    payeemodrs: PAYEEMODRS | None = None
+    payeedelrs: PAYEEDELRS | None = None
 
     optionalMutexes = [["payeers", "payeemodrs", "payeedelrs"]]

@@ -17,7 +17,8 @@ __all__ = [
 ]
 
 
-from typing import final
+import datetime
+from typing import Annotated, ClassVar, Literal, final
 
 # local imports
 from ofxtools.models.bank.msgsets import (
@@ -26,41 +27,38 @@ from ofxtools.models.bank.msgsets import (
     INTERXFERMSGSET,
     WIREXFERMSGSET,
 )
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.billpay.msgsets import BILLPAYMSGSET
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.email import EMAILMSGSET
-from ofxtools.models.i18n import COUNTRY_CODES
+from ofxtools.models.i18n import CountryCode
 from ofxtools.models.invest.msgsets import INVSTMTMSGSET, SECLISTMSGSET
 from ofxtools.models.signon import SIGNONMSGSET
 from ofxtools.models.signup import SIGNUPMSGSET
 from ofxtools.models.tax1099 import TAX1099MSGSET
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import (
-    Bool,
-    DateTime,
-    Integer,
+    Length,
     ListAggregate,
-    OneOf,
-    String,
-    SubAggregate,
     Unsupported,
 )
 from ofxtools.utils import override
 
 
 @final
+@typed_init
 class PROFMSGSETV1(Aggregate):
     """OFX section 7.3"""
 
-    msgsetcore = SubAggregate(MSGSETCORE, required=True)
+    msgsetcore: MSGSETCORE
 
 
 @final
+@typed_init
 class PROFMSGSET(Aggregate):
     """OFX section 7.3"""
 
-    profmsgsetv1 = SubAggregate(PROFMSGSETV1, required=True)
+    profmsgsetv1: PROFMSGSETV1
 
 
 @final
@@ -82,22 +80,22 @@ class MSGSETLIST(
 ):
     """OFX section 7.2"""
 
-    signonmsgset = ListAggregate(SIGNONMSGSET)
-    signupmsgset = ListAggregate(SIGNUPMSGSET)
-    bankmsgset = ListAggregate(BANKMSGSET)
-    creditcardmsgset = ListAggregate(CREDITCARDMSGSET)
-    invstmtmsgset = ListAggregate(INVSTMTMSGSET)
-    interxfermsgset = ListAggregate(INTERXFERMSGSET)
-    wirexfermsgset = ListAggregate(WIREXFERMSGSET)
-    billpaymsgset = ListAggregate(BILLPAYMSGSET)
-    emailmsgset = ListAggregate(EMAILMSGSET)
-    seclistmsgset = ListAggregate(SECLISTMSGSET)
+    signonmsgset: ClassVar = ListAggregate(SIGNONMSGSET)
+    signupmsgset: ClassVar = ListAggregate(SIGNUPMSGSET)
+    bankmsgset: ClassVar = ListAggregate(BANKMSGSET)
+    creditcardmsgset: ClassVar = ListAggregate(CREDITCARDMSGSET)
+    invstmtmsgset: ClassVar = ListAggregate(INVSTMTMSGSET)
+    interxfermsgset: ClassVar = ListAggregate(INTERXFERMSGSET)
+    wirexfermsgset: ClassVar = ListAggregate(WIREXFERMSGSET)
+    billpaymsgset: ClassVar = ListAggregate(BILLPAYMSGSET)
+    emailmsgset: ClassVar = ListAggregate(EMAILMSGSET)
+    seclistmsgset: ClassVar = ListAggregate(SECLISTMSGSET)
     #  presdirmsgset = ListAggregate(PRESDIRMSGSET)
-    presdirmsgset = Unsupported()
+    presdirmsgset: ClassVar = Unsupported()
     #  presdlvmsgset = ListAggregate(PRESDLVMSGSET)
-    presdlvmsgset = Unsupported()
-    profmsgset = ListAggregate(PROFMSGSET)
-    tax1099msgset = ListAggregate(TAX1099MSGSET)
+    presdlvmsgset: ClassVar = Unsupported()
+    profmsgset: ClassVar = ListAggregate(PROFMSGSET)
+    tax1099msgset: ClassVar = ListAggregate(TAX1099MSGSET)
 
     @classmethod
     @override
@@ -110,80 +108,83 @@ class MSGSETLIST(
 
 
 @final
+@typed_init
 class SIGNONINFO(Aggregate):
     """OFX section 7.2.2"""
 
-    signonrealm = String(32, required=True)
-    min = Integer(required=True)
-    max = Integer(required=True)
-    chartype = OneOf(
-        "ALPHAONLY", "NUMERICONLY", "ALPHAORNUMERIC", "ALPHAANDNUMERIC", required=True
-    )
-    casesen = Bool(required=True)
-    special = Bool(required=True)
-    spaces = Bool(required=True)
-    pinch = Bool(required=True)
-    chgpinfirst = Bool()
-    usercred1label = String(64)
-    usercred2label = String(64)
-    clientuidreq = Bool()
-    authtokenfirst = Bool()
-    authtokenlabel = String(64)
-    authtokeninfourl = String(255)
-    mfachallengesupt = Bool()
-    mfachallengefirst = Bool()
-    accesstokenreq = Bool()
+    signonrealm: Annotated[str, Length(32)]
+    min: int
+    max: int
+    chartype: Literal["ALPHAONLY", "NUMERICONLY", "ALPHAORNUMERIC", "ALPHAANDNUMERIC"]
+    casesen: bool
+    special: bool
+    spaces: bool
+    pinch: bool
+    chgpinfirst: bool | None = None
+    usercred1label: Annotated[str | None, Length(64)] = None
+    usercred2label: Annotated[str | None, Length(64)] = None
+    clientuidreq: bool | None = None
+    authtokenfirst: bool | None = None
+    authtokenlabel: Annotated[str | None, Length(64)] = None
+    authtokeninfourl: Annotated[str | None, Length(255)] = None
+    mfachallengesupt: bool | None = None
+    mfachallengefirst: bool | None = None
+    accesstokenreq: bool | None = None
 
 
 @final
 class SIGNONINFOLIST(Aggregate[SIGNONINFO]):
     """OFX section 7.2"""
 
-    signoninfo = ListAggregate(SIGNONINFO)
+    signoninfo: ClassVar = ListAggregate(SIGNONINFO)
 
 
 @final
+@typed_init
 class PROFRQ(Aggregate):
     """OFX section 7.1.5"""
 
-    clientrouting = OneOf("NONE", "SERVICE", "MSGSET", required=True)
-    dtprofup = DateTime(required=True)
+    clientrouting: Literal["NONE", "SERVICE", "MSGSET"]
+    dtprofup: datetime.datetime
 
 
 @final
+@typed_init
 class PROFRS(Aggregate):
     """OFX section 7.2"""
 
-    msgsetlist = SubAggregate(MSGSETLIST, required=True)
-    signoninfolist = SubAggregate(SIGNONINFOLIST, required=True)
-    dtprofup = DateTime(required=True)
-    finame = String(32, required=True)
-    addr1 = String(32, required=True)
-    addr2 = String(32)
-    addr3 = String(32)
-    city = String(32, required=True)
-    state = String(5, required=True)
-    postalcode = String(11, required=True)
-    country = OneOf(*COUNTRY_CODES, required=True)
-    csphone = String(32)
-    tsphone = String(32)
-    faxphone = String(32)
-    url = String(255)
-    email = String(80)
+    msgsetlist: MSGSETLIST
+    signoninfolist: SIGNONINFOLIST
+    dtprofup: datetime.datetime
+    finame: Annotated[str, Length(32)]
+    addr1: Annotated[str, Length(32)]
+    addr2: Annotated[str | None, Length(32)] = None
+    addr3: Annotated[str | None, Length(32)] = None
+    city: Annotated[str, Length(32)]
+    state: Annotated[str, Length(5)]
+    postalcode: Annotated[str, Length(11)]
+    country: CountryCode
+    csphone: Annotated[str | None, Length(32)] = None
+    tsphone: Annotated[str | None, Length(32)] = None
+    faxphone: Annotated[str | None, Length(32)] = None
+    url: Annotated[str | None, Length(255)] = None
+    email: Annotated[str | None, Length(80)] = None
 
 
 @final
+@typed_init
 class PROFTRNRQ(TrnRq):
     """OFX section 7.1.5"""
 
-    profrq = SubAggregate(PROFRQ, required=True)
+    profrq: PROFRQ
 
 
 @final
+@typed_init
 class PROFTRNRS(TrnRs):
     """OFX section 7.2"""
 
-    profrs = SubAggregate(PROFRS)
+    profrs: PROFRS | None = None
 
     @property
     def profile(self) -> PROFRS | None:
@@ -192,9 +193,9 @@ class PROFTRNRS(TrnRs):
 
 @final
 class PROFMSGSRQV1(Aggregate[PROFTRNRQ]):
-    proftrnrq = ListAggregate(PROFTRNRQ)
+    proftrnrq: ClassVar = ListAggregate(PROFTRNRQ)
 
 
 @final
 class PROFMSGSRSV1(Aggregate[PROFTRNRS]):
-    proftrnrs = ListAggregate(PROFTRNRS)
+    proftrnrs: ClassVar = ListAggregate(PROFTRNRS)

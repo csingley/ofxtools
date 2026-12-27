@@ -20,106 +20,118 @@ __all__ = [
 ]
 
 
-from typing import final
+from typing import Annotated, final
 
-from ofxtools.models.base import Aggregate
+from ofxtools.models.base import Aggregate, typed_init
 from ofxtools.models.billpay.common import EXTDPAYEE, PMTINFO, PMTPRCSTS
-from ofxtools.models.i18n import CURRENCY_CODES
+from ofxtools.models.i18n import CurrencyCode
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
-from ofxtools.Types import OneOf, String, SubAggregate
+from ofxtools.Types import Length
 
 
 @final
+@typed_init
 class PMTRQ(Aggregate):
     """OFX section 12.6.1.1"""
 
-    pmtinfo = SubAggregate(PMTINFO, required=True)
+    pmtinfo: PMTINFO
 
 
 @final
+@typed_init
 class PMTRS(Aggregate):
     """OFX section 12.6.1.2"""
 
-    srvrtid = String(10, required=True)
-    payeelstid = String(12, required=True)
-    curdef = OneOf(*CURRENCY_CODES, required=True)
-    pmtinfo = SubAggregate(PMTINFO, required=True)
-    extdpayee = SubAggregate(EXTDPAYEE)
-    checknum = String(12)
-    pmtprcsts = SubAggregate(PMTPRCSTS, required=True)
-    recsrvrtid = String(10)
+    srvrtid: Annotated[str, Length(10)]
+    payeelstid: Annotated[str, Length(12)]
+    curdef: CurrencyCode
+    pmtinfo: PMTINFO
+    extdpayee: EXTDPAYEE | None = None
+    checknum: Annotated[str | None, Length(12)] = None
+    pmtprcsts: PMTPRCSTS
+    recsrvrtid: Annotated[str | None, Length(10)] = None
 
 
 @final
+@typed_init
 class PMTMODRQ(Aggregate):
     """OFX section 12.6.2.2"""
 
-    srvrtid = String(10, required=True)
-    pmtinfo = SubAggregate(PMTINFO, required=True)
+    srvrtid: Annotated[str, Length(10)]
+    pmtinfo: PMTINFO
 
 
 @final
+@typed_init
 class PMTMODRS(Aggregate):
     """OFX section 12.6.2.3"""
 
-    srvrtid = String(10, required=True)
-    pmtinfo = SubAggregate(PMTINFO, required=True)
-    pmtprcsts = SubAggregate(PMTPRCSTS)
+    srvrtid: Annotated[str, Length(10)]
+    pmtinfo: PMTINFO
+    pmtprcsts: PMTPRCSTS | None = None
 
 
 @final
+@typed_init
 class PMTCANCRQ(Aggregate):
     """OFX section 12.6.3.1"""
 
-    srvrtid = String(10, required=True)
+    srvrtid: Annotated[str, Length(10)]
 
 
 @final
+@typed_init
 class PMTCANCRS(Aggregate):
     """OFX section 12.6.3.2"""
 
-    srvrtid = String(10, required=True)
+    srvrtid: Annotated[str, Length(10)]
 
 
 @final
+@typed_init
 class PMTTRNRQ(TrnRq):
-    pmtrq = SubAggregate(PMTRQ)
-    pmtmodrq = SubAggregate(PMTMODRQ)
-    pmtcancrq = SubAggregate(PMTCANCRQ)
+    pmtrq: PMTRQ | None = None
+    pmtmodrq: PMTMODRQ | None = None
+    pmtcancrq: PMTCANCRQ | None = None
 
     requiredMutexes = [["pmtrq", "pmtmodrq", "pmtcancrq"]]
 
 
 @final
+@typed_init
 class PMTTRNRS(TrnRs):
-    pmtrs = SubAggregate(PMTRS)
-    pmtmodrs = SubAggregate(PMTMODRS)
-    pmtcancrs = SubAggregate(PMTCANCRS)
+    pmtrs: PMTRS | None = None
+    pmtmodrs: PMTMODRS | None = None
+    pmtcancrs: PMTCANCRS | None = None
 
     optionalMutexes = [["pmtrs", "pmtmodrs", "pmtcancrs"]]
 
 
 @final
+@typed_init
 class PMTINQRQ(Aggregate):
     """OFX section 12.6.4.1"""
 
-    srvrtid = String(10, required=True)
+    srvrtid: Annotated[str, Length(10)]
 
 
 @final
+@typed_init
 class PMTINQRS(Aggregate):
     """OFX section 12.6.4.2"""
 
-    srvrtid = String(10, required=True)
-    pmtprcsts = SubAggregate(PMTPRCSTS, required=True)
-    checknum = String(12)
+    srvrtid: Annotated[str, Length(10)]
+    pmtprcsts: PMTPRCSTS
+    checknum: Annotated[str | None, Length(12)] = None
 
 
 @final
+@typed_init
 class PMTINQTRNRQ(TrnRq):
-    pmtinqrq = SubAggregate(PMTINQRQ, required=True)
+    pmtinqrq: PMTINQRQ
 
 
 @final
+@typed_init
 class PMTINQTRNRS(TrnRs):
-    pmtinqrs = SubAggregate(PMTINQRS)
+    pmtinqrs: PMTINQRS | None = None
