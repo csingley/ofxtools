@@ -4,6 +4,7 @@
 import argparse
 import collections
 import concurrent.futures
+import json
 import socket
 import tempfile
 import typing
@@ -48,7 +49,6 @@ class MakeArgParserTestCase(unittest.TestCase):
     ###############################################################################
     # CLI METHODS
     ###############################################################################
-    #  class CliTestCase(unittest.TestCase):
     @property
     def args(self):
         return {
@@ -138,16 +138,7 @@ class MakeArgParserTestCase(unittest.TestCase):
 
                 args, kwargs = mock_print.call_args
                 self.assertEqual(len(args), 1)
-
-                # FIXME - json.dumps output for dicts isn't stable
-                #  self.maxDiff = None
-                #  self.assertEqual(
-                #  args[0],
-                #  ('[{"versions": [102, 103], '
-                #  '"formats": [{"pretty": false, "unclosedelements": true},'
-                #  ' {"pretty": true, "unclosedelements": false}]}, '
-                #  '{"versions": [203], "formats": [{"pretty": false}, '
-                #  '{"pretty": true}]}]'))
+                self.assertEqual(json.loads(args[0]), [ofxv1, ofxv2, signoninfo])
 
     def testScanProfileNoResult(self):
         with patch("ofxtools.scripts.ofxget._scan_profile") as mock_scan_prof:
@@ -783,10 +774,10 @@ class MkServerCfgTestCase(unittest.TestCase):
     """Unit tests for ofxtools.script.ofxget.mk_server_cfg()"""
 
     def testMkservercfg(self):
-        with patch("ofxtools.scripts.ofxget.USERCFG", new=ConfigParser()):
-            # FIXME - patching the classproperty isn't working
-            #  with patch("ofxtools.Client.OFXClient.uuid", new="DEADBEEF"):
-
+        with (
+            patch("ofxtools.scripts.ofxget.USERCFG", new=ConfigParser()),
+            patch("ofxtools.Client.OFXClient.uuid", return_value="DEADBEEF"),
+        ):
             # Must have "server" arg
             with self.assertRaises(ValueError):
                 ofxget.mk_server_cfg({"foo": "bar"})
@@ -812,9 +803,11 @@ class MkServerCfgTestCase(unittest.TestCase):
                 )
             )
 
-            self.assertIn("clientuid", results)
-
-            # FIXME - patching the classproperty isn't working
+            # A new CLIENTUID goes in the default section, for all servers;
+            # configparser shows it in every section
+            defaults = ofxget.USERCFG[ofxget.USERCFG.default_section]
+            self.assertEqual(defaults["clientuid"], "DEADBEEF")
+            self.assertEqual(results["clientuid"], "DEADBEEF")
             del results["clientuid"]
 
             # args equal to defaults are omitted from the results
@@ -1422,11 +1415,17 @@ class FiIndexTestCase(unittest.TestCase):
         )
 
     def testListFisNoServer(self):
+        # Page a table of every FI's name and nickname
         with patch("ofxtools.scripts.ofxget.USERCFG", new=self.USERCFG):
-            with patch("pydoc.pager"):
+            with patch("pydoc.pager") as pager:
                 ofxget.list_fis({"server": ""})
 
-        # FIXME
+        lines = pager.call_args.args[0].splitlines()
+        self.assertEqual(lines[0].split(), ["Name", "Nickname"])
+        self.assertEqual(
+            [line.split() for line in lines[2:]],
+            [["0th", "Server", "server0"], ["1st", "Server", "server1"]],
+        )
 
     def testListFisWithUnknownServer(self):
         with patch("ofxtools.scripts.ofxget.USERCFG", new=self.USERCFG):
@@ -1434,11 +1433,14 @@ class FiIndexTestCase(unittest.TestCase):
                 ofxget.list_fis({"server": "server2"})
 
     def testListFisWithKnownServer(self):
+        # Print the FI's name and its config
         with patch("ofxtools.scripts.ofxget.USERCFG", new=self.USERCFG):
-            with patch("builtins.print"):
+            with patch("builtins.print") as fake_print:
                 ofxget.list_fis({"server": "server0"})
 
-        # FIXME
+        printed = [call.args for call in fake_print.call_args_list]
+        self.assertIn(("0th Server",), printed)
+        self.assertIn(("url = https://ofx.test.com",), printed)
 
 
 class SavePasswdTestCase(unittest.TestCase):

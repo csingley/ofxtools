@@ -127,8 +127,11 @@ class PayeersTestCase(unittest.TestCase, base.TestAggregate):
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # FIXME
-        yield from ()
+        # Out of order
+        yield base.reordered(cls.etree, "PAYEE", "PAYEELSTID")
+        yield base.reordered(cls.etree, "EXTDPAYEE", "BANKACCTTO")
+        # An element after the PAYACCT list items
+        yield base.reordered(cls.etree, "PAYACCT", "EXTDPAYEE")
 
 
 class PayeemodrqTestCase(unittest.TestCase, base.TestAggregate):
@@ -168,8 +171,11 @@ class PayeemodrqTestCase(unittest.TestCase, base.TestAggregate):
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # FIXME
-        yield from ()
+        # Out of order
+        yield base.reordered(cls.etree, "PAYEE", "PAYEELSTID")
+        yield base.reordered(cls.etree, "BANKACCTTO", "PAYEE")
+        # An element after the PAYACCT list items
+        yield base.reordered(cls.etree, "PAYACCT", "BANKACCTTO")
 
 
 class PayeemodrsTestCase(unittest.TestCase, base.TestAggregate):
@@ -218,8 +224,10 @@ class PayeemodrsTestCase(unittest.TestCase, base.TestAggregate):
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # FIXME
-        yield from ()
+        # Out of order
+        yield base.reordered(cls.etree, "PAYEE", "PAYEELSTID")
+        # EXTDPAYEE after the PAYACCT list items
+        yield base.reordered(cls.etree, "EXTDPAYEE", "PAYACCT")
 
 
 class PayeedelrqTestCase(unittest.TestCase, base.TestAggregate):

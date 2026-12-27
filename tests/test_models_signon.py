@@ -468,8 +468,8 @@ class MfachallengersTestCase(unittest.TestCase, base.TestAggregate):
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # FIXME - "1 or more"
-        yield from ()
+        # MFACHALLENGE is required, "1 or more"
+        yield Element("MFACHALLENGERS")
 
 
 class MfachallengetrnrqTestCase(unittest.TestCase, base.TrnrqTestCase):

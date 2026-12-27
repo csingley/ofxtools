@@ -106,7 +106,9 @@ class XferinfoTestCase(unittest.TestCase, base.TestAggregate):
         root.append(trnamt)
         yield root
 
-        #  FIXME - Check out-of-order errors
+        #  Out of order
+        yield base.reordered(cls.etree, "BANKACCTTO", "BANKACCTFROM")
+        yield base.reordered(cls.etree, "DTDUE", "TRNAMT")
 
 
 class XferprcstsTestCase(unittest.TestCase, base.TestAggregate):

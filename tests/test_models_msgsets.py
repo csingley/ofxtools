@@ -54,6 +54,7 @@ from ofxtools.models.bank.stmtend import STMTENDRQ, STMTENDRS
 
 # local imports
 from ofxtools.models.base import Aggregate, UnknownTagWarning
+from ofxtools.models.billpay.msgsets import BILLPAYMSGSET, BILLPAYMSGSETV1, DAYS
 from ofxtools.models.email import (
     EMAILMSGSET,
     EMAILMSGSETV1,
@@ -1064,166 +1065,131 @@ class WirexfermsgsetTestCase(unittest.TestCase, base.TestAggregate):
         return WIREXFERMSGSET(wirexfermsgsetv1=Wirexfermsgsetv1TestCase.aggregate)
 
 
-#  class Billpaymsgsrqv1TestCase(unittest.TestCase, base.TestAggregate):
-#  __test__ = True
+class Billpaymsgsetv1TestCase(unittest.TestCase, base.TestAggregate):
+    __test__ = True
 
-#  @classproperty
-#  @classmethod
-#  def etree(cls):
-#  root = Element("BILLPAYMSGSRQV1")
-#  for rq in (
-#  PmttrnrqTestCase, RecpmttrnrqTestCase, PayeetrnrqTestCase,
-#  PmtinqtrnrqTestCase, PmtmailtrnrqTestCase, PmtsyncRqTestCase,
-#  RecpmtsyncrqTestCase, PayeesyncrqTestCase, PmtmailsyncrqTestCase):
-#  for i in range(2):
-#  root.append(rq.etree)
-#  return root
+    requiredElements = [
+        "MSGSETCORE",
+        "DAYSWITH",
+        "DFLTDAYSTOPAY",
+        "XFERDAYSWITH",
+        "XFERDFLTDAYSTOPAY",
+        "PROCENDTM",
+        "MODELWND",
+        "POSTPROCWND",
+        "STSVIAMODS",
+        "PMTBYADDR",
+        "PMTBYXFER",
+        "PMTBYPAYEEID",
+        "CANADDPAYEE",
+        "HASEXTDPMT",
+        "CANMODPMTS",
+        "CANMODMDLS",
+        "DIFFFIRSTPMT",
+        "DIFFLASTPMT",
+    ]
+    optionalElements = ["BILLPUBCONTEXT"]
+    oneOfs = {"PROCDAYSOFF": DAYS}
 
-#  @classproperty
-#  @classmethod
-#  def aggregate(cls):
-#  return BILLPAYMSGSRQV1(PmttrnrqTestCase.aggregate,
-#  PmttrnrqTestCase.aggregate,
-#  RecpmttrnrqTestCase.aggregate,
-#  RecpmttrnrqTestCase.aggregate,
-#  PayeetrnrqTestCase.aggregate,
-#  PayeetrnrqTestCase.aggregate,
-#  PmtinqtrnrqTestCase.aggregate,
-#  PmtinqtrnrqTestCase.aggregate,
-#  PmtmailtrnrqTestCase.aggregate,
-#  PmtmailtrnrqTestCase.aggregate,
-#  PmtsyncrqTestCase.aggregate,
-#  PmtsyncrqTestCase.aggregate,
-#  RecpmtsyncrqTestCase.aggregate,
-#  RecpmtsyncrqTestCase.aggregate,
-#  PayeesyncrqTestCase.aggregate,
-#  PayeesyncrqTestCase.aggregate,
-#  PmtmailsyncrqTestCase.aggregate,
-#  PmtmailsyncrqTestCase.aggregate)
+    @classproperty
+    @classmethod
+    def etree(cls):
+        root = Element("BILLPAYMSGSETV1")
+        root.append(MsgsetcoreTestCase.etree)
+        SubElement(root, "DAYSWITH").text = "2"
+        SubElement(root, "DFLTDAYSTOPAY").text = "4"
+        SubElement(root, "XFERDAYSWITH").text = "3"
+        SubElement(root, "XFERDFLTDAYSTOPAY").text = "5"
+        SubElement(root, "PROCDAYSOFF").text = "SATURDAY"
+        SubElement(root, "PROCDAYSOFF").text = "SUNDAY"
+        SubElement(root, "PROCENDTM").text = "170000.000[+0:UTC]"
+        SubElement(root, "MODELWND").text = "3"
+        SubElement(root, "POSTPROCWND").text = "6"
+        SubElement(root, "STSVIAMODS").text = "N"
+        SubElement(root, "PMTBYADDR").text = "Y"
+        SubElement(root, "PMTBYXFER").text = "Y"
+        SubElement(root, "PMTBYPAYEEID").text = "N"
+        SubElement(root, "CANADDPAYEE").text = "Y"
+        SubElement(root, "HASEXTDPMT").text = "N"
+        SubElement(root, "CANMODPMTS").text = "N"
+        SubElement(root, "CANMODMDLS").text = "Y"
+        SubElement(root, "DIFFFIRSTPMT").text = "N"
+        SubElement(root, "DIFFLASTPMT").text = "N"
+        SubElement(root, "BILLPUBCONTEXT").text = "Y"
+        return root
 
-#  def testListAggregates(self):
-#  # BILLPAYMSGSRQV1 may contain
-#  # [PMTTRNRQ, RECPMTTRNRQ, PAYEETRNRQ, PMTINQTRNRQ, PMTMAILTRNRQ,
-#  # PMTSYNCRQ, RECPMTSYNCRQ, PAYEESYNCRQ, PMTMAILSYNCRQ]
-#  listaggregates = BILLPAYMSGSRQV1.listaggregates
-#  self.assertEqual(len(listaggregates), 9)
-#  root = self.etree
-#  root.append(BillpaytrnrsTestCase.etree)
+    @classproperty
+    @classmethod
+    def aggregate(cls):
+        return BILLPAYMSGSETV1(
+            "SATURDAY",
+            "SUNDAY",
+            msgsetcore=MsgsetcoreTestCase.aggregate,
+            dayswith=2,
+            dfltdaystopay=4,
+            xferdayswith=3,
+            xferdfltdaystopay=5,
+            procendtm=time(17, 0, 0, tzinfo=UTC),
+            modelwnd=3,
+            postprocwnd=6,
+            stsviamods=False,
+            pmtbyaddr=True,
+            pmtbyxfer=True,
+            pmtbypayeeid=False,
+            canaddpayee=True,
+            hasextdpmt=False,
+            canmodpmts=False,
+            canmodmdls=True,
+            difffirstpmt=False,
+            difflastpmt=False,
+            billpubcontext=True,
+        )
 
-#  with self.assertRaises(ValueError):
-#  Aggregate.from_etree(root)
+    @classproperty
+    @classmethod
+    def invalidSoup(cls):
+        # PROCDAYSOFF out of order: the list items sit in the middle of the
+        # other elements, not at the end
+        yield base.reordered(cls.etree, "PROCDAYSOFF", "XFERDFLTDAYSTOPAY")
+        etree = cls.etree
+        procendtm = etree.find("PROCENDTM")
+        etree.remove(procendtm)
+        etree.insert(5, procendtm)
+        yield etree
 
+    def testProcdaysoffCounts(self):
+        # PROCDAYSOFF may occur any number of times, including none
+        for days in ([], ["SUNDAY"], ["FRIDAY", "SATURDAY", "SUNDAY"]):
+            with self.subTest(days=days):
+                root = self.etree
+                for elem in root.findall("PROCDAYSOFF"):
+                    root.remove(elem)
+                index = list(root).index(root.find("PROCENDTM"))
+                for offset, day in enumerate(days):
+                    procdaysoff = Element("PROCDAYSOFF")
+                    procdaysoff.text = day
+                    root.insert(index + offset, procdaysoff)
 
-#  class Billpaymsgsrsv1TestCase(unittest.TestCase, base.TestAggregate):
-#  __test__ = True
-
-#  @classproperty
-#  @classmethod
-#  def etree(cls):
-#  root = Element("BILLPAYMSGSRSV1")
-#  for rq in (
-#  PmttrnrsTestCase, RecpmttrnrsTestCase, PayeetrnrsTestCase,
-#  PmtinqtrnrsTestCase, PmtmailtrnrsTestCase, PmtsyncRsTestCase,
-#  RecpmtsyncrsTestCase, PayeesyncrsTestCase, PmtmailsyncrsTestCase):
-#  for i in range(2):
-#  root.append(rq.etree)
-#  return root
-
-#  @classproperty
-#  @classmethod
-#  def aggregate(cls):
-#  return BILLPAYMSGSRSV1(PmttrnrsTestCase.aggregate,
-#  PmttrnrsTestCase.aggregate,
-#  RecpmttrnrsTestCase.aggregate,
-#  RecpmttrnrsTestCase.aggregate,
-#  PayeetrnrsTestCase.aggregate,
-#  PayeetrnrsTestCase.aggregate,
-#  PmtinqtrnrsTestCase.aggregate,
-#  PmtinqtrnrsTestCase.aggregate,
-#  PmtmailtrnrsTestCase.aggregate,
-#  PmtmailtrnrsTestCase.aggregate,
-#  PmtsyncrsTestCase.aggregate,
-#  PmtsyncrsTestCase.aggregate,
-#  RecpmtsyncrsTestCase.aggregate,
-#  RecpmtsyncrsTestCase.aggregate,
-#  PayeesyncrsTestCase.aggregate,
-#  PayeesyncrsTestCase.aggregate,
-#  PmtmailsyncrsTestCase.aggregate,
-#  PmtmailsyncrsTestCase.aggregate)
-
-#  def testListAggregates(self):
-#  # BILLPAYMSGSRQV1 may contain
-#  # [PMTTRNRS, RECPMTTRNRS, PAYEETRNRS, PMTINQTRNRS, PMTMAILTRNRS,
-#  # PMTSYNCRS, RECPMTSYNCRS, PAYEESYNCRS, PMTMAILSYNCRS]
-#  listaggregates = BILLPAYMSGSRSV1.listaggregates
-#  self.assertEqual(len(listaggregates), 9)
-#  root = self.etree
-#  root.append(BillpaytrnrsTestCase.etree)
-
-#  with self.assertRaises(ValueError):
-#  Aggregate.from_etree(root)
-
-
-#  class Billpaymsgsetv1TestCase(unittest.TestCase, base.TestAggregate):
-#  __test__ = True
-
-#  @classproperty
-#  @classmethod
-#  def etree(cls):
-#  root = Element("BILLPAYMSGSETV1")
-#  root.append(MsgsetcoreTestCase.etree)
-#  SubElement(root, "DAYSWITH").text = "2"
-#  SubElement(root, "DFLTDAYSTOPAY").text = "4"
-#  SubElement(root, "XFERDAYSWITH").text = "3"
-#  SubElement(root, "XFERDFLTDAYSTOPAY").text = "5"
-#  SubElement(root, "PROCDAYSOFF").text = "SUNDAY"
-#  SubElement(root, "PROCENDTM").text = "170000.000[+0:UTC]"
-#  SubElement(root, "MODELWND").text = "3"
-#  SubElement(root, "POSTPROCWND").text = "6"
-#  SubElement(root, "STSVIAMODS").text = "N"
-#  SubElement(root, "PMTBYADDR").text = "Y"
-#  SubElement(root, "PMTBYXFER").text = "Y"
-#  SubElement(root, "PMTBYPAYEEID").text = "N"
-#  SubElement(root, "CANADDPAYEE").text = "Y"
-#  SubElement(root, "HASEXTDPMT").text = "N"
-#  SubElement(root, "CANMODPMTS").text = "N"
-#  SubElement(root, "CANMODMDLS").text = "Y"
-#  SubElement(root, "DIFFFIRSTPMT").text = "N"
-#  SubElement(root, "DIFFLASTPMT").text = "N"
-#  SubElement(root, "BILLPUBCONTEXT").text = "Y"
-#  return root
-
-#  @classproperty
-#  @classmethod
-#  def aggregate(cls):
-#  return BILLPAYMSGSETV1(msgsetcore=MsgsetcoreTestCase.aggregate,
-#  dayswith=2, dfltdaystopay=4, xferdayswith=3,
-#  xferdfltdaystopay=5, procdaysoff=None,  # Unsupported
-#  procendtm=time(17, 0, 0, tzinfo=UTC),
-#  modelwnd=3, postprocwnd=6, stsviamods=False,
-#  pmtbyaddr=True, pmtbyxfer=True,
-#  pmtbypayeeid=False, canaddpayee=True,
-#  hasextdpmt=False, canmodpmts=False,
-#  canmodmdls=True, difffirstpmt=False,
-#  difflastpmt=False, billpubcontent=True,
-#  cansched=True, domxferfee=Decimal("7.50"),
-#  intlxferfee=Decimal("17.50"))
+                instance = Aggregate.from_etree(root)
+                self.assertEqual(list(instance), days)
+                tags = [elem.tag for elem in instance.to_etree()]
+                self.assertEqual(tags, [elem.tag for elem in root])
 
 
-#  class BillpaymsgsetTestCase(unittest.TestCase, base.TestAggregate):
-#  __test__ = True
+class BillpaymsgsetTestCase(unittest.TestCase, base.TestAggregate):
+    __test__ = True
 
-#  @classproperty
-#  @classmethod
-#  def etree(cls):
-#  root = Element("WIREXFERMSGSET")
-#  root.append(Billpaymsgsetv1TestCase.etree)
-#  return root
+    @classproperty
+    @classmethod
+    def etree(cls):
+        root = Element("BILLPAYMSGSET")
+        root.append(Billpaymsgsetv1TestCase.etree)
+        return root
 
-#  @classproperty
-#  @classmethod
-#  def aggregate(cls):
-#  return BILLPAYMSGSET(billpaymsgsetv1=Billpaymsgsetv1TestCase.aggregate)
+    @classproperty
+    @classmethod
+    def aggregate(cls):
+        return BILLPAYMSGSET(billpaymsgsetv1=Billpaymsgsetv1TestCase.aggregate)
 
 
 class Invstmtmsgsrqv1TestCase(unittest.TestCase, base.TestAggregate):
@@ -1399,8 +1365,8 @@ class Seclistmsgsrqv1TestCase(unittest.TestCase, base.TestAggregate):
 class Seclistmsgsrsv1TestCase(unittest.TestCase, base.TestAggregate):
     __test__ = True
 
-    # FIXME
-    # requiredElements = ('SECLIST',)
+    # SECLIST isn't in requiredElements: it's a list item, which models
+    # don't require
 
     @classproperty
     @classmethod

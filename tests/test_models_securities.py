@@ -572,7 +572,8 @@ class SecrqTestCase(unittest.TestCase, base.TestAggregate):
         root.append(fiid)
         yield root
 
-        #  FIXME - Check out-of-order errors
+        #  No out-of-order case: SECID, TICKER and FIID are mutually exclusive,
+        #  so a valid SECRQ has a single child
 
 
 class SeclistrqTestCase(unittest.TestCase, base.TestAggregate):

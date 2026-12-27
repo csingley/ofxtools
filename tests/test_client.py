@@ -214,9 +214,8 @@ class OFXClientV1TestCase(unittest.TestCase):
                     #  OFXClient.download()
                     mock_post.return_value = b"Some OFX Response"
 
-                    #  FIXME mock out the 2 different cases for USE_REQUESTS
-                    #  (i.e. ``urllib`` vs. ``requests``) and test the arguments
-                    #  used to call the underlying URL openers
+                    #  post_request() itself, through urllib and requests, is
+                    #  tested in test_client_http.py
 
                     #  With the necessary mocks in place, call the function with
                     #  the given arguments.
@@ -747,60 +746,6 @@ class OFXClientV1TestCase(unittest.TestCase):
 
         self.assertEqual(data, request)
 
-    # FIXME - this is going to be more difficult to test; we need to mock
-    # out quite a bit of stuff to shortcut the disk caching and request parsing.
-    #  def testRequestProfile(self):
-    #      client = OFXClient(
-    #          "https://example.com/ofx",
-    #          org="FIORG",
-    #          fid="FID",
-    #          version=103,
-    #          bankid="123456789",
-    #          brokerid="example.com",
-    #          persist_cookies=False,
-    #      )
-    #      data = self._testRequest(client.request_profile)
-
-    #      request = (
-    #          "OFXHEADER:100\r\n"
-    #          "DATA:OFXSGML\r\n"
-    #          "VERSION:103\r\n"
-    #          "SECURITY:NONE\r\n"
-    #          "ENCODING:USASCII\r\n"
-    #          "CHARSET:NONE\r\n"
-    #          "COMPRESSION:NONE\r\n"
-    #          "OLDFILEUID:NONE\r\n"
-    #          "NEWFILEUID:DEADBEEF\r\n"
-    #          "\r\n"
-    #          "<OFX>"
-    #          "<SIGNONMSGSRQV1>"
-    #          "<SONRQ>"
-    #          "<DTCLIENT>20170401000000.000[+0:UTC]</DTCLIENT>"
-    #          "<USERID>anonymous00000000000000000000000</USERID>"
-    #          "<USERPASS>anonymous00000000000000000000000</USERPASS>"
-    #          "<LANGUAGE>ENG</LANGUAGE>"
-    #          "<FI>"
-    #          "<ORG>FIORG</ORG>"
-    #          "<FID>FID</FID>"
-    #          "</FI>"
-    #          "<APPID>{appid}</APPID>"
-    #          "<APPVER>{appver}</APPVER>"
-    #          "</SONRQ>"
-    #          "</SIGNONMSGSRQV1>"
-    #          "<PROFMSGSRQV1>"
-    #          "<PROFTRNRQ>"
-    #          "<TRNUID>DEADBEEF</TRNUID>"
-    #          "<PROFRQ>"
-    #          "<CLIENTROUTING>NONE</CLIENTROUTING>"
-    #          "<DTPROFUP>19900101000000.000[+0:UTC]</DTPROFUP>"
-    #          "</PROFRQ>"
-    #          "</PROFTRNRQ>"
-    #          "</PROFMSGSRQV1>"
-    #          "</OFX>"
-    #      ).format(appid=DEFAULT_APPID, appver=DEFAULT_APPVER)
-
-    #      self.assertEqual(data, request)
-
     def testRequestAccounts(self):
         data = self._testRequest(
             self.client.request_accounts,
@@ -855,6 +800,49 @@ class OFXClientV1TestCase(unittest.TestCase):
             version=102,
         )
         self.assertIn("VERSION:102\r\n", data)
+
+    def testRequestProfile(self):
+        # With no cached profile, ask for the FI's profile as of 1990
+        data = self._testRequest(self.client._request_profile)
+
+        request = (
+            "OFXHEADER:100\r\n"
+            "DATA:OFXSGML\r\n"
+            "VERSION:103\r\n"
+            "SECURITY:NONE\r\n"
+            "ENCODING:USASCII\r\n"
+            "CHARSET:NONE\r\n"
+            "COMPRESSION:NONE\r\n"
+            "OLDFILEUID:NONE\r\n"
+            "NEWFILEUID:DEADBEEF\r\n"
+            "\r\n"
+            "<OFX>"
+            "<SIGNONMSGSRQV1>"
+            "<SONRQ>"
+            "<DTCLIENT>20170401000000.000[+0:UTC]</DTCLIENT>"
+            "<USERID>anonymous00000000000000000000000</USERID>"
+            "<USERPASS>anonymous00000000000000000000000</USERPASS>"
+            "<LANGUAGE>ENG</LANGUAGE>"
+            "<FI>"
+            "<ORG>FIORG</ORG>"
+            "<FID>FID</FID>"
+            "</FI>"
+            f"<APPID>{DEFAULT_APPID}</APPID>"
+            f"<APPVER>{DEFAULT_APPVER}</APPVER>"
+            "</SONRQ>"
+            "</SIGNONMSGSRQV1>"
+            "<PROFMSGSRQV1>"
+            "<PROFTRNRQ>"
+            "<TRNUID>DEADBEEF</TRNUID>"
+            "<PROFRQ>"
+            "<CLIENTROUTING>NONE</CLIENTROUTING>"
+            "<DTPROFUP>19900101000000.000[+0:UTC]</DTPROFUP>"
+            "</PROFRQ>"
+            "</PROFTRNRQ>"
+            "</PROFMSGSRQV1>"
+            "</OFX>"
+        )
+        self.assertEqual(data, request)
 
     def testRequestProfilePersist(self):
         # ``self.client`` makes a new client on each access; patch and call one
