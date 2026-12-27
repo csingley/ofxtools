@@ -7,11 +7,12 @@ import unittest
 import xml.etree.ElementTree as ET
 
 # local imports
-from ofxtools import Types, models
+from ofxtools import Types
 from ofxtools.models.base import (
     Aggregate,
     ElementList,
     OFXSpecError,
+    _models_by_tag,
 )
 from ofxtools.Types import (
     Bool,
@@ -62,16 +63,14 @@ class TESTELEMENTLIST(ElementList):
 class AggregateTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # monkey-patch ofxtools.models so Aggregate.from_etree() picks up
-        # our fake OFX aggregates/elements
-        models.TESTSUBAGGREGATE = TESTSUBAGGREGATE
-        models.TESTAGGREGATE = TESTAGGREGATE
+        # Register our fake OFX aggregates so Aggregate.from_etree() finds them
+        _models_by_tag["TESTSUBAGGREGATE"] = TESTSUBAGGREGATE
+        _models_by_tag["TESTAGGREGATE"] = TESTAGGREGATE
 
     @classmethod
     def tearDownClass(cls):
-        # Remove monkey patch
-        del models.TESTSUBAGGREGATE
-        del models.TESTAGGREGATE
+        del _models_by_tag["TESTSUBAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE"]
 
     @property
     def instance_no_subagg(self):
@@ -537,20 +536,18 @@ class UnsupportedTestCase(unittest.TestCase):
 class ListTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # monkey-patch ofxtools.models so Aggregate.from_etree() picks up
-        # our fake OFX aggregates/elements
-        models.TESTSUBAGGREGATE = TESTSUBAGGREGATE
-        models.TESTAGGREGATE = TESTAGGREGATE
-        models.TESTAGGREGATE2 = TESTAGGREGATE2
-        models.TESTLIST = TESTLIST
+        # Register our fake OFX aggregates so Aggregate.from_etree() finds them
+        _models_by_tag["TESTSUBAGGREGATE"] = TESTSUBAGGREGATE
+        _models_by_tag["TESTAGGREGATE"] = TESTAGGREGATE
+        _models_by_tag["TESTAGGREGATE2"] = TESTAGGREGATE2
+        _models_by_tag["TESTLIST"] = TESTLIST
 
     @classmethod
     def tearDownClass(cls):
-        # Remove monkey patch
-        del models.TESTSUBAGGREGATE
-        del models.TESTAGGREGATE
-        del models.TESTAGGREGATE2
-        del models.TESTLIST
+        del _models_by_tag["TESTSUBAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE2"]
+        del _models_by_tag["TESTLIST"]
 
     def assertElement(self, elem, tag, text, len):
         self.assertIsInstance(elem, ET.Element)
@@ -720,14 +717,12 @@ class ElementListTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # monkey-patch ofxtools.models so Aggregate.from_etree() picks up
-        # our fake OFX aggregates/elements
-        models.TESTELEMENTLIST = TESTELEMENTLIST
+        # Register our fake OFX aggregates so Aggregate.from_etree() finds them
+        _models_by_tag["TESTELEMENTLIST"] = TESTELEMENTLIST
 
     @classmethod
     def tearDownClass(cls):
-        # Remove monkey patch
-        del models.TESTELEMENTLIST
+        del _models_by_tag["TESTELEMENTLIST"]
 
     def assertElement(self, elem, tag, text, len):
         self.assertIsInstance(elem, ET.Element)
@@ -827,17 +822,17 @@ class ListWrongTypeMemberTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        models.TESTSUBAGGREGATE = TESTSUBAGGREGATE
-        models.TESTAGGREGATE = TESTAGGREGATE
-        models.TESTAGGREGATE2 = TESTAGGREGATE2
-        models.TESTLIST = TESTLIST
+        _models_by_tag["TESTSUBAGGREGATE"] = TESTSUBAGGREGATE
+        _models_by_tag["TESTAGGREGATE"] = TESTAGGREGATE
+        _models_by_tag["TESTAGGREGATE2"] = TESTAGGREGATE2
+        _models_by_tag["TESTLIST"] = TESTLIST
 
     @classmethod
     def tearDownClass(cls):
-        del models.TESTSUBAGGREGATE
-        del models.TESTAGGREGATE
-        del models.TESTAGGREGATE2
-        del models.TESTLIST
+        del _models_by_tag["TESTSUBAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE"]
+        del _models_by_tag["TESTAGGREGATE2"]
+        del _models_by_tag["TESTLIST"]
 
     def testWrongAggregateType(self):
         # TESTLIST only accepts TESTAGGREGATE and TESTAGGREGATE2 as list members

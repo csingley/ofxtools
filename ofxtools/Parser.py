@@ -266,7 +266,7 @@ LOG_LEVELS = {0: logging.WARNING, 1: logging.INFO, 2: logging.DEBUG}
 if __name__ == "__main__":
     from argparse import ArgumentParser
 
-    from ofxtools import config
+    from ofxtools.config import configure_logging
 
     argparser = ArgumentParser(description="Parse OFX data; dump transactions")
     argparser.add_argument("file", nargs="+", help="OFX file(s)")
@@ -279,5 +279,5 @@ if __name__ == "__main__":
     )
     args = argparser.parse_args()
     log_level = LOG_LEVELS.get(args.verbose, logging.DEBUG)
-    config.configure_logging(log_level)
+    configure_logging(log_level)
     main(*args.file)
