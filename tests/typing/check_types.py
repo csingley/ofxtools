@@ -12,9 +12,7 @@ from __future__ import annotations
 
 import datetime
 import decimal
-from typing import Any
-
-from typing_extensions import assert_type
+from typing import Any, assert_type
 
 from ofxtools.header import OFXHeaderV1, OFXHeaderV2
 from ofxtools.models import (

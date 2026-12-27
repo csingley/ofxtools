@@ -32,7 +32,7 @@ __all__ = [
 import codecs
 import logging
 import re
-from typing import BinaryIO, ClassVar, TypeAlias, TypeVar, final
+from typing import BinaryIO, ClassVar, Self, TypeAlias, final
 
 # local imports
 from ofxtools.Types import Integer, OneOf, String
@@ -43,10 +43,6 @@ logger = logging.getLogger(__name__)
 
 class OFXHeaderError(SyntaxError):
     """Exception raised by parsing errors in this module"""
-
-
-# OFXHeaderBase subclass, returned by its parse()
-_H = TypeVar("_H", bound="OFXHeaderBase")
 
 
 class OFXHeaderBase:
@@ -61,7 +57,7 @@ class OFXHeaderBase:
     # class attribute for V2, which is always UTF-8.
 
     @classmethod
-    def parse(cls: type[_H], rawheader: str) -> tuple[_H, int]:
+    def parse(cls, rawheader: str) -> tuple[Self, int]:
         """
         Instantiate from string.
 

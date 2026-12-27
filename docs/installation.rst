@@ -12,7 +12,7 @@ the package (the normal situation).
 
 Installation dependencies
 -------------------------
-You need Python 3.10 or later to use ``ofxtools``.
+You need Python 3.11 or later to use ``ofxtools``.
 
 In order to use the OFX client to download OFX files, your Python installation
 needs to be able to validate SSL certificates.  macOS users who installed

@@ -85,7 +85,7 @@ a `bug tracker`_.
 
 Installation Dependencies
 -------------------------
-``ofxtools`` requires Python version 3.10+, and depends only on the standard
+``ofxtools`` requires Python version 3.11+, and depends only on the standard
 library (no external dependencies).
 
 
