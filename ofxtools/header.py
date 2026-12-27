@@ -32,7 +32,7 @@ __all__ = [
 import codecs
 import logging
 import re
-from typing import Any, BinaryIO, TypeAlias, cast, final
+from typing import BinaryIO, ClassVar, TypeAlias, TypeVar, final
 
 # local imports
 from ofxtools.Types import Integer, OneOf, String
@@ -45,19 +45,23 @@ class OFXHeaderError(SyntaxError):
     """Exception raised by parsing errors in this module"""
 
 
+# OFXHeaderBase subclass, returned by its parse()
+_H = TypeVar("_H", bound="OFXHeaderBase")
+
+
 class OFXHeaderBase:
     """
     Superclass for OFXHeader{V1,V2} factoring out common logic.
     """
 
-    # mypy doesn't allow specifying NotImplemented or type(NotImplemented)
-    # as a type, so disable type checking for class attributes which are
-    # NotImplemented in the superclass to define the interface.
-    regex: Any = NotImplemented  # Define in subclass
-    codec: Any = NotImplemented  # Define in subclass
+    # Defined by subclasses
+    regex: ClassVar[re.Pattern[str]]
+    # Subclasses also define ``codec``, the Python codec that decodes the OFX
+    # message body: a property for V1, which reads it from CHARSET, and a
+    # class attribute for V2, which is always UTF-8.
 
     @classmethod
-    def parse(cls, rawheader: str) -> tuple[OFXHeaderBase, int]:
+    def parse(cls: type[_H], rawheader: str) -> tuple[_H, int]:
         """
         Instantiate from string.
 
@@ -120,7 +124,6 @@ class OFXHeaderV1(OFXHeaderBase):
     )
 
     @property
-    @override
     def codec(self) -> str:
         """
         String codec used to decode OFX message body.
@@ -233,7 +236,8 @@ class OFXHeaderV2(OFXHeaderBase):
         return "\r\n".join((xml_decl, ofx_decl, ""))
 
 
-OFXHeaderType: TypeAlias = OFXHeaderBase
+# Either header class; both are final
+OFXHeaderType: TypeAlias = OFXHeaderV1 | OFXHeaderV2
 
 
 XML_REGEX = re.compile(
@@ -287,6 +291,7 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
     if not line.strip():
         raise OFXHeaderError(f"Invalid OFX header - {source}")
 
+    header: OFXHeaderType
     # If the first non-empty line contains an XML declaration, it's OFX v2
     xml_match = XML_REGEX.match(line)
     if xml_match:
@@ -353,11 +358,15 @@ def make_header(
     except ValueError:
         raise OFXHeaderError(f"Invalid OFX version {version}")
     try:
-        HeaderClass = {1: OFXHeaderV1, 2: OFXHeaderV2}[major_version]
+        classes: dict[int, type[OFXHeaderV1] | type[OFXHeaderV2]] = {
+            1: OFXHeaderV1,
+            2: OFXHeaderV2,
+        }
+        HeaderClass = classes[major_version]
     except KeyError:
         raise OFXHeaderError(f"OFX version {version} not version 1 or version 2")
     header = HeaderClass(
         version, security=security, oldfileuid=oldfileuid, newfileuid=newfileuid
     )
     logger.debug(f"Made OFX header {header}")
-    return cast(OFXHeaderType, header)
+    return header
