@@ -87,7 +87,7 @@ class BILLPAYMSGSRSV1(
     recpmttrnrs: ClassVar = ListAggregate(RECPMTTRNRS)
     payeetrnrs: ClassVar = ListAggregate(PAYEETRNRS)
     pmtinqtrnrs: ClassVar = ListAggregate(PMTINQTRNRS)
-    pmtmailtrns: ClassVar = ListAggregate(PMTMAILTRNRS)
+    pmtmailtrnrs: ClassVar = ListAggregate(PMTMAILTRNRS)
     pmtsyncrs: ClassVar = ListAggregate(PMTSYNCRS)
     recpmtsyncrs: ClassVar = ListAggregate(RECPMTSYNCRS)
     payeesyncrs: ClassVar = ListAggregate(PAYEESYNCRS)

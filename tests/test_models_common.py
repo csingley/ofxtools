@@ -86,6 +86,14 @@ class OfxelementTestCase(unittest.TestCase, base.TestAggregate):
         )
 
 
+class OfxelementTagvalueLengthTestCase(unittest.TestCase):
+    def testMaxLength(self):
+        # OFX section 2.7.2: TAGVALUE is A-10000
+        OFXELEMENT(tagname="ABC.SOMETHING", tagvalue="x" * 10000)
+        with self.assertRaises(ValueError):
+            OFXELEMENT(tagname="ABC.SOMETHING", tagvalue="x" * 10001)
+
+
 class OfxextensionTestCase(unittest.TestCase, base.TestAggregate):
     __test__ = True
 
