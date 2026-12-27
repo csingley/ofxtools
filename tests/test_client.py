@@ -20,6 +20,7 @@ from ofxtools.Client import (
     OFXClient,
     StmtEndRq,
     StmtRq,
+    wrap_stmtrq,
 )
 from ofxtools.header import make_header
 from ofxtools.models.ofx import OFX
@@ -615,6 +616,21 @@ class OFXClientV1TestCase(unittest.TestCase):
             self._testRequest(
                 self.client.request_statements, "t0ps3kr1t", "I SHOULD BE A STMTRQ"
             )
+
+    def testStmtRqRequiresAcct(self):
+        # The account fields are required when the request is made, not
+        # later when it's sent (where None fails validation)
+        with self.assertRaises(TypeError):
+            StmtRq(accttype="CHECKING")  # pyright: ignore[reportCallIssue]
+        with self.assertRaises(TypeError):
+            StmtEndRq(acctid="123")  # pyright: ignore[reportCallIssue]
+        with self.assertRaises(TypeError):
+            CcStmtRq()  # pyright: ignore[reportCallIssue]
+
+    def testWrapStmtrqMixedGroup(self):
+        # Every request wrapped together must be of the same type
+        with self.assertRaises(TypeError):
+            wrap_stmtrq(self.stmtRq0, [self.stmtRq0, self.ccStmtRq], self.client)
 
     def testRequestEndStatements(self):
         data = self._testRequest(

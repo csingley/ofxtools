@@ -49,19 +49,17 @@ __all__ = [
 # stdlib imports
 import datetime
 import http.cookiejar
-import itertools
 import logging
 import urllib.request as urllib_request
 import uuid
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from io import BytesIO
-from operator import attrgetter, itemgetter
 from typing import (
     TYPE_CHECKING,
-    Any,
     BinaryIO,
     NamedTuple,
+    TypeVar,
     cast,
 )
 
@@ -138,11 +136,11 @@ class StmtRq(NamedTuple):
     Parameters of a bank statement request
     """
 
-    acctid: str | None = None
-    accttype: str | None = None
+    acctid: str
+    accttype: str
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
-    inctran: bool | None = True
+    inctran: bool = True
 
 
 class CcStmtRq(NamedTuple):
@@ -150,10 +148,10 @@ class CcStmtRq(NamedTuple):
     Parameters of a credit card statement request
     """
 
-    acctid: str | None = None
+    acctid: str
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
-    inctran: bool | None = True
+    inctran: bool = True
 
 
 class InvStmtRq(NamedTuple):
@@ -161,14 +159,14 @@ class InvStmtRq(NamedTuple):
     Parameters of an investment account statement request
     """
 
-    acctid: str | None = None
+    acctid: str
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
     dtasof: datetime.datetime | None = None
-    inctran: bool | None = True
-    incoo: bool | None = False
-    incpos: bool | None = True
-    incbal: bool | None = True
+    inctran: bool = True
+    incoo: bool = False
+    incpos: bool = True
+    incbal: bool = True
 
 
 class StmtEndRq(NamedTuple):
@@ -176,8 +174,8 @@ class StmtEndRq(NamedTuple):
     Parameters of a bank statement ending balance request
     """
 
-    acctid: str | None = None
-    accttype: str | None = None
+    acctid: str
+    accttype: str
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
 
@@ -187,7 +185,7 @@ class CcStmtEndRq(NamedTuple):
     Parameters of a credit card statement ending balance request
     """
 
-    acctid: str | None = None
+    acctid: str
     dtstart: datetime.datetime | None = None
     dtend: datetime.datetime | None = None
 
@@ -375,46 +373,22 @@ class OFXClient:
             logger.info(f"Service url={url}")
 
         logger.info(f"Creating statement requests for {requests}")
-        # Group requests by type and pass to the appropriate *TRNRQ handler
-        # function (see singledispatch setup below).
-        #
-        # Classes don't have rich comparison methods, so we can't sort by class.
-        # As a proxy, we sort by class name, even though we actually group by class
-        # so we can use it when iterating over groupby().
-        sortKey = attrgetter("__class__.__name__")
-        groupKey = attrgetter("__class__")
-        trnrqs = [
-            wrap_stmtrq(cls(), rqs, self)
-            for cls, rqs in itertools.groupby(
-                sorted(requests, key=sortKey), key=groupKey
-            )
-        ]
+        # Group requests by type, and wrap each group in *TRNRQs, which
+        # wrap_stmtrq() pairs with the *MSGSRQV1 class that contains them.
+        # Groups go in order of class name, as do the messages.
+        by_type: dict[type[RequestParam], list[RequestParam]] = {}
+        for rq in sorted(requests, key=lambda rq: type(rq).__name__):
+            by_type.setdefault(type(rq), []).append(rq)
+        wrapped = [wrap_stmtrq(rqs[0], rqs, self) for rqs in by_type.values()]
+        wrapped.sort(key=lambda pair: pair[0].__name__)
 
-        # trnrqs is a pair of (models.*MSGSRQV1, [*TRNRQ])
-        # Can't sort *MSGSRQV1 by class, either, so we use the same trick
-        # of sorting by class name and grouping by class.
-        def trnSortKey(pair: Any) -> Any:
-            return pair[0].__name__
-
-        trnGroupKey = itemgetter(0)
-        trnrqs.sort(key=trnSortKey)
-
-        # N.B. we need to annotate first arg as typing.Type here to indicate that
-        # we're passing in a class not an instance.
-        def msg_args(
-            msgcls: type[BANKMSGSRQV1]
-            | type[CREDITCARDMSGSRQV1]
-            | type[INVSTMTMSGSRQV1],
-            trnrqs: Iterator[tuple[type[Message], list[TrnRequest]]],
-        ) -> tuple[str, Message]:
-            trnrqs_ = list(itertools.chain.from_iterable(t[1] for t in trnrqs))
-            attr_name = msgcls.__name__.lower()
-            return (attr_name, msgcls(*trnrqs_))
-
-        msgs = dict(
-            msg_args(msgcls, _trnrqs)
-            for msgcls, _trnrqs in itertools.groupby(trnrqs, key=trnGroupKey)
-        )
+        by_msg: dict[type[Message], list[TrnRequest]] = {}
+        for msgcls, trnrqs in wrapped:
+            by_msg.setdefault(msgcls, []).extend(trnrqs)
+        msgs = {
+            msgcls.__name__.lower(): msgcls(*trnrqs)
+            for msgcls, trnrqs in by_msg.items()
+        }
         logger.debug(f"Wrapped statement request messages: {msgs}")
 
         signon = self.signon(password)
@@ -946,46 +920,87 @@ def _parse_proftrnrs(source: BinaryIO) -> PROFTRNRS:
     return msgs[0]
 
 
+_R = TypeVar("_R", bound=RequestParam)
+
+
+def _all_of(cls: type[_R], rqs: Iterable[RequestParam]) -> list[_R]:
+    """The requests in ``rqs``, which must all be instances of ``cls``"""
+    rqs_ = list(rqs)
+    for rq in rqs_:
+        if not isinstance(rq, cls):
+            raise TypeError(f"Can't group {type(rq).__name__} with {cls.__name__}")
+    return cast(list[_R], rqs_)
+
+
 def wrap_stmtrq(
     nt: RequestParam, rqs: Iterable[RequestParam], client: OFXClient
 ) -> tuple[type[Message], list[TrnRequest]]:
+    """
+    Wrap ``rqs``, requests of the same type as ``nt``, in *TRNRQs, paired with
+    the *MSGSRQV1 class that contains them.
+    """
+    trnrqs: list[TrnRequest]
     match nt:
         case StmtRq():
-            return (
-                BANKMSGSRQV1,
-                [
-                    client.stmttrnrq(**rq._asdict(), bankid=cast(str, client.bankid))
-                    for rq in rqs
-                ],
-            )
+            trnrqs = [
+                client.stmttrnrq(
+                    bankid=cast(str, client.bankid),
+                    acctid=rq.acctid,
+                    accttype=rq.accttype,
+                    dtstart=rq.dtstart,
+                    dtend=rq.dtend,
+                    inctran=rq.inctran,
+                )
+                for rq in _all_of(StmtRq, rqs)
+            ]
+            return BANKMSGSRQV1, trnrqs
         case CcStmtRq():
-            return (
-                CREDITCARDMSGSRQV1,
-                [client.ccstmttrnrq(**rq._asdict()) for rq in rqs],
-            )
+            trnrqs = [
+                client.ccstmttrnrq(
+                    acctid=rq.acctid,
+                    dtstart=rq.dtstart,
+                    dtend=rq.dtend,
+                    inctran=rq.inctran,
+                )
+                for rq in _all_of(CcStmtRq, rqs)
+            ]
+            return CREDITCARDMSGSRQV1, trnrqs
         case InvStmtRq():
-            return (
-                INVSTMTMSGSRQV1,
-                [
-                    client.invstmttrnrq(
-                        **r._asdict(), brokerid=cast(str, client.brokerid)
-                    )
-                    for r in rqs
-                ],
-            )
+            trnrqs = [
+                client.invstmttrnrq(
+                    acctid=rq.acctid,
+                    brokerid=cast(str, client.brokerid),
+                    dtstart=rq.dtstart,
+                    dtend=rq.dtend,
+                    dtasof=rq.dtasof,
+                    inctran=rq.inctran,
+                    incoo=rq.incoo,
+                    incpos=rq.incpos,
+                    incbal=rq.incbal,
+                )
+                for rq in _all_of(InvStmtRq, rqs)
+            ]
+            return INVSTMTMSGSRQV1, trnrqs
         case StmtEndRq():
-            return (
-                BANKMSGSRQV1,
-                [
-                    client.stmtendtrnrq(**rq._asdict(), bankid=cast(str, client.bankid))
-                    for rq in rqs
-                ],
-            )
+            trnrqs = [
+                client.stmtendtrnrq(
+                    bankid=cast(str, client.bankid),
+                    acctid=rq.acctid,
+                    accttype=rq.accttype,
+                    dtstart=rq.dtstart,
+                    dtend=rq.dtend,
+                )
+                for rq in _all_of(StmtEndRq, rqs)
+            ]
+            return BANKMSGSRQV1, trnrqs
         case CcStmtEndRq():
-            return (
-                CREDITCARDMSGSRQV1,
-                [client.ccstmtendtrnrq(**rq._asdict()) for rq in rqs],
-            )
+            trnrqs = [
+                client.ccstmtendtrnrq(
+                    acctid=rq.acctid, dtstart=rq.dtstart, dtend=rq.dtend
+                )
+                for rq in _all_of(CcStmtEndRq, rqs)
+            ]
+            return CREDITCARDMSGSRQV1, trnrqs
         case _:  # pyright: ignore[reportUnnecessaryComparison]
             # Reachable only from untyped callers
             msg = f"Not a *StmtRq/*StmtEndRq: {nt.__class__.__name__}"  # pyright: ignore[reportUnreachable]
