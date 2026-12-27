@@ -11,10 +11,15 @@ from typing import Any
 
 # local imports
 import ofxtools.models
-from ofxtools.models.base import Aggregate, PrivateTagWarning, UnknownTagWarning
+from ofxtools.models.base import (
+    Aggregate,
+    PrivateTagWarning,
+    UnknownTagWarning,
+    _models_by_tag,
+)
 from ofxtools.models.common import STATUS
 from ofxtools.Parser import OFXTree, TreeBuilder
-from ofxtools.utils import classproperty, indent
+from ofxtools.utils import classproperty
 
 
 class TestAggregate:
@@ -593,11 +598,43 @@ class OfxTestCase:
             else:
                 self.assertEqual(item0, item1)
 
-    def _eqOfx(self, string0, string1):
-        string0 = string0.strip()
-        string1 = string0.strip()
-        for line0, line1 in zip(string0.splitlines(), string1.splitlines()):
-            self.assertEqual(line0.strip(), line1.strip())
+    # Elements whose attribute name differs from their tag, because the tag
+    # is a Python keyword; the models' groom() and ungroom() rename them
+    _groomed_attrs = {"yield": "yld", "from": "frm"}
+
+    def _eqLeaf(self, parent, expected, actual):
+        """
+        Compare the text of leaf elements ``expected`` and ``actual``, children
+        of an aggregate tagged ``parent``.  Text that differs must convert to
+        the same value, e.g. ``20051029101000`` and ``20051029101000.000[+0:UTC]``.
+        """
+        if expected.text == actual.text:
+            return
+        model = _models_by_tag[parent]
+        attr = expected.tag.lower()
+        converter = model.spec[self._groomed_attrs.get(attr, attr)]
+        self.assertEqual(
+            converter.convert(expected.text),
+            converter.convert(actual.text),
+            f"<{parent}><{expected.tag}>: {expected.text!r} != {actual.text!r}",
+        )
+
+    def _eqOfxTree(self, expected, actual, path=""):
+        """
+        Compare ``expected``, the parsed OFX, with ``actual``, the aggregate
+        converted to an element tree: the same tags in the same order, and leaf
+        texts with the same values.
+        """
+        path = f"{path}/{expected.tag}"
+        self.assertEqual(expected.tag, actual.tag, path)
+        self.assertEqual(
+            [child.tag for child in expected], [child.tag for child in actual], path
+        )
+        for child0, child1 in zip(expected, actual, strict=True):
+            if len(child0) or len(child1):
+                self._eqOfxTree(child0, child1, path)
+            else:
+                self._eqLeaf(expected.tag, child0, child1)
 
     def testFromOfx(self):
         self.assertIsInstance(self.tree._root, ET.Element)
@@ -605,8 +642,5 @@ class OfxTestCase:
         self._eqAggregate(self.aggregate, converted)
 
     def testToOfx(self):
-        root = self.aggregate.to_etree()
-        indent(root)
-        # ``method="html"`` skips the initial XML declaration
-        ofx = ET.tostring(root, method="html").decode()
-        self._eqOfx(self.ofx, ofx)
+        # Converting the aggregate gives the parsed OFX back
+        self._eqOfxTree(self.tree._root, self.aggregate.to_etree())
