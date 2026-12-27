@@ -215,6 +215,13 @@ class Aggregate(list[_I], Generic[_I]):
         by class attribute validators.
         """
 
+        # List items count as present elements too, by the name of their
+        # ListAggregate, e.g. an ADDLSTTAXWHAGG list item as "addlsttaxwhagg"
+        present: dict[str, object] = dict(kwargs)
+        for arg in args:
+            if isinstance(arg, Aggregate):
+                present.setdefault(arg.__class__.__name__.lower(), arg)
+
         def enforce_count(
             cls: type,
             kwargs: Mapping[str, object],
@@ -236,7 +243,7 @@ class Aggregate(list[_I], Generic[_I]):
 
         enforce_count(
             cls,
-            kwargs,
+            present,
             errMsg="{cls}({kwargs}): must contain at most 1 of [{mutex}] (not {count})",
             mutexes=cls.optionalMutexes,
             predicate=lambda x: x <= 1,
@@ -244,7 +251,7 @@ class Aggregate(list[_I], Generic[_I]):
 
         enforce_count(
             cls,
-            kwargs,
+            present,
             errMsg="{cls}({kwargs}): must contain exactly 1 of [{mutex}] (not {count})",
             mutexes=cls.requiredMutexes,
             predicate=lambda x: x == 1,
@@ -419,17 +426,19 @@ class Aggregate(list[_I], Generic[_I]):
         """
         cls = self.__class__
         root = ET.Element(cls.__name__)
-        list_processed = False
+        groups = cls._list_groups()
 
         for attr, type_ in self.spec.items():
             if isinstance(type_, (ListAggregate, ListElement)):
-                # All list members are assumed to be contiguous in the class
-                # definition. Process all contained sequence items on first
-                # encounter; skip for subsequent list attrs of the same class.
-                if not list_processed:
+                # List attrs declared next to each other form a group, whose
+                # items are written, in list order, where the group starts
+                group = groups.get(attr)
+                if group is not None:
                     for member in self:
-                        self._listAppend(root, member)
-                    list_processed = True
+                        if len(groups) == 1 or (
+                            member.__class__.__name__.lower() in group
+                        ):
+                            self._listAppend(root, member)
             else:
                 value = getattr(self, attr)
                 if value is None:
@@ -443,6 +452,27 @@ class Aggregate(list[_I], Generic[_I]):
 
         # Hook to modify `ET.ElementTree` after conversion
         return cls.ungroom(root)
+
+    @classmethod
+    def _list_groups(cls) -> dict[str, frozenset[str]]:
+        """
+        Group the list attrs that are declared next to each other, keyed by
+        the first attr of each group
+        """
+        groups: dict[str, frozenset[str]] = {}
+        first: str | None = None
+        names: list[str] = []
+        for attr, type_ in cls.spec.items():
+            if isinstance(type_, (ListAggregate, ListElement)):
+                if first is None:
+                    first = attr
+                names.append(attr)
+            elif first is not None:
+                groups[first] = frozenset(names)
+                first, names = None, []
+        if first is not None:
+            groups[first] = frozenset(names)
+        return groups
 
     def _listAppend(self, root: ET.Element, member: _I) -> None:
         # _apply_args() only admits Aggregates as list items here
