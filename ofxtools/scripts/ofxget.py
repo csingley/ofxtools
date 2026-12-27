@@ -1569,7 +1569,9 @@ def list_fis(args: ArgsType) -> None:
 
 def fi_index() -> Sequence[tuple[str, str]]:
     """All FIs known to ofxget"""
-    names = {nick: name for nick, name in USERCFG["NAMES"].items()}
+    # Looked up through configparser, which lowercases keys, as nicknames
+    # in [NAMES] are lowercased when read
+    names = USERCFG["NAMES"]
     cfg_default_sect = USERCFG.default_section
     servers = [
         (names.get(nick, ""), nick)

@@ -1414,6 +1414,27 @@ class FiIndexTestCase(unittest.TestCase):
             servers, [("0th Server", "server0"), ("1st Server", "server1")]
         )
 
+    def testFiIndexMixedCaseNickname(self):
+        # configparser lowercases [NAMES] keys, but not section names
+        parser = ConfigParser()
+        parser.read_string(
+            "[NAMES]\nOakmark = Oakmark Funds\n[Oakmark]\nurl = https://ofx.test.com\n"
+        )
+        with patch("ofxtools.scripts.ofxget.USERCFG", new=parser):
+            servers = ofxget.fi_index()
+
+        self.assertEqual(servers, [("Oakmark Funds", "Oakmark")])
+
+    def testFiCfgNames(self):
+        # Every server in the shipped fi.cfg has a name for ``ofxget list``
+        parser = ConfigParser()
+        parser.read(ofxget.CONFIGPATH)
+        with patch("ofxtools.scripts.ofxget.USERCFG", new=parser):
+            servers = ofxget.fi_index()
+
+        self.assertTrue(servers)
+        self.assertEqual([nick for name, nick in servers if not name], [])
+
     def testListFisNoServer(self):
         # Page a table of every FI's name and nickname
         with patch("ofxtools.scripts.ofxget.USERCFG", new=self.USERCFG):
