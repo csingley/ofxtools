@@ -5,6 +5,7 @@ import argparse
 import collections
 import concurrent.futures
 import socket
+import tempfile
 import typing
 import unittest
 import urllib
@@ -12,6 +13,7 @@ import xml.etree.ElementTree as ET
 from configparser import ConfigParser
 from datetime import datetime
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import DEFAULT, Mock, patch
 from urllib.error import HTTPError, URLError
 
@@ -951,6 +953,118 @@ class MergeConfigTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             ofxget.merge_config(args, ofxget.USERCFG)
 
+    def testMergeConfig(self):
+        # CLI args override the user config, which overrides the defaults
+        merged = ofxget.merge_config(self.args, ofxget.USERCFG)
+        self.assertEqual(merged["savings"], ["444"])  # CLI over config
+        self.assertEqual(merged["creditcard"], ["555"])  # CLI over config
+        self.assertEqual(merged["checking"], ["222", "333"])  # config, as a list
+        self.assertEqual(merged["fid"], "33")  # later config file wins
+        self.assertEqual(merged["org"], "2big2fail")
+        self.assertEqual(merged["version"], 203)  # config, as an int
+        self.assertIs(merged["pretty"], True)  # config, as a bool
+        self.assertEqual(merged["user"], "porkypig")  # CLI user=None is unset
+        self.assertEqual(merged["brokerid"], "")  # default
+        self.assertEqual(merged["dtstart"], "20070101000000")
+
+    def testMergeConfigUrlAsServer(self):
+        # A URL passed in place of a server nickname is taken as the URL
+        args = argparse.Namespace(server="https://ofx.example.com/ofx")
+        merged = ofxget.merge_config(args, ofxget.USERCFG)
+        self.assertEqual(merged["url"], "https://ofx.example.com/ofx")
+        self.assertIsNone(merged["server"])
+
+    def testMergeConfigNoUrlOrServer(self):
+        # With neither, print the request's help and exit
+        args = argparse.Namespace(request="stmt")
+        with (
+            patch("builtins.print") as fake_print,
+            patch.object(ofxget, "make_argparser") as make_argparser,
+        ):
+            with self.assertRaises(SystemExit):
+                ofxget.merge_config(args, ofxget.USERCFG)
+        self.assertIn("Missing URL", fake_print.call_args.args[0])
+        make_argparser().subparsers["stmt"].print_help.assert_called_once()
+
+    def testMergeConfigListNeedsNoUrl(self):
+        args = argparse.Namespace(request="list")
+        merged = ofxget.merge_config(args, ofxget.USERCFG)
+        self.assertEqual(merged["url"], "")
+
+
+class ReadConfigTestCase(unittest.TestCase):
+    def setUp(self):
+        self.cfg = ofxget.UserConfig()
+        self.cfg.read_string(
+            """
+            [myfi]
+            url = https://ofx.example.com
+            version = 103
+            pretty = yes
+            checking = 111, 222
+            notasetting = whatever
+            """
+        )
+
+    def testReadConfig(self):
+        # Each setting is converted to the type of its default
+        self.assertEqual(
+            ofxget.read_config(self.cfg, "myfi"),
+            {
+                "url": "https://ofx.example.com",
+                "version": 103,
+                "pretty": True,
+                "checking": ["111", "222"],
+            },
+        )
+
+    def testReadConfigMissingSection(self):
+        self.assertEqual(ofxget.read_config(self.cfg, "otherfi"), {})
+
+
+class WriteConfigTestCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "ofxtools" / "ofxget.cfg"
+        for patcher in (
+            patch.object(ofxget, "USERCONFIGPATH", self.path),
+            patch.object(ofxget.config, "USERCONFIGDIR", self.path.parent),
+            patch.object(ofxget, "USERCFG", ofxget.UserConfig()),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def args(self, **kwargs):
+        args = {"server": "myfi", "url": "https://ofx.example.com", "dryrun": False}
+        args.update(kwargs)
+        return ofxget.ArgsType(args, ofxget.DEFAULTS)
+
+    def testWriteConfig(self):
+        ofxget.write_config(self.args(checking=["111", "222"]))
+        cfg = ofxget.UserConfig()
+        cfg.read(self.path)
+        self.assertEqual(cfg["myfi"]["url"], "https://ofx.example.com")
+        self.assertEqual(cfg["myfi"]["checking"], "111, 222")
+        # A CLIENTUID is generated once, in the default section for all servers.
+        # (configparser shows default keys in every section, so check the file.)
+        self.assertIn("clientuid", cfg[cfg.default_section])
+        self.assertEqual(self.path.read_text().count("clientuid"), 1)
+
+    def testWriteConfigKeepsOtherServers(self):
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("[otherfi]\nurl = https://other.example.com\n")
+        ofxget.write_config(self.args())
+        cfg = ofxget.UserConfig()
+        cfg.read(self.path)
+        self.assertEqual(cfg["otherfi"]["url"], "https://other.example.com")
+        self.assertEqual(cfg["myfi"]["url"], "https://ofx.example.com")
+
+    def testWriteConfigDryrun(self):
+        with self.assertWarns(SyntaxWarning):
+            ofxget.write_config(self.args(dryrun=True))
+        self.assertFalse(self.path.exists())
+
 
 ###############################################################################
 # PROFILE SCAN
@@ -1357,11 +1471,22 @@ class SavePasswdTestCase(unittest.TestCase):
                 )
             fake_keyring.set_password.assert_not_called()
 
-    #  def testSavePasswdSuccess(self):
-    #  assert ofxget.HAS_KEYRING is True
-    #  with patch("keyring.set_password") as set_password:
-    #  ofxget.save_passwd({"dryrun": False, "server": "myserver"}, "t0ps3kr1t")
-    #  set_password.assert_called_once_with("ofxtools", "myserver", "t0ps3kr1t")
+    def testSavePasswdDisabled(self):
+        with self.assertWarns(SyntaxWarning):
+            ofxget.save_passwd({"dryrun": False, "nokeyring": True}, "t0ps3kr1t")
+
+    def testSavePasswd(self):
+        with (
+            patch.object(ofxget, "HAS_KEYRING", True),
+            patch.object(ofxget, "keyring", create=True) as fake_keyring,
+        ):
+            ofxget.save_passwd(
+                {"dryrun": False, "nokeyring": False, "server": "myserver"},
+                "t0ps3kr1t",
+            )
+        fake_keyring.set_password.assert_called_once_with(
+            "ofxtools", "myserver", "t0ps3kr1t"
+        )
 
 
 class MainTestCase(unittest.TestCase):
@@ -1423,6 +1548,82 @@ class ConvertDatetimeTestCase(unittest.TestCase):
 
 
 class GetPasswdTestCase(unittest.TestCase):
+    class KeyringError(Exception):
+        """Stands in for keyring.errors.KeyringError"""
+
+    def args(self, **kwargs):
+        args = {
+            "dryrun": False,
+            "password": "",
+            "nokeyring": False,
+            "savepass": False,
+            "server": "myserver",
+        }
+        args.update(kwargs)
+        return args
+
+    def get_passwd(self, args, keyring_password=None, keyring_error=None):
+        """
+        Call get_passwd(args) with a fake keyring and terminal prompt.
+        Return the password, and the fake keyring and prompt.
+        """
+        with (
+            patch.object(ofxget, "HAS_KEYRING", True),
+            patch.object(ofxget, "keyring", create=True) as fake_keyring,
+            patch("getpass.getpass", return_value="pr0mpt3d") as fake_getpass,
+        ):
+            fake_keyring.errors.KeyringError = self.KeyringError
+            fake_keyring.get_password.return_value = keyring_password
+            if keyring_error:
+                fake_keyring.get_password.side_effect = keyring_error
+            password = ofxget.get_passwd(args)
+        return password, fake_keyring, fake_getpass
+
+    def testGetPasswdDryrun(self):
+        # The OFX spec's dummy password
+        password, keyring, getpass_ = self.get_passwd(self.args(dryrun=True))
+        self.assertEqual(password, "anonymous" + "0" * 23)
+        keyring.get_password.assert_not_called()
+        getpass_.assert_not_called()
+
+    def testGetPasswdFromArgs(self):
+        password, keyring, getpass_ = self.get_passwd(self.args(password="s3kr1t"))
+        self.assertEqual(password, "s3kr1t")
+        keyring.get_password.assert_not_called()
+        getpass_.assert_not_called()
+
+    def testGetPasswdFromKeyring(self):
+        password, keyring, getpass_ = self.get_passwd(
+            self.args(), keyring_password="k3yr1ng"
+        )
+        self.assertEqual(password, "k3yr1ng")
+        keyring.get_password.assert_called_once_with("ofxtools", "myserver")
+        getpass_.assert_not_called()
+
+    def testGetPasswdNotInKeyring(self):
+        password, _, getpass_ = self.get_passwd(self.args(), keyring_password=None)
+        self.assertEqual(password, "pr0mpt3d")
+        getpass_.assert_called_once()
+
+    def testGetPasswdKeyringError(self):
+        # A keyring failure is logged, and the user is prompted instead
+        with self.assertLogs(ofxget.logger, "ERROR"):
+            password, _, getpass_ = self.get_passwd(
+                self.args(), keyring_error=self.KeyringError("locked")
+            )
+        self.assertEqual(password, "pr0mpt3d")
+        getpass_.assert_called_once()
+
+    def testGetPasswdKeyringSkipped(self):
+        # --nokeyring, and --savepass (which asks for a new password), skip it
+        for kwargs in ({"nokeyring": True}, {"savepass": True}):
+            with self.subTest(**kwargs):
+                password, keyring, _ = self.get_passwd(
+                    self.args(**kwargs), keyring_password="k3yr1ng"
+                )
+                self.assertEqual(password, "pr0mpt3d")
+                keyring.get_password.assert_not_called()
+
     def testGetPasswdNoServer(self):
         # A URL passed in place of a server nickname leaves server=None:
         # don't look up the keyring, just prompt
