@@ -201,7 +201,7 @@ class FIDIRECTDEPOSITINFO(Aggregate):
     """OFX tax extensions section 2.2.16"""
 
     finame_directdeposit: Annotated[str, Length(32)]
-    firoutingnum: Annotated[int, Length(9)]
+    firoutingnum: Annotated[str, Length(9)]
     fiacctnum: Annotated[str, Length(22)]
     fiaccountnickname: Annotated[str | None, Length(32)] = None
 

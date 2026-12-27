@@ -14,7 +14,7 @@ import base
 
 # local imports
 from ofxtools import models
-from ofxtools.models.base import OFXSpecError
+from ofxtools.models.base import Aggregate, OFXSpecError
 from ofxtools.utils import UTC, classproperty
 
 # Common aggregates used across tests
@@ -866,3 +866,16 @@ class Tax1099ParseTestCase(unittest.TestCase):
                 payeraddr=PAYERADDR,
                 payerid="123",
             )
+
+
+class FidirectdepositinfoRoutingNumberTestCase(unittest.TestCase):
+    def test_leading_zero(self):
+        # A routing number is text: its leading zero is kept
+        elem = ET.fromstring(
+            "<FIDIRECTDEPOSITINFO><FINAME_DIRECTDEPOSIT>Bank</FINAME_DIRECTDEPOSIT>"
+            "<FIROUTINGNUM>021000021</FIROUTINGNUM><FIACCTNUM>1</FIACCTNUM>"
+            "</FIDIRECTDEPOSITINFO>"
+        )
+        info = Aggregate.from_etree(elem)
+        self.assertEqual(info.firoutingnum, "021000021")
+        self.assertEqual(info.to_etree().find("FIROUTINGNUM").text, "021000021")
