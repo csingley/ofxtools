@@ -74,7 +74,8 @@ class BankmailrqTestCase(unittest.TestCase, base.TestAggregate):
         root.append(mail)
         yield root
 
-        #  FIXME - Check out-of-order errors
+        #  Out of order
+        yield base.reordered(cls.etree, "MAIL", "BANKACCTFROM")
 
 
 class BankmailrsTestCase(unittest.TestCase, base.TestAggregate):
@@ -126,7 +127,8 @@ class BankmailrsTestCase(unittest.TestCase, base.TestAggregate):
         root.append(mail)
         yield root
 
-        #  FIXME - Check out-of-order errors
+        #  Out of order
+        yield base.reordered(cls.etree, "MAIL", "BANKACCTFROM")
 
 
 class ChkmailrsTestCase(unittest.TestCase, base.TestAggregate):

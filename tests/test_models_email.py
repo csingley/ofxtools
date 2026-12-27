@@ -69,42 +69,6 @@ class MailTestCase(unittest.TestCase, base.TestAggregate):
             usehtml=False,
         )
 
-    #  def testToEtree(cls):
-    #  # "frm" gets translated back to FROM in etree
-    #  root = MAIL(
-    #  userid="somebody",
-    #  dtcreated=datetime(1999, 9, 9, 11, tzinfo=UTC),
-    #  frm="rolltide420@yahoo.com",
-    #  to="support@ubs.com",
-    #  subject="I've got a problem",
-    #  msgbody="All my money is gone",
-    #  incimages=False,
-    #  usehtml=False,
-    #  )
-    #  root = root.to_etree()
-    #  #  frm = root.find("./FROM")
-    #  #  cls.assertIsNotNone(frm)
-    #  #  cls.assertEqual(frm.text, "rolltide420@yahoo.com")
-    #  #  frm = root.find("./FRM")
-    #  #  cls.assertIsNone(frm)
-    #  ofx = ET.tostring(root).decode()
-    #  cls.maxDiff = None
-    #  cls.assertEqual(
-    #  ofx,
-    #  (
-    #  "<MAIL>"
-    #  "<USERID>somebody</USERID>"
-    #  "<DTCREATED>19990909110000.000[+0:UTC]</DTCREATED>"
-    #  "<FROM>rolltide420@yahoo.com</FROM>"
-    #  "<TO>support@ubs.com</TO>"
-    #  "<SUBJECT>I've got a problem</SUBJECT>"
-    #  "<MSGBODY>All my money is gone</MSGBODY>"
-    #  "<INCIMAGES>N</INCIMAGES>"
-    #  "<USEHTML>N</USEHTML>"
-    #  "</MAIL>"
-    #  ),
-    #  )
-
 
 class MailrqTestCase(unittest.TestCase, base.TestAggregate):
     __test__ = True

@@ -9,6 +9,8 @@ import xml.etree.ElementTree as ET
 # local imports
 import ofxtools.utils
 from ofxtools.lib import NUMBERING_AGENCIES
+from ofxtools.models.base import Aggregate, UnknownTagWarning
+from ofxtools.Types import NagString, OFXTypeWarning
 from ofxtools.utils import (
     NYSEcalendar,
     collapseToSingle,
@@ -455,6 +457,31 @@ class UtcTestCase(unittest.TestCase):
         )
         self.assertEqual(ofxtools.utils.UTC.dst(self.datetime), datetime.timedelta(0))
         self.assertEqual(repr(ofxtools.utils.UTC), "<UTC>")
+
+
+class WarnCallerTestCase(unittest.TestCase):
+    """Warnings are attributed to the caller's code, not to ofxtools'"""
+
+    def testFromEtree(self):
+        # Raised several calls deep, parsing a nested aggregate
+        root = ET.fromstring(
+            "<STMTENDRQ><BANKACCTFROM><BANKID>1</BANKID><ACCTID>2</ACCTID>"
+            "<ACCTTYPE>CHECKING</ACCTTYPE><FAKE>x</FAKE></BANKACCTFROM>"
+            "</STMTENDRQ>"
+        )
+        with self.assertWarns(UnknownTagWarning) as cm:
+            Aggregate.from_etree(root)
+        self.assertEqual(cm.filename, __file__)
+
+    def testElementLength(self):
+        with self.assertWarns(OFXTypeWarning) as cm:
+            NagString(2).convert("too long")
+        self.assertEqual(cm.filename, __file__)
+
+    def testCalledFromOutside(self):
+        with self.assertWarns(UserWarning) as cm:
+            ofxtools.utils.warn_caller("message", UserWarning)
+        self.assertEqual(cm.filename, __file__)
 
 
 if __name__ == "__main__":

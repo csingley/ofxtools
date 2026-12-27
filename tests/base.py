@@ -22,6 +22,18 @@ from ofxtools.Parser import OFXTree, TreeBuilder
 from ofxtools.utils import classproperty
 
 
+def reordered(etree, tag, before):
+    """
+    A copy of ``etree`` with its child ``tag`` moved in front of its child
+    ``before``, to make the order invalid
+    """
+    etree = deepcopy(etree)
+    child = etree.find(tag)
+    etree.remove(child)
+    etree.insert(list(etree).index(etree.find(before)), child)
+    return etree
+
+
 class TestAggregate:
     """
     Generic tests for an ``Aggregate`` subclass, driven by the data a test
@@ -462,13 +474,19 @@ class TranlistTestCase(TestAggregate):
         ET.SubElement(root, "DTEND").text = "20161231000000.000[+0:UTC]"
         yield root
 
+    # Don't need to test missing DTSTART/DTEND, since this case is
+    # tested by ``requiredElements``
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # Don't need to test missing DTSTART/DTEND, since this case is
-        # tested by ``requiredElements``
-        # FIXME
-        yield from ()
+        # DTEND before DTSTART
+        yield reordered(cls.etree, "DTEND", "DTSTART")
+        # A list item before DTEND
+        etree = deepcopy(cls.etree)
+        item = etree[-1]
+        etree.remove(item)
+        etree.insert(1, item)
+        yield etree
 
 
 class SyncrqTestCase(TestAggregate):

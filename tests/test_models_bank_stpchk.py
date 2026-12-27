@@ -124,7 +124,8 @@ class StpchkrqTestCase(unittest.TestCase, base.TestAggregate):
         root.append(chkdesc)
         yield root
 
-        #  FIXME - test out-of-order errors
+        #  Out of order
+        yield base.reordered(cls.etree, "CHKRANGE", "BANKACCTFROM")
 
 
 class StpchknumTestCase(unittest.TestCase, base.TestAggregate):

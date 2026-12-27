@@ -36,7 +36,6 @@ __all__ = [
 import datetime
 import decimal
 import re
-import warnings
 from collections.abc import Mapping
 from typing import (
     Generic,
@@ -50,7 +49,7 @@ from typing import (
 from xml.sax import saxutils
 
 # local imports
-from ofxtools.utils import TZS, UTC, gmt_offset, override
+from ofxtools.utils import TZS, UTC, gmt_offset, override, warn_caller
 
 # Python type of the value an ``Element`` yields when read from a model instance,
 # e.g. ``decimal.Decimal`` for ``Decimal(required=True)`` or
@@ -191,7 +190,7 @@ class Bool(Element[_T]):
                 except KeyError:
                     raise OFXSpecError(
                         f"{value} is not one of the allowed values {list(self.mapping)}"
-                    )
+                    ) from None
             case _:
                 raise OFXSpecError(
                     f"{value} is not one of the allowed values {list(self.mapping)}"
@@ -237,7 +236,7 @@ class String(Element[_T]):
             if self.strict:
                 raise OFXSpecError(msg)
             else:
-                warnings.warn(msg, category=OFXTypeWarning)
+                warn_caller(msg, OFXTypeWarning)
         return value
 
     @override
@@ -620,7 +619,7 @@ class DateTime(Element[_T]):
             if tz_name not in TZS:
                 raise ValueError(
                     f"Can't parse timezone '{tz_name}' into a valid GMT offset"
-                )
+                ) from None
             gmt_offset_hours = TZS[tz_name]
 
         offset = gmt_offset(gmt_offset_hours, int(minutes or 0))

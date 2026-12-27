@@ -815,7 +815,7 @@ def request_stmt(args: ArgsType) -> None:
             "investment",
         ]
         msg = f"No accounts specified; configure at least one of {accttypes}"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
 
     client = init_client(args)
     with client.request_statements(
@@ -870,7 +870,7 @@ def request_stmtend(args: ArgsType) -> None:
     if not stmtendrqs:
         accttypes = ["checking", "savings", "moneymrkt", "creditline", "creditcard"]
         msg = f"No accounts specified; configure at least one of {accttypes}"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
 
     client = init_client(args)
     with client.request_statements(
@@ -1062,7 +1062,7 @@ def read_config(cfg: configparser.ConfigParser, section: str) -> dict[str, objec
 def write_config(args: ArgsType) -> None:
     if args["dryrun"]:
         msg = "Dry run; won't store password"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
         return
 
     mk_server_cfg(args)
@@ -1631,15 +1631,15 @@ def get_passwd(args: ArgsType) -> str:
 def save_passwd(args: Mapping[str, object], password: str) -> None:
     if "dryrun" in args and args["dryrun"]:
         msg = "Dry run; won't store password"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
         return
     if "nokeyring" in args and args["nokeyring"]:
         msg = "python-keyring disabled; won't store password"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
         return
     if not password:
         msg = "Empty password; won't store"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
         return
     if not HAS_KEYRING:
         msg = "Can't find python-keyring pacakge; can't save password"
@@ -1650,7 +1650,7 @@ def save_passwd(args: Mapping[str, object], password: str) -> None:
     if not isinstance(server, str) or not server:
         # e.g. a URL passed in place of a server nickname
         msg = "No server nickname; won't store password"
-        warnings.warn(msg, category=SyntaxWarning)
+        warnings.warn(msg, category=SyntaxWarning, stacklevel=2)
         return
     logger.debug(f"Found python-keyring; storing password for {server}")
     keyring.set_password("ofxtools", server, password)

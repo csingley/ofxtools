@@ -23,7 +23,6 @@ __all__ = ["Aggregate", "ElementList"]
 
 # stdlib imports
 import logging
-import warnings
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
@@ -47,7 +46,7 @@ from ofxtools.Types import (
     SubAggregate,
     Unsupported,
 )
-from ofxtools.utils import override
+from ofxtools.utils import override, warn_caller
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +163,7 @@ class Aggregate(list[_I], Generic[_I]):
                 setattr(self, attr, value)
             except ValueError as exc:
                 cls = self.__class__.__name__
-                raise type(exc)(f"Can't set {cls}.{attr} to {value}: {exc}")
+                raise type(exc)(f"Can't set {cls}.{attr} to {value}: {exc}") from exc
 
         self._apply_args(*args)
         self._apply_residual_kwargs(**kwargs)
@@ -266,7 +265,7 @@ class Aggregate(list[_I], Generic[_I]):
         try:
             SubClass = _models_by_tag[elem.tag]
         except KeyError:
-            raise OFXSpecError(f"ofxtools.models doesn't define {elem.tag}")
+            raise OFXSpecError(f"ofxtools.models doesn't define {elem.tag}") from None
 
         logger.info(f"Converting <{elem.tag}> to {SubClass.__name__}")
         instance: Aggregate = SubClass._convert(elem)
@@ -309,9 +308,9 @@ class Aggregate(list[_I], Generic[_I]):
             try:
                 index = spec.index(attrname)
             except ValueError:
-                warnings.warn(
+                warn_caller(
                     f"While parsing {clsnm}, encountered unknown tag {child.tag}; skipping.",
-                    category=UnknownTagWarning,
+                    UnknownTagWarning,
                 )
                 continue
 
@@ -365,9 +364,9 @@ class Aggregate(list[_I], Generic[_I]):
 
         for child in set(elem):
             if "." in child.tag:
-                warnings.warn(
+                warn_caller(
                     f"Encountered private extension tag <{child.tag}>; skipping.",
-                    category=PrivateTagWarning,
+                    PrivateTagWarning,
                 )
                 elem.remove(child)
 

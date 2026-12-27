@@ -472,7 +472,9 @@ class StmttrnTestCase(unittest.TestCase, base.TestAggregate):
         root.append(origcurrency)
         yield root
 
-        # FIXME - add out-of-sequence errors
+        # Out of order
+        yield base.reordered(cls.etree, "TRNAMT", "DTPOSTED")
+        yield base.reordered(cls.etree, "CURRENCY", "MEMO")
 
     def testPropertyAliases(self):
         instance = Aggregate.from_etree(self.etree)
@@ -593,7 +595,17 @@ class BallistTestCase(unittest.TestCase, base.TestAggregate):
 
     __test__ = True
 
-    optionalElements: list[str] = []  # FIXME - how to handle multiple BALs?
+    # BALs are list items, not optional elements: a BALLIST may hold any
+    # number of them, which testItemCounts checks
+
+    def testItemCounts(self):
+        for count in (0, 1, 3):
+            with self.subTest(count=count):
+                root = Element("BALLIST")
+                for _ in range(count):
+                    root.append(common.BalTestCase.etree)
+                instance = Aggregate.from_etree(root)
+                self.assertEqual(len(instance), count)
 
     def testListAggregates(self):
         # BALLLIST may only contain BAL

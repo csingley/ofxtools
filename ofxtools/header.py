@@ -151,7 +151,7 @@ class OFXHeaderV1(OFXHeaderBase):
             self.oldfileuid = oldfileuid or "NONE"
             self.newfileuid = newfileuid or "NONE"
         except ValueError as err:
-            raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
+            raise OFXHeaderError(f"Invalid OFX header - {err}") from err
 
     @override
     def __str__(self) -> str:
@@ -214,7 +214,7 @@ class OFXHeaderV2(OFXHeaderBase):
             self.oldfileuid = oldfileuid or "NONE"
             self.newfileuid = newfileuid or "NONE"
         except ValueError as err:
-            raise OFXHeaderError(f"Invalid OFX header - {err.args[0]}")
+            raise OFXHeaderError(f"Invalid OFX header - {err}") from err
 
     @override
     def __str__(self) -> str:
@@ -352,7 +352,7 @@ def make_header(
     try:
         major_version = int(version) // 100
     except ValueError:
-        raise OFXHeaderError(f"Invalid OFX version {version}")
+        raise OFXHeaderError(f"Invalid OFX version {version}") from None
     try:
         classes: dict[int, type[OFXHeaderV1] | type[OFXHeaderV2]] = {
             1: OFXHeaderV1,
@@ -360,7 +360,9 @@ def make_header(
         }
         HeaderClass = classes[major_version]
     except KeyError:
-        raise OFXHeaderError(f"OFX version {version} not version 1 or version 2")
+        raise OFXHeaderError(
+            f"OFX version {version} not version 1 or version 2"
+        ) from None
     header = HeaderClass(
         version, security=security, oldfileuid=oldfileuid, newfileuid=newfileuid
     )

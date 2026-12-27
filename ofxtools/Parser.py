@@ -222,7 +222,7 @@ class TreeBuilder(ET.TreeBuilder):
             except ParseError as err:
                 # Report the position of the error
                 msg = f"{err} - position=[{match.start()}:{match.end()}]"
-                raise ParseError(msg)
+                raise ParseError(msg) from err
 
     def _feedmatch(self, tag: str, text: str | None, closetag: str | None) -> None:
         """

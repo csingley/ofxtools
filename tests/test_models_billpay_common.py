@@ -154,8 +154,20 @@ class PmtinfoTestCase(unittest.TestCase, base.TestAggregate):
     @classproperty
     @classmethod
     def invalidSoup(cls):
-        # FIXME
-        yield from ()
+        #  requiredMutexes = [["payeeid", "payee"]]
+        #  Neither
+        etree = deepcopy(cls.etree)
+        etree.remove(etree.find("PAYEEID"))
+        yield etree
+        #  Both
+        etree = deepcopy(cls.etree)
+        index = list(etree).index(etree.find("PAYEEID"))
+        etree.insert(index + 1, bk_stmt.PayeeTestCase.etree)
+        yield etree
+
+        # Out of order
+        yield base.reordered(cls.etree, "TRNAMT", "BANKACCTFROM")
+        yield base.reordered(cls.etree, "DTDUE", "PAYACCT")
 
 
 class DiscountTestCase(unittest.TestCase, base.TestAggregate):

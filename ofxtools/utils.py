@@ -8,6 +8,7 @@ import datetime
 import math
 import os
 import sys
+import warnings
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
@@ -283,6 +284,27 @@ def _utc() -> datetime.tzinfo:
 
 
 UTC = _utc()
+
+
+# Directory of the ofxtools package, with a trailing separator
+_PACKAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "")
+
+
+def warn_caller(message: str, category: type[Warning]) -> None:
+    """
+    Issue a warning attributed to the first caller outside ofxtools, rather
+    than to the ofxtools code that noticed the problem, which may be several
+    calls deep (e.g. in parsing nested aggregates).  This is what
+    ``warnings.warn(skip_file_prefixes=...)`` does, from Python 3.12.
+    """
+    stacklevel = 2  # The caller of warn_caller()
+    frame = sys._getframe(1)
+    while frame.f_back is not None and frame.f_code.co_filename.startswith(
+        _PACKAGE_DIR
+    ):
+        frame = frame.f_back
+        stacklevel += 1
+    warnings.warn(message, category, stacklevel=stacklevel)
 
 
 def findEaster(year: int) -> datetime.date:
