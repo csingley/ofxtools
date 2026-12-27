@@ -4,8 +4,6 @@ Investment positions - OFX Section 13.9.2.6
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = ["INVPOS", "POSDEBT", "POSMF", "POSOPT", "POSOTHER", "POSSTOCK", "INVPOSLIST"]
 
 
@@ -141,7 +139,6 @@ class POSSTOCK(Aggregate, InvposAliases):
 
 
 @final
-@typed_init
 class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
@@ -150,10 +147,3 @@ class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     posopt: ClassVar = ListAggregate(POSOPT)
     posother: ClassVar = ListAggregate(POSOTHER)
     posstock: ClassVar = ListAggregate(POSSTOCK)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK,
-        ) -> None: ...

@@ -4,8 +4,6 @@ Investments - OFX Section 13
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "UNITTYPES",
     "UnitType",
@@ -177,7 +175,6 @@ class SWITCHMF(Aggregate):
 
 
 @final
-@typed_init
 class INVOOLIST(
     Aggregate[
         OOBUYDEBT
@@ -206,20 +203,3 @@ class INVOOLIST(
     oosellother: ClassVar = ListAggregate(OOSELLOTHER)
     oosellstock: ClassVar = ListAggregate(OOSELLSTOCK)
     switchmf: ClassVar = ListAggregate(SWITCHMF)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: OOBUYDEBT
-            | OOBUYMF
-            | OOBUYOPT
-            | OOBUYOTHER
-            | OOBUYSTOCK
-            | OOSELLDEBT
-            | OOSELLMF
-            | OOSELLOPT
-            | OOSELLOTHER
-            | OOSELLSTOCK
-            | SWITCHMF,
-        ) -> None: ...

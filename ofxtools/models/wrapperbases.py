@@ -61,7 +61,6 @@ class TrnRs(Aggregate):
     ofxextension: OFXEXTENSION | None = None
 
 
-@typed_init
 class TranList(Aggregate[_I]):
     """
     Base class for OFX *TRANLIST
@@ -91,7 +90,6 @@ class WrapperIds:
     cltcookie: str | None = None
 
 
-@typed_init
 class SyncRqList(Aggregate[_I]):
     """Base class for *SYNCRQ"""
 
@@ -103,7 +101,6 @@ class SyncRqList(Aggregate[_I]):
     requiredMutexes: Sequence[Sequence[str]] = [["token", "tokenonly", "refresh"]]
 
 
-@typed_init
 class SyncRsList(Aggregate[_I]):
     """Base class for *SYNCRS"""
 

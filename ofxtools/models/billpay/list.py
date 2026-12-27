@@ -4,8 +4,6 @@ Payee lists - OFX Section 12.9
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "PAYEERQ",
     "PAYEERS",
@@ -28,7 +26,6 @@ from ofxtools.Types import Length, ListElement, String
 
 
 @final
-@typed_init
 class PAYEERQ(ElementList[str]):
     """OFX Section 12.9.1.1"""
 
@@ -37,21 +34,10 @@ class PAYEERQ(ElementList[str]):
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: str,
-            payeeid: str | None = None,
-            payee: PAYEE | None = None,
-            bankacctto: BANKACCTTO | None = None,
-        ) -> None: ...
-
     requiredMutexes = [["payeeid", "payee"]]
 
 
 @final
-@typed_init
 class PAYEERS(ElementList[str]):
     """OFX Section 12.9.1.2"""
 
@@ -61,20 +47,8 @@ class PAYEERS(ElementList[str]):
     extdpayee: EXTDPAYEE | None = None
     payacct: ClassVar = ListElement(String(32))
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: str,
-            payeelstid: str,
-            payee: PAYEE | None = None,
-            bankacctto: BANKACCTTO | None = None,
-            extdpayee: EXTDPAYEE | None = None,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class PAYEEMODRQ(ElementList[str]):
     """OFX Section 12.9.2.1"""
 
@@ -83,19 +57,8 @@ class PAYEEMODRQ(ElementList[str]):
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: str,
-            payeelstid: str,
-            payee: PAYEE | None = None,
-            bankacctto: BANKACCTTO | None = None,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class PAYEEMODRS(ElementList[str]):
     """OFX Section 12.9.2.2"""
 
@@ -104,17 +67,6 @@ class PAYEEMODRS(ElementList[str]):
     bankacctto: BANKACCTTO | None = None
     payacct: ClassVar = ListElement(String(32))
     extdpayee: EXTDPAYEE | None = None
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: str,
-            payeelstid: str,
-            payee: PAYEE | None = None,
-            bankacctto: BANKACCTTO | None = None,
-            extdpayee: EXTDPAYEE | None = None,
-        ) -> None: ...
 
 
 @final

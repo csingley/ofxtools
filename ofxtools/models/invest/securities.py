@@ -97,18 +97,10 @@ class SECRQ(Aggregate):
 
 
 @final
-@typed_init
 class SECLISTRQ(Aggregate[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq: ClassVar = ListAggregate(SECRQ)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: SECRQ,
-        ) -> None: ...
 
 
 @final
@@ -179,18 +171,10 @@ class PORTION(Aggregate):
 
 
 @final
-@typed_init
 class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion: ClassVar = ListAggregate(PORTION)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: PORTION,
-        ) -> None: ...
 
 
 @final
@@ -203,18 +187,10 @@ class FIPORTION(Aggregate):
 
 
 @final
-@typed_init
 class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion: ClassVar = ListAggregate(FIPORTION)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: FIPORTION,
-        ) -> None: ...
 
 
 @final
@@ -335,7 +311,6 @@ class STOCKINFO(Aggregate, SecinfoAliases):
 
 
 @final
-@typed_init
 class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
@@ -344,13 +319,6 @@ class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     optinfo: ClassVar = ListAggregate(OPTINFO)
     otherinfo: ClassVar = ListAggregate(OTHERINFO)
     stockinfo: ClassVar = ListAggregate(STOCKINFO)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO,
-        ) -> None: ...
 
 
 @final

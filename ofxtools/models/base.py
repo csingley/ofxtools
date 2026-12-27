@@ -152,7 +152,9 @@ class Aggregate(list[_I], Generic[_I]):
 
     For type checkers, ``Aggregate`` is generic in the type of its list items.
     Subclasses that hold list items parametrize the base class with the union
-    of the list items' types, e.g. ``class BANKTRANLIST(TranList[STMTTRN])``.
+    of the list items' types, e.g. ``class BANKTRANLIST(TranList[STMTTRN])``,
+    which type checkers check the positional arguments against.  Other models
+    are decorated with ``typed_init`` to check their keyword arguments too.
 
     Use ``Aggregate.from_etree()`` to construct instances from parsed XML, or
     instantiate directly by passing element values as keyword arguments and
@@ -184,7 +186,7 @@ class Aggregate(list[_I], Generic[_I]):
     # Aggregate MUST contain exactly one child from ``requiredMutexes``
     requiredMutexes: Sequence[Sequence[str]] = []
 
-    def __init__(self, *args: object, **kwargs: object) -> None:
+    def __init__(self, *args: _I, **kwargs: object) -> None:
         """
         Positional args interepreted as list items (of variable #).
         kwargs interpreted as singular sub-elements.
@@ -335,7 +337,8 @@ class Aggregate(list[_I], Generic[_I]):
         #  occur in any order, so we don't validate the relative order of list
         #  members.  Otherwise, we require that the index of an attribute within
         #  the ``Aggregate.spec`` sequence must increase monotonically.
-        args: list[object] = []
+        # List items, checked by validate_args() rather than type checkers
+        args: list[Any] = []
         kwargs: dict[str, object] = {}
         prev_index = -1
         prev_is_listmember = False
@@ -741,12 +744,16 @@ def typed_init(cls: _C) -> _C:
     ``STMTTRN(trntype="CREDIT", ...)`` is checked against the annotations.
 
     PEP 681 can't express list items, which are passed positionally, so a
-    model that holds them spells out its constructor's signature for type
-    checkers, in an ``if TYPE_CHECKING:`` block written by
-    ``tools/gen_signatures.py``; type checkers use that instead.  A model
-    can't inherit elements from a base class not decorated with it, since
-    type checkers wouldn't know of them.
+    model that holds them (or a base class of one) can't be decorated.  Its
+    constructor is ``Aggregate.__init__()``, which checks only the list items'
+    type.  A model can't inherit elements from a base class not decorated with
+    it, since type checkers wouldn't know of them.
     """
+    if cls.listaggregates or cls.listelements:
+        raise TypeError(
+            f"{cls.__name__} holds list items, so it can't be decorated with "
+            + "typed_init()"
+        )
     for base in cls.__mro__[1:]:
         if base.__dict__.get("_typed_init"):
             continue
@@ -760,7 +767,6 @@ def typed_init(cls: _C) -> _C:
     return cls
 
 
-@typed_init
 class ElementList(Aggregate[_I]):
     """
     Aggregate whose sequence contents are ListElements instead of ListAggregates

@@ -487,14 +487,10 @@ The base class's type parameter (e.g. ``SyncRqList[INTRATRNRQ]``) is the type
 of the list items.  The constructor takes the list items as positional
 arguments, e.g. ``INTRASYNCRQ(intratrnrq0, intratrnrq1, token="1",
 rejectifmissing=False, bankacctfrom=acct)``.  ``typed_init`` can't express
-those, so a model holding list items spells out its constructor's signature
-for type checkers, in an ``if TYPE_CHECKING:`` block.  Don't write it by hand:
-``tools/gen_signatures.py`` writes it from the annotations and the base
-class's type parameter.  Run it after adding or changing such a model::
-
-    python tools/gen_signatures.py
-
-The tests fail if any model's block is missing or stale.
+those, so a model holding list items isn't decorated with it, and nor is a
+base class of one (here ``SyncRqList`` and ``SyncRsList``).  Type checkers
+check its list items against the type parameter, but not its keyword
+arguments.
 
 The token elements shared by all ``*SYNCRQ`` / ``*SYNCRS`` are factored out
 in ``ofxtools.models.wrapperbases`` as ``SyncRqList`` and ``SyncRsList``.
@@ -502,13 +498,12 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 .. code:: python
 
-    from typing import TYPE_CHECKING, ClassVar
+    from typing import ClassVar
 
     from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
     from ofxtools.Types import ListAggregate
 
     @final
-    @typed_init
     class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
         """OFX section 11.12.2.1"""
 
@@ -516,29 +511,13 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
         ccacctfrom: CCACCTFROM | None = None
         intratrnrq: ClassVar = ListAggregate(INTRATRNRQ)
 
-        if TYPE_CHECKING:
-            # Written by tools/gen_signatures.py
-            def __init__(
-                self,
-                *items: INTRATRNRQ,
-                token: str | None = None,
-                tokenonly: bool | None = None,
-                refresh: bool | None = None,
-                rejectifmissing: bool,
-                bankacctfrom: BANKACCTFROM | None = None,
-                ccacctfrom: CCACCTFROM | None = None,
-            ) -> None: ...
-
         requiredMutexes = [
             *SyncRqList.requiredMutexes,
             ["bankacctfrom", "ccacctfrom"],
         ]
 
 
-    # The other models' generated signatures are left out here
-
     @final
-    @typed_init
     class INTRASYNCRS(SyncRsList[INTRATRNRS]):
         """OFX section 11.12.2.2"""
 
@@ -550,7 +529,6 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 
     @final
-    @typed_init
     class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
         """OFX section 11.12.5.1"""
 
@@ -565,7 +543,6 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 
     @final
-    @typed_init
     class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
         """OFX section 11.12.5.2"""
 
@@ -584,7 +561,6 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 .. code:: python
 
     @final
-    @typed_init
     class BANKMSGSRQV1(Aggregate[...]):
         """OFX section 11.13.1.1.1"""
 
@@ -597,7 +573,6 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 
 
     @final
-    @typed_init
     class BANKMSGSRSV1(Aggregate[...]):
         """OFX section 11.13.1.1.2"""
 
@@ -608,8 +583,7 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
         recintrasyncrs: ClassVar = ListAggregate(RECINTRASYNCRS)
         ...
 
-Add the new list items' types to each base class's type parameter too, then
-rerun ``tools/gen_signatures.py`` to update the signatures.
+Add the new list items' types to each base class's type parameter too.
 
 Then we need to define the funds transfer profile.
 
@@ -627,7 +601,6 @@ element (rather than aggregates) as its list items.  These are declared with a v
     from ofxtools.Types import ListElement, OneOf
 
     @final
-    @typed_init
     class XFERPROF(ElementList[str]):
         """OFX section 11.13.2.2"""
 
@@ -646,7 +619,6 @@ Finally, we add the funds transfer profile to the message set.
 .. code:: python
 
     @final
-    @typed_init
     class BANKMSGSETV1(ElementList[str]):
         """OFX section 11.13.2.1"""
 

@@ -29,7 +29,7 @@ jobs:
     - name: Static analysis with mypy
       run: mypy
     - name: Static analysis with pyright
-      run: pyright ofxtools tests/typing tools
+      run: pyright ofxtools tests/typing
     - name: Run tests
       run: pytest --cov-report lcov:coverage.lcov --cov=ofxtools tests/
     - name: Coveralls

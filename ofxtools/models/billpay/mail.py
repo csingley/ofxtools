@@ -4,8 +4,6 @@ Payment mail - OFX Section 12.8
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 __all__ = [
     "PMTMAILRQ",
     "PMTMAILRS",
@@ -62,7 +60,6 @@ class PMTMAILTRNRS(TrnRs):
 
 
 @final
-@typed_init
 class PMTMAILSYNCRQ(SyncRqList[PMTMAILTRNRQ]):
     """OFX Section 12.8.2.1"""
 
@@ -70,32 +67,9 @@ class PMTMAILSYNCRQ(SyncRqList[PMTMAILTRNRQ]):
     usehtml: bool
     pmtmailtrnrq: ClassVar = ListAggregate(PMTMAILTRNRQ)
 
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: PMTMAILTRNRQ,
-            token: str | None = None,
-            tokenonly: bool | None = None,
-            refresh: bool | None = None,
-            rejectifmissing: bool,
-            incimages: bool,
-            usehtml: bool,
-        ) -> None: ...
-
 
 @final
-@typed_init
 class PMTMAILSYNCRS(SyncRsList[PMTMAILTRNRS]):
     """OFX Section 12.8.2.2"""
 
     pmtmailtrnrs: ClassVar = ListAggregate(PMTMAILTRNRS)
-
-    if TYPE_CHECKING:
-        # Written by tools/gen_signatures.py
-        def __init__(
-            self,
-            *items: PMTMAILTRNRS,
-            token: str,
-            lostsync: bool | None = None,
-        ) -> None: ...
