@@ -37,6 +37,8 @@ __all__ = [
 
 import datetime
 import decimal
+import xml.etree.ElementTree as ET
+from copy import deepcopy
 from typing import Annotated, ClassVar, Literal, final
 
 # local imports
@@ -78,9 +80,9 @@ class RECADDR(Aggregate):
     addr1: Annotated[str, Length(32)]
     addr2: Annotated[str | None, Length(32)] = None
     addr3: Annotated[str | None, Length(32)] = None
-    city: Annotated[str, Length(32)]
-    state: Annotated[str, Length(5)]
-    postalcode: Annotated[str, Length(11)]
+    city: Annotated[str | None, Length(32)] = None
+    state: Annotated[str | None, Length(5)] = None
+    postalcode: Annotated[str | None, Length(11)] = None
     countrystring: Annotated[str | None, Length(32)] = None
     phone: Annotated[str | None, Length(32)] = None
 
@@ -286,15 +288,17 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     srvrtid: Annotated[str, Length(10)]
     taxyear: Annotated[int, Length(4)]
     void: bool | None = None
-    grossdist: bool | None = None
+    grossdist: decimal.Decimal | None = None
     taxamt: decimal.Decimal | None = None
-    taxamtnd: decimal.Decimal | None = None
+    taxamtnd: bool | None = None
     totaldist: bool | None = None
     capgain: decimal.Decimal | None = None
     fedtaxwh: decimal.Decimal | None = None
     empcontins: decimal.Decimal | None = None
     netunapemp: decimal.Decimal | None = None
-    distcode: Annotated[str, Length(1)]
+    # Box 7's distribution codes, which repeat in OFX, joined, e.g. "7B";
+    # see groom() and ungroom()
+    distcode: str
     irasepsimp: bool | None = None
     annctrctdist: decimal.Decimal | None = None
     annctrctper: decimal.Decimal | None = None
@@ -311,6 +315,38 @@ class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
     recacct: Annotated[str | None, Length(32)] = None
     fatca: bool | None = None
     dtbenefitpmt: datetime.datetime | None = None
+
+    @staticmethod
+    @override
+    def groom(elem: ET.Element) -> ET.Element:
+        """
+        Join the codes of repeated DISTCODEs into one DISTCODE, where the
+        first one was
+        """
+        elem = deepcopy(elem)
+        distcodes = elem.findall("./DISTCODE")
+        if len(distcodes) > 1:
+            distcodes[0].text = "".join(
+                (distcode.text or "").strip() for distcode in distcodes
+            )
+            for distcode in distcodes[1:]:
+                elem.remove(distcode)
+        return Aggregate.groom(elem)
+
+    @staticmethod
+    @override
+    def ungroom(elem: ET.Element) -> ET.Element:
+        """Split DISTCODE back into one DISTCODE per code"""
+        elem = deepcopy(elem)
+        distcode = elem.find("./DISTCODE")
+        if distcode is not None and distcode.text and len(distcode.text) > 1:
+            index = list(elem).index(distcode)
+            elem.remove(distcode)
+            for offset, code in enumerate(distcode.text):
+                child = ET.Element("DISTCODE")
+                child.text = code
+                elem.insert(index + offset, child)
+        return Aggregate.ungroom(elem)
 
     @property
     def netunapmp(self) -> decimal.Decimal | None:
@@ -375,7 +411,7 @@ class TAX1099B_V100(Aggregate):
 
 
 @final
-class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
+class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE | ADDLSTATETAXWHAGG]):
     """OFX tax extensions section 2.2.12"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -402,7 +438,7 @@ class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
     statecode: Annotated[str | None, Length(2)] = None
     stateidnum: Annotated[str | None, Length(32)] = None
     statetaxwheld: decimal.Decimal | None = None
-    addlstatetaxwhagg: ADDLSTATETAXWHAGG | None = None
+    addlstatetaxwhagg: ClassVar = ListAggregate(ADDLSTATETAXWHAGG)
     payeraddr: PAYERADDR
     payerid: Annotated[str, Length(32)]
     recaddr: RECADDR | None = None
@@ -420,7 +456,7 @@ class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
 
 
 @final
-class TAX1099DIV_V100(Aggregate[FORINCOME]):
+class TAX1099DIV_V100(Aggregate[FORINCOME | ORIGSTATE | ADDLSTATETAXWHAGG]):
     """OFX tax extensions section 2.2.13"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -444,12 +480,12 @@ class TAX1099DIV_V100(Aggregate[FORINCOME]):
     cashliq: decimal.Decimal | None = None
     noncashliq: decimal.Decimal | None = None
     exemptintdiv: decimal.Decimal | None = None
-    origstate: ORIGSTATE | None = None
+    origstate: ClassVar = ListAggregate(ORIGSTATE)
     specifiedpabintdiv: decimal.Decimal | None = None
     statecode: Annotated[str | None, Length(2)] = None
     stateidnum: Annotated[str | None, Length(32)] = None
     statetaxwheld: decimal.Decimal | None = None
-    addlstatetaxwhagg: ADDLSTATETAXWHAGG | None = None
+    addlstatetaxwhagg: ClassVar = ListAggregate(ADDLSTATETAXWHAGG)
     payeraddr: PAYERADDR
     payerid: Annotated[str, Length(32)]
     recaddr: RECADDR | None = None
@@ -462,7 +498,7 @@ class TAX1099DIV_V100(Aggregate[FORINCOME]):
 
 
 @final
-class TAX1099OID_V100(Aggregate[ORIGSTATE]):
+class TAX1099OID_V100(Aggregate[ORIGSTATE | ADDLSTATETAXWHAGG]):
     """OFX tax extensions section 2.2.14"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -486,7 +522,7 @@ class TAX1099OID_V100(Aggregate[ORIGSTATE]):
     statecode: Annotated[str | None, Length(2)] = None
     stateidnum: Annotated[str | None, Length(32)] = None
     statetaxwheld: decimal.Decimal | None = None
-    addlstatetaxwhagg: ADDLSTATETAXWHAGG | None = None
+    addlstatetaxwhagg: ClassVar = ListAggregate(ADDLSTATETAXWHAGG)
     payeraddr: PAYERADDR | None = None
     payerid: Annotated[str, Length(32)]
     recid: Annotated[str | None, Length(32)] = None
