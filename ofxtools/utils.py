@@ -248,41 +248,9 @@ def sedol2isin(sedol: str, nation: str | None = None) -> str:
     return base + isin_checksum(base)
 
 
-class _UTC(datetime.tzinfo):
-    @override
-    def tzname(self, dt: datetime.datetime | None) -> str | None:
-        """datetime -> string name of time zone."""
-        return "UTC"
-
-    @override
-    def utcoffset(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
-        """datetime -> minutes east of UTC (negative for west of UTC)"""
-        return datetime.timedelta(0)
-
-    @override
-    def dst(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
-        """datetime -> DST offset in minutes east of UTC.
-
-        Return 0 if DST not in effect.  utcoffset() must include the DST
-        offset.
-        """
-        return datetime.timedelta(0)
-
-    @override
-    def __repr__(self) -> str:
-        return "<UTC>"
-
-
-def _utc() -> datetime.tzinfo:
-    """pytz's UTC if pytz is installed, otherwise our own UTC tzinfo."""
-    try:
-        import pytz
-    except ImportError:
-        return _UTC()
-    return pytz.UTC
-
-
-UTC = _utc()
+# The standard library's UTC.  (ofxtools used pytz's UTC when pytz was installed,
+# and its own tzinfo class otherwise.)
+UTC = datetime.UTC
 
 
 def findEaster(year: int) -> datetime.date:

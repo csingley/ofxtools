@@ -5,6 +5,7 @@ import datetime
 import os
 import unittest
 import xml.etree.ElementTree as ET
+from datetime import UTC
 
 # local imports
 import ofxtools.utils
@@ -449,12 +450,11 @@ class UtcTestCase(unittest.TestCase):
         return datetime.datetime.now()
 
     def testUTC(self):
+        self.assertIs(ofxtools.utils.UTC, UTC)
         self.assertEqual(ofxtools.utils.UTC.tzname(self.datetime), "UTC")
         self.assertEqual(
             ofxtools.utils.UTC.utcoffset(self.datetime), datetime.timedelta(0)
         )
-        self.assertEqual(ofxtools.utils.UTC.dst(self.datetime), datetime.timedelta(0))
-        self.assertEqual(repr(ofxtools.utils.UTC), "<UTC>")
 
 
 if __name__ == "__main__":

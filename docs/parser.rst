@@ -54,7 +54,7 @@ Python dotted-attribute access, and standard slice notation for lists.
 
     In [9]: tx = ofx.invstmtmsgsrsv1[0].invstmtrs.invtranlist[-1]
     In [10]: tx.dtposted
-    Out[10]: datetime.datetime(2015, 9, 16, 17, 9, 48, tzinfo=<UTC>)
+    Out[10]: datetime.datetime(2015, 9, 16, 17, 9, 48, tzinfo=datetime.timezone.utc)
     In [11]: tx.trnamt
     Out[11]: Decimal('4.7')
 
@@ -94,9 +94,9 @@ for the data structures you're really looking for.  Here's an example.
     In [22]: type(tx)
     Out[22]: ofxtools.models.invest.transactions.TRANSFER
     In [23]: tx.invtran.dttrade  # Who wants to remember where to find the trade date?
-    Out[23]: datetime.datetime(2015, 9, 8, 17, 14, 8, tzinfo=<UTC>)
+    Out[23]: datetime.datetime(2015, 9, 8, 17, 14, 8, tzinfo=datetime.timezone.utc)
     In [24]: tx.dttrade  # That's more like it
-    Out[24]: datetime.datetime(2015, 9, 8, 17, 14, 8, tzinfo=<UTC>)
+    Out[24]: datetime.datetime(2015, 9, 8, 17, 14, 8, tzinfo=datetime.timezone.utc)
     In [25]: tx.secid.uniqueid  # Yet more layers
     Out[25]: '403829104'
     In [26]: tx.uniqueid  # Flat access is less cognitively taxing
