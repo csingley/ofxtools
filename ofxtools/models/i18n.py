@@ -20,7 +20,8 @@ from ofxtools.Types import Decimal, OneOf, SubAggregate
 from ofxtools.utils import override
 
 # 3-letter language codes
-ISO639_2 = (
+# Over 256 entries, pyright infers this as tuple[Unknown, ...]
+ISO639_2: tuple[str, ...] = (
     "AAR",
     "ABK",
     "ACE",
