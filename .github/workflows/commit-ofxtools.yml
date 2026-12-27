@@ -81,3 +81,19 @@ jobs:
         cd "$RUNNER_TEMP"/ofxtools-*/tests
         python -c "import ofxtools; assert 'site-packages' in ofxtools.__file__, ofxtools.__file__"
         pytest -p no:cacheprovider
+
+  docs:
+    # Build the docs as ReadTheDocs does (see .readthedocs.yaml), failing on
+    # any warning, e.g. a broken image or cross-reference
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: pip install . -r docs/requirements.txt
+    - name: Build the docs
+      run: sphinx-build -W --keep-going -b html docs "$RUNNER_TEMP/docs"
