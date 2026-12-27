@@ -65,7 +65,7 @@ class OFXELEMENT(Aggregate):
     tagname: Annotated[str, Length(32)]
     name: Annotated[str | None, Length(32)] = None
     tagtype: Annotated[str | None, Length(20)] = None
-    tagvalue: Annotated[str, Length(1000)]
+    tagvalue: Annotated[str, Length(10000)]
 
 
 @final
