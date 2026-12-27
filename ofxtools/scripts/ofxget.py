@@ -1374,19 +1374,23 @@ def _acctIsActive(acctinfo: AcctInfo) -> bool:
     return acctinfo.svcstatus == "ACTIVE"
 
 
+def _parse_ofx_response(markup: BytesIO) -> models.OFX:
+    """Parse serialized OFX and check the status of its SONRS."""
+    parser = OFXTree()
+    parser.parse(markup)
+    ofx: models.OFX = parser.convert()
+    if ofx.signonmsgsrsv1 is None:
+        raise ValueError("OFX response missing SIGNONMSGSRSV1")
+    verify_status(ofx.signonmsgsrsv1.sonrs)
+    return ofx
+
+
 def extract_signoninfos(markup: BytesIO) -> Iterator[models.SIGNONINFO]:
     """
     Input seralized OFX containing PROFRS
     Output list of ofxtools.models.SIGNONINFO instances
     """
-    parser = OFXTree()
-    parser.parse(markup)
-    ofx = parser.convert()
-
-    sonrs: models.SONRS | None = ofx.signonmsgsrsv1.sonrs
-    if not isinstance(sonrs, models.SONRS):
-        raise ValueError(f"Expected SONRS, got {type(sonrs).__name__}")
-    verify_status(sonrs)
+    ofx = _parse_ofx_response(markup)
 
     msgs: models.PROFMSGSRSV1 | None = ofx.profmsgsrsv1
     if msgs is None:
@@ -1408,14 +1412,7 @@ def extract_acctinfos(markup: BytesIO) -> Iterator[AcctInfo]:
     Input seralized OFX containing ACCTINFORS
     Output dict-like object containing parsed *ACCTINFOs
     """
-    parser = OFXTree()
-    parser.parse(markup)
-    ofx = parser.convert()
-
-    sonrs = ofx.signonmsgsrsv1.sonrs
-    if not isinstance(sonrs, models.SONRS):
-        raise ValueError(f"Expected SONRS, got {type(sonrs).__name__}")
-    verify_status(sonrs)
+    ofx = _parse_ofx_response(markup)
 
     msgs = ofx.signupmsgsrsv1
     if msgs is None or len(msgs) != 1:
