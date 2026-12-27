@@ -38,7 +38,16 @@ import decimal
 import re
 import warnings
 from collections.abc import Mapping
-from typing import Any, Generic, Literal, TypeVar, final, overload
+from typing import (
+    Any,
+    Generic,
+    Literal,
+    SupportsIndex,
+    SupportsInt,
+    TypeVar,
+    final,
+    overload,
+)
 from xml.sax import saxutils
 
 # local imports
@@ -141,7 +150,7 @@ class Element(Generic[_T]):
         else:
             obj.__dict__[self.name] = self.convert(value)
 
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         raise NotImplementedError(f"{type(self).__name__} can't convert {value!r}")
 
     def unconvert(self, value: Any) -> Any:
@@ -173,7 +182,7 @@ class Bool(Element[_T]):
         super().__init__(required=required)
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case bool():
                 return value
@@ -233,7 +242,7 @@ class String(Element[_T]):
         return value
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case str():
                 if value == "":
@@ -323,7 +332,7 @@ class OneOf(Element[_T]):
         return value
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case str():
                 return self._check(value or None)
@@ -364,7 +373,7 @@ class Integer(Element[_T]):
         return value
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case int():
                 return self.enforce_length(value)
@@ -373,8 +382,10 @@ class Integer(Element[_T]):
                     self.enforce_required(None)
                     return None
                 return self.enforce_length(int(value))
-            case _:
+            case SupportsInt() | SupportsIndex():
                 return self.enforce_length(int(value))
+            case _:
+                raise TypeError(f"{type(self).__name__} can't convert {value!r}")
 
     @override
     def _unconvert(self, value: Any) -> Any:
@@ -428,7 +439,7 @@ class Decimal(Element[_T]):
         )
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case decimal.Decimal():
                 dec = value
@@ -438,8 +449,10 @@ class Decimal(Element[_T]):
                     dec = decimal.Decimal(value)
                 except decimal.InvalidOperation:
                     dec = decimal.Decimal(value.replace(",", "."))
-            case _:
+            case int() | float() | tuple():
                 dec = self.__type__(value)
+            case _:
+                raise TypeError(f"{type(self).__name__} can't convert {value!r}")
 
         if self.scale is not None:
             dec = dec.quantize(self.scale)
@@ -560,7 +573,7 @@ class DateTime(Element[_T]):
         super().__init__(required=required)
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case datetime.datetime():
                 if value.utcoffset() is None:
@@ -696,7 +709,7 @@ class Time(DateTime[_T]):
         super(DateTime, self).__init__(required=required)
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         match value:
             case datetime.time():
                 if value.utcoffset() is None:
@@ -773,7 +786,7 @@ class ListElement(Element[Any]):
         return f"<{self.__class__.__name__} converter={self.converter!r} required={self.required}>"
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         if value is None:
             self.enforce_required(value)
             return None
@@ -821,7 +834,7 @@ class SubAggregate(Element[_T]):
         return f"<{self.__class__.__name__} type={self.aggregate_type.__name__} required={self.required}>"
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         if isinstance(value, self.aggregate_type):
             return value
         raise TypeError(f"'{value}' is not an instance of {self.aggregate_type}")
@@ -860,7 +873,7 @@ class Unsupported(Element[None]):
         pass
 
     @override
-    def convert(self, value: Any) -> Any:
+    def convert(self, value: object) -> Any:
         return None
 
     @override
