@@ -21,6 +21,7 @@ from __future__ import annotations
 __all__ = [
     "OFXTypeWarning",
     "OFXTypeError",
+    "OFXAggregateError",
     "OFXSpecError",
     "Element",
     "Bool",
@@ -79,8 +80,16 @@ class OFXTypeError(ValueError):
     """Base class for errors in this module"""
 
 
-class OFXSpecError(OFXTypeError):
-    """Violation of the OFX specification"""
+class OFXAggregateError(ValueError):
+    """Base class for errors in ``ofxtools.models.base``"""
+
+
+class OFXSpecError(OFXTypeError, OFXAggregateError):
+    """
+    Violation of the OFX specification, by an ``Element`` or an ``Aggregate``.
+
+    Also importable from ``ofxtools.models.base``; it's the same class.
+    """
 
 
 class Element(Generic[_T]):
