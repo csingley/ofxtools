@@ -11,8 +11,10 @@ import unittest
 from typing import Annotated, ClassVar, Literal
 
 # local imports
-from ofxtools.models.bank.stmt import CCACCTFROM, PAYEE, STMTTRN
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.bank.stmt import BALLIST, CCACCTFROM, LEDGERBAL, PAYEE, STMTTRN
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
+from ofxtools.models.common import BAL
+from ofxtools.models.tax1099 import TAX1099RQ
 from ofxtools.Types import (
     Bool,
     DateTime,
@@ -214,11 +216,19 @@ class TypedInitTestCase(unittest.TestCase):
                 self.assertTrue(cls._typed_init)
 
     def testListItems(self):
-        with self.assertRaisesRegex(TypeError, "holds list items"):
+        # A model holding list items must derive from AggregateList, whose
+        # constructor takes them as items=
+        with self.assertRaisesRegex(TypeError, "must derive from AggregateList"):
 
             @typed_init
             class Bad(Aggregate[PAYEE]):
                 payee: ClassVar = ListAggregate(PAYEE)
+
+        @typed_init
+        class Good(AggregateList[PAYEE]):
+            payee: ClassVar = ListAggregate(PAYEE)
+
+        self.assertTrue(Good._typed_init)
 
     def testUndecoratedBase(self):
         class Base(Aggregate):
@@ -240,6 +250,56 @@ class TypedInitTestCase(unittest.TestCase):
             acctkey: str | None = None
 
         self.assertEqual(list(Good.spec), ["acctid", "acctkey"])
+
+
+class ItemsTestCase(unittest.TestCase):
+    """List items passed as items="""
+
+    now = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ledgerbal = LEDGERBAL(balamt=decimal.Decimal("1"), dtasof=cls.now)
+        cls.bal = BAL(
+            name="Balance",
+            desc="Ledger balance",
+            baltype="DOLLAR",
+            value=decimal.Decimal("1"),
+        )
+
+    def testItems(self):
+        # Same as passing them positionally
+        by_keyword = BALLIST(items=[self.bal, self.bal])
+        positional = BALLIST(self.bal, self.bal)
+        self.assertEqual(list(by_keyword), [self.bal, self.bal])
+        self.assertEqual(by_keyword.to_etree().tag, "BALLIST")
+        self.assertEqual(len(positional), 2)
+        self.assertEqual(len(BALLIST(items=())), 0)
+
+    def testItemsChecked(self):
+        # Validated just as positional list items are
+        with self.assertRaises(TypeError):
+            BALLIST(items=[self.ledgerbal])
+
+    def testElementListItems(self):
+        # Converted by the ListElement, e.g. TAX1099RQ's TAXYEARs
+        rq = TAX1099RQ(items=["2019", 2020])
+        self.assertEqual(list(rq), [2019, 2020])
+
+    def testBoth(self):
+        with self.assertRaisesRegex(TypeError, "not both"):
+            BALLIST(self.bal, items=[self.bal])
+
+    def testNotSequence(self):
+        for items in (self.bal, "2020", None, 1):
+            with self.subTest(items=items):
+                with self.assertRaisesRegex(TypeError, "must be a sequence"):
+                    TAX1099RQ(items=items)
+
+    def testNoListItems(self):
+        # A model that holds no list items has no items= argument
+        with self.assertRaisesRegex(ValueError, "does not define"):
+            LEDGERBAL(balamt=decimal.Decimal("1"), dtasof=self.now, items=[])
 
 
 def _models():
@@ -276,16 +336,13 @@ class ModelsTestCase(unittest.TestCase):
                     self.assertTrue(cls.__dict__.get("_typed_init"))
 
     def testDecorated(self):
-        # Every model is decorated unless it, or a subclass, holds list items
-        models = _models()
-        for cls in models:
-            undecoratable = _holds_list_items(cls) or any(
-                _holds_list_items(sub) for sub in models if issubclass(sub, cls)
-            )
+        # Every model is decorated, and holds list items only if it derives
+        # from AggregateList
+        for cls in _models():
             with self.subTest(cls=cls.__name__):
-                self.assertEqual(
-                    bool(cls.__dict__.get("_typed_init")), not undecoratable
-                )
+                self.assertTrue(cls.__dict__.get("_typed_init"))
+                if _holds_list_items(cls):
+                    self.assertTrue(issubclass(cls, AggregateList))
 
 
 if __name__ == "__main__":

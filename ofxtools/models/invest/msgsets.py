@@ -19,7 +19,7 @@ __all__ = [
 from typing import ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.invest.mail import (
     INVMAILSYNCRQ,
@@ -50,7 +50,8 @@ SecInfo = DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO
 
 
 @final
-class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
+@typed_init
+class INVSTMTMSGSRQV1(AggregateList[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
     """OFX section 13.7.1.2.1"""
 
     invstmttrnrq: ClassVar = ListAggregate(INVSTMTTRNRQ)
@@ -67,7 +68,8 @@ class INVSTMTMSGSRQV1(Aggregate[INVSTMTTRNRQ | INVMAILTRNRQ | INVMAILSYNCRQ]):
 
 
 @final
-class INVSTMTMSGSRSV1(Aggregate[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
+@typed_init
+class INVSTMTMSGSRSV1(AggregateList[INVSTMTTRNRS | INVMAILTRNRS | INVMAILSYNCRS]):
     """OFX section 13.7.1.2.2"""
 
     invstmttrnrs: ClassVar = ListAggregate(INVSTMTTRNRS)
@@ -113,14 +115,16 @@ class INVSTMTMSGSET(Aggregate):
 
 
 @final
-class SECLISTMSGSRQV1(Aggregate[SECLISTTRNRQ]):
+@typed_init
+class SECLISTMSGSRQV1(AggregateList[SECLISTTRNRQ]):
     """OFX section 13.7.2.2.1"""
 
     seclisttrnrq: ClassVar = ListAggregate(SECLISTTRNRQ)
 
 
 @final
-class SECLISTMSGSRSV1(Aggregate[SECLISTTRNRS | SECLIST]):
+@typed_init
+class SECLISTMSGSRSV1(AggregateList[SECLISTTRNRS | SECLIST]):
     """OFX section 13.7.2.2.2"""
 
     # N.B. this part of the spec is unusual in that SECLIST is a direct

@@ -26,6 +26,7 @@ from ofxtools.Types import Length, ListElement, String
 
 
 @final
+@typed_init
 class PAYEERQ(ElementList[str]):
     """OFX Section 12.9.1.1"""
 
@@ -38,6 +39,7 @@ class PAYEERQ(ElementList[str]):
 
 
 @final
+@typed_init
 class PAYEERS(ElementList[str]):
     """OFX Section 12.9.1.2"""
 
@@ -49,6 +51,7 @@ class PAYEERS(ElementList[str]):
 
 
 @final
+@typed_init
 class PAYEEMODRQ(ElementList[str]):
     """OFX Section 12.9.2.1"""
 
@@ -59,6 +62,7 @@ class PAYEEMODRQ(ElementList[str]):
 
 
 @final
+@typed_init
 class PAYEEMODRS(ElementList[str]):
     """OFX Section 12.9.2.2"""
 

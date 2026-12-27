@@ -41,7 +41,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import BAL, SvcStatus
 from ofxtools.models.i18n import (
     CURRENCY,
@@ -229,6 +229,7 @@ class STMTTRN(Aggregate, Origcurrency):
 
 
 @final
+@typed_init
 class BANKTRANLIST(TranList[STMTTRN]):
     """OFX section 11.4.2.2"""
 
@@ -254,7 +255,8 @@ class AVAILBAL(Aggregate):
 
 
 @final
-class BALLIST(Aggregate[BAL]):
+@typed_init
+class BALLIST(AggregateList[BAL]):
     """OFX section 11.4.2.2 & 13.9.2.7"""
 
     bal: ClassVar = ListAggregate(BAL)

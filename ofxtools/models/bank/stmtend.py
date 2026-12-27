@@ -25,7 +25,7 @@ from typing import Annotated, ClassVar, final
 
 # local imports
 from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM, REWARDINFO
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.i18n import CURRENCY, ORIGCURRENCY, CurrencyCode, Origcurrency
 from ofxtools.models.wrapperbases import TrnRq, TrnRs, WrapperIds
 from ofxtools.Types import (
@@ -71,7 +71,8 @@ class STMTENDRQ(Aggregate):
 
 
 @final
-class STMTENDRS(Aggregate[CLOSING], WrapperIds):
+@typed_init
+class STMTENDRS(AggregateList[CLOSING], WrapperIds):
     """OFX section 11.5.2"""
 
     curdef: CurrencyCode
@@ -152,7 +153,8 @@ class CCSTMTENDRQ(Aggregate):
 
 
 @final
-class CCSTMTENDRS(Aggregate[CCCLOSING], WrapperIds):
+@typed_init
+class CCSTMTENDRS(AggregateList[CCCLOSING], WrapperIds):
     """OFX section 11.5.4"""
 
     curdef: CurrencyCode

@@ -15,7 +15,7 @@ from typing import Annotated, ClassVar, Literal, final
 from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
@@ -139,7 +139,8 @@ class POSSTOCK(Aggregate, InvposAliases):
 
 
 @final
-class INVPOSLIST(Aggregate[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
+@typed_init
+class INVPOSLIST(AggregateList[POSDEBT | POSMF | POSOPT | POSOTHER | POSSTOCK]):
     """OFX section 13.9.2.2"""
 
     posdebt: ClassVar = ListAggregate(POSDEBT)

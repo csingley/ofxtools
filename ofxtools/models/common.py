@@ -20,7 +20,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 # local imports
-from ofxtools.models.base import Aggregate, ElementList, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
 from ofxtools.models.i18n import CURRENCY, LANG_CODES
 from ofxtools.Types import (
     Length,
@@ -69,13 +69,15 @@ class OFXELEMENT(Aggregate):
 
 
 @final
-class OFXEXTENSION(Aggregate[OFXELEMENT]):
+@typed_init
+class OFXEXTENSION(AggregateList[OFXELEMENT]):
     """OFX section 2.7.2"""
 
     ofxelement: ClassVar = ListAggregate(OFXELEMENT)
 
 
 @final
+@typed_init
 class MSGSETCORE(ElementList[str]):
     """OFX section 7.2.1"""
 

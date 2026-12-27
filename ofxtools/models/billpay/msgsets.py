@@ -11,7 +11,7 @@ import datetime
 from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, ElementList, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
 from ofxtools.models.billpay.list import PAYEETRNRQ, PAYEETRNRS
 from ofxtools.models.billpay.mail import (
     PMTMAILSYNCRQ,
@@ -41,8 +41,9 @@ DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUN
 
 
 @final
+@typed_init
 class BILLPAYMSGSRQV1(
-    Aggregate[
+    AggregateList[
         PMTTRNRQ
         | RECPMTTRNRQ
         | PAYEETRNRQ
@@ -68,8 +69,9 @@ class BILLPAYMSGSRQV1(
 
 
 @final
+@typed_init
 class BILLPAYMSGSRSV1(
-    Aggregate[
+    AggregateList[
         PMTTRNRS
         | RECPMTTRNRS
         | PAYEETRNRS
@@ -95,6 +97,7 @@ class BILLPAYMSGSRSV1(
 
 
 @final
+@typed_init
 class BILLPAYMSGSETV1(ElementList[str]):
     """OFX section 12.11.2"""
 

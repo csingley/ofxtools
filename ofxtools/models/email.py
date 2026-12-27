@@ -30,7 +30,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from typing import Annotated, ClassVar, final
 
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.wrapperbases import SyncRqList, SyncRsList, TrnRq, TrnRs
 
@@ -121,6 +121,7 @@ class MAILTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class MAILSYNCRQ(SyncRqList[MAILTRNRQ]):
     """OFX section 9.2.4"""
 
@@ -130,6 +131,7 @@ class MAILSYNCRQ(SyncRqList[MAILTRNRQ]):
 
 
 @final
+@typed_init
 class MAILSYNCRS(SyncRsList[MAILTRNRS]):
     """OFX section 9.2.4"""
 
@@ -169,7 +171,8 @@ class GETMIMETRNRS(TrnRs):
 
 
 @final
-class EMAILMSGSRQV1(Aggregate[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
+@typed_init
+class EMAILMSGSRQV1(AggregateList[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
     """OFX section 9.4.1.1"""
 
     mailtrnrq: ClassVar = ListAggregate(MAILTRNRQ)
@@ -178,7 +181,8 @@ class EMAILMSGSRQV1(Aggregate[MAILTRNRQ | GETMIMETRNRQ | MAILSYNCRQ]):
 
 
 @final
-class EMAILMSGSRSV1(Aggregate[MAILTRNRS | GETMIMETRNRS | MAILSYNCRS]):
+@typed_init
+class EMAILMSGSRSV1(AggregateList[MAILTRNRS | GETMIMETRNRS | MAILSYNCRS]):
     """OFX section 9.4.1.2"""
 
     mailtrnrs: ClassVar = ListAggregate(MAILTRNRS)

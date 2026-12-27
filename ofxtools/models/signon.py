@@ -35,7 +35,7 @@ import datetime
 from typing import Annotated, ClassVar, final
 
 # local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import MSGSETCORE, STATUS
 from ofxtools.models.i18n import LangCode
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
@@ -118,7 +118,8 @@ class MFACHALLENGEA(Aggregate):
 
 
 @final
-class SONRQ(Aggregate[MFACHALLENGEA]):
+@typed_init
+class SONRQ(AggregateList[MFACHALLENGEA]):
     """OFX section 2.5.1.2"""
 
     dtclient: datetime.datetime
@@ -266,7 +267,8 @@ class MFACHALLENGERQ(Aggregate):
 
 
 @final
-class MFACHALLENGERS(Aggregate[MFACHALLENGE]):
+@typed_init
+class MFACHALLENGERS(AggregateList[MFACHALLENGE]):
     """OFX Section 2.5.4.2"""
 
     mfachallenge: ClassVar = ListAggregate(MFACHALLENGE)

@@ -387,10 +387,11 @@ class OFXClient:
         by_msg: dict[type[Message], list[TrnRequest]] = {}
         for msgcls, trnrqs in wrapped:
             by_msg.setdefault(msgcls, []).extend(trnrqs)
-        # Keyed by the name of the OFX element for each message class, which
-        # type checkers can't follow
+        # Keyed by the name of the OFX element for each message class.
+        # wrap_stmtrq() pairs each message class with requests it can hold,
+        # which type checkers can't follow.
         msgs: dict[str, Any] = {
-            msgcls.__name__.lower(): msgcls(*trnrqs)
+            msgcls.__name__.lower(): msgcls(items=cast("list[Any]", trnrqs))
             for msgcls, trnrqs in by_msg.items()
         }
         logger.debug(f"Wrapped statement request messages: {msgs}")
@@ -550,7 +551,7 @@ class OFXClient:
         user = password = AUTH_PLACEHOLDER
         signon = self.signon(password, userid=user)
 
-        ofx = OFX(signonmsgsrqv1=signon, profmsgsrqv1=PROFMSGSRQV1(proftrnrq))
+        ofx = OFX(signonmsgsrqv1=signon, profmsgsrqv1=PROFMSGSRQV1(items=[proftrnrq]))
 
         newfileuid = self.uuid() if gen_newfileuid else None
 
@@ -584,7 +585,7 @@ class OFXClient:
 
         acctinforq = ACCTINFORQ(dtacctup=dtacctup)
         acctinfotrnrq = ACCTINFOTRNRQ(trnuid=self.uuid(), acctinforq=acctinforq)
-        msgs = SIGNUPMSGSRQV1(acctinfotrnrq)
+        msgs = SIGNUPMSGSRQV1(items=[acctinfotrnrq])
 
         logger.debug(f"Wrapped account info request messages: {msgs}")
 
@@ -619,8 +620,12 @@ class OFXClient:
         logger.info("Creating tax 1099 request")
         signon = self.signon(password)
 
-        rq = TAX1099RQ(*taxyears, acctnum=acctnum or None, recid=recid or None)
-        msgs = TAX1099MSGSRQV1(TAX1099TRNRQ(trnuid=self.uuid(), tax1099rq=rq))
+        rq = TAX1099RQ(
+            items=[int(year) for year in taxyears],
+            acctnum=acctnum or None,
+            recid=recid or None,
+        )
+        msgs = TAX1099MSGSRQV1(items=[TAX1099TRNRQ(trnuid=self.uuid(), tax1099rq=rq)])
 
         logger.debug(f"Wrapped tax 1099 request messages: {msgs}")
 

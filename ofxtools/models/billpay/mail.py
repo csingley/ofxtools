@@ -60,6 +60,7 @@ class PMTMAILTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class PMTMAILSYNCRQ(SyncRqList[PMTMAILTRNRQ]):
     """OFX Section 12.8.2.1"""
 
@@ -69,6 +70,7 @@ class PMTMAILSYNCRQ(SyncRqList[PMTMAILTRNRQ]):
 
 
 @final
+@typed_init
 class PMTMAILSYNCRS(SyncRsList[PMTMAILTRNRS]):
     """OFX Section 12.8.2.2"""
 

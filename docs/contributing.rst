@@ -481,13 +481,16 @@ single elements, each of which is a single instance attribute.
 Contained aggregates that are allowed to appear more than once are instead
 defined with a validator of type ``ofxtools.Types.ListAggregate``, annotated as
 a ``ClassVar``, and accessed via the Python list API.  Unique children are
-annotated in the usual manner, and accessed as instance attributes.  The base
-class's type parameter (e.g. ``SyncRqList[INTRATRNRQ]``) tells type checkers
-the type of the list items.
+annotated in the usual manner, and accessed as instance attributes.
 
-The constructor takes list items as positional arguments, which ``typed_init``
-can't express, so models holding list items aren't decorated with it; type
-checkers don't check their constructors' arguments.
+A model holding list items derives from ``ofxtools.models.base.AggregateList``
+(here by way of ``SyncRqList`` / ``SyncRsList``), whose type parameter (e.g.
+``SyncRqList[INTRATRNRQ]``) is the type of the list items.  Its constructor
+takes the list items as ``items=``, a sequence that type checkers check
+against that type, e.g. ``INTRASYNCRQ(token="1", rejectifmissing=False,
+bankacctfrom=acct, items=[intratrnrq0, intratrnrq1])``.  The parser passes
+list items positionally, which also works at runtime, but type checkers
+flag it.
 
 The token elements shared by all ``*SYNCRQ`` / ``*SYNCRS`` are factored out
 in ``ofxtools.models.wrapperbases`` as ``SyncRqList`` and ``SyncRsList``.
@@ -501,6 +504,7 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
     from ofxtools.Types import ListAggregate
 
     @final
+    @typed_init
     class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
         """OFX section 11.12.2.1"""
 
@@ -515,6 +519,7 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 
     @final
+    @typed_init
     class INTRASYNCRS(SyncRsList[INTRATRNRS]):
         """OFX section 11.12.2.2"""
 
@@ -526,6 +531,7 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 
     @final
+    @typed_init
     class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
         """OFX section 11.12.5.1"""
 
@@ -540,6 +546,7 @@ Here's how it looks in ``ofxtools.models.bank.sync``.
 
 
     @final
+    @typed_init
     class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
         """OFX section 11.12.5.2"""
 
@@ -557,7 +564,9 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
 
 .. code:: python
 
-    class BANKMSGSRQV1(Aggregate[...]):
+    @final
+    @typed_init
+    class BANKMSGSRQV1(AggregateList[...]):
         """OFX section 11.13.1.1.1"""
 
         ...
@@ -568,7 +577,9 @@ relevant classes in ``ofxtools.models.bank.msgsets``.
         ...
 
 
-    class BANKMSGSRSV1(Aggregate[...]):
+    @final
+    @typed_init
+    class BANKMSGSRSV1(AggregateList[...]):
         """OFX section 11.13.1.1.2"""
 
         ...
@@ -583,8 +594,8 @@ Then we need to define the funds transfer profile.
 .. image:: intrasyncrs.png
 
 ``PROCDAYSOFF`` may appear any number of times, so ``XFERPROF`` is an
-``ElementList``, which holds the values of a repeated element (rather than
-aggregates) as its list items.  These are declared with a validator of type
+``ElementList`` (an ``AggregateList``), which holds the values of a repeated
+element (rather than aggregates) as its list items.  These are declared with a validator of type
 ``ofxtools.Types.ListElement``, which wraps the validator of each value.
 
 .. code:: python
@@ -594,6 +605,7 @@ aggregates) as its list items.  These are declared with a validator of type
     from ofxtools.Types import ListElement, OneOf
 
     @final
+    @typed_init
     class XFERPROF(ElementList[str]):
         """OFX section 11.13.2.2"""
 
@@ -611,6 +623,8 @@ Finally, we add the funds transfer profile to the message set.
 
 .. code:: python
 
+    @final
+    @typed_init
     class BANKMSGSETV1(ElementList[str]):
         """OFX section 11.13.2.1"""
 

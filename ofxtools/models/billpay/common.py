@@ -26,7 +26,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final
 
 from ofxtools.models.bank.stmt import BANKACCTFROM, BANKACCTTO, PAYEE
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import SvcStatus
 from ofxtools.Types import (
     Length,
@@ -87,7 +87,8 @@ class LINEITEM(Aggregate):
 
 
 @final
-class INVOICE(Aggregate[LINEITEM]):
+@typed_init
+class INVOICE(AggregateList[LINEITEM]):
     """OFX Section 12.5.2.3"""
 
     invno: Annotated[str, Length(32)]
@@ -101,14 +102,16 @@ class INVOICE(Aggregate[LINEITEM]):
 
 
 @final
-class EXTDPMTINV(Aggregate[INVOICE]):
+@typed_init
+class EXTDPMTINV(AggregateList[INVOICE]):
     """OFX Section 12.5.2.2"""
 
     invoice: ClassVar = ListAggregate(INVOICE)
 
 
 @final
-class EXTDPMT(Aggregate[EXTDPMTINV]):
+@typed_init
+class EXTDPMT(AggregateList[EXTDPMTINV]):
     """OFX Section 12.5.2.2"""
 
     extdpmtfor: Literal["INDIVIDUAL", "BUSINESS"] | None = None
@@ -130,7 +133,8 @@ class EXTDPMT(Aggregate[EXTDPMTINV]):
 
 
 @final
-class PMTINFO(Aggregate[EXTDPMT]):
+@typed_init
+class PMTINFO(AggregateList[EXTDPMT]):
     """OFX Section 12.5.2"""
 
     bankacctfrom: BANKACCTFROM

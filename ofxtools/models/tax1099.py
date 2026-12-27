@@ -40,7 +40,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final
 
 # local imports
-from ofxtools.models.base import Aggregate, ElementList, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 from ofxtools.Types import (
@@ -167,7 +167,8 @@ class PROCSUM_V100(Aggregate):
 
 
 @final
-class EXTDBINFO_V100(Aggregate[PROCSUM_V100 | PROCDET_V100]):
+@typed_init
+class EXTDBINFO_V100(AggregateList[PROCSUM_V100 | PROCDET_V100]):
     """OFX tax extensions section 2.2.11.1"""
 
     procsum_v100: ClassVar = ListAggregate(PROCSUM_V100)
@@ -224,7 +225,8 @@ class ADDLSTATETAXWHAGG(Aggregate):
 
 
 @final
-class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
+@typed_init
+class TAX1099MISC_V100(AggregateList[ADDLSTTAXWHAGG]):
     """OFX tax extensions section 2.2.9"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -271,7 +273,8 @@ class TAX1099MISC_V100(Aggregate[ADDLSTTAXWHAGG]):
 
 
 @final
-class TAX1099R_V100(Aggregate[STTAXWHAGG | LCLTAXWHAGG]):
+@typed_init
+class TAX1099R_V100(AggregateList[STTAXWHAGG | LCLTAXWHAGG]):
     """OFX tax extensions section 2.2.10"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -349,7 +352,8 @@ class TAX1099B_V100(Aggregate):
 
 
 @final
-class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
+@typed_init
+class TAX1099INT_V100(AggregateList[FORINCOME | ORIGSTATE]):
     """OFX tax extensions section 2.2.12"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -394,7 +398,8 @@ class TAX1099INT_V100(Aggregate[FORINCOME | ORIGSTATE]):
 
 
 @final
-class TAX1099DIV_V100(Aggregate[FORINCOME]):
+@typed_init
+class TAX1099DIV_V100(AggregateList[FORINCOME]):
     """OFX tax extensions section 2.2.13"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -436,7 +441,8 @@ class TAX1099DIV_V100(Aggregate[FORINCOME]):
 
 
 @final
-class TAX1099OID_V100(Aggregate[ORIGSTATE]):
+@typed_init
+class TAX1099OID_V100(AggregateList[ORIGSTATE]):
     """OFX tax extensions section 2.2.14"""
 
     srvrtid: Annotated[str, Length(10)]
@@ -476,6 +482,7 @@ class TAX1099OID_V100(Aggregate[ORIGSTATE]):
 
 
 @final
+@typed_init
 class TAX1099RQ(ElementList[int]):
     """OFX tax extensions section 2.2.5"""
 
@@ -485,8 +492,9 @@ class TAX1099RQ(ElementList[int]):
 
 
 @final
+@typed_init
 class TAX1099RS(
-    Aggregate[
+    AggregateList[
         FIDIRECTDEPOSITINFO
         | TAX1099MISC_V100
         | TAX1099R_V100
@@ -537,7 +545,8 @@ class TAX1099TRNRS(TrnRs):
 
 
 @final
-class TAX1099MSGSRQV1(Aggregate[TAX1099TRNRQ]):
+@typed_init
+class TAX1099MSGSRQV1(AggregateList[TAX1099TRNRQ]):
     """OFX tax extensions section 2.2.1"""
 
     tax1099trnrq: ClassVar = ListAggregate(TAX1099TRNRQ)
@@ -555,7 +564,8 @@ class TAX1099MSGSRQV1(Aggregate[TAX1099TRNRQ]):
 
 
 @final
-class TAX1099MSGSRSV1(Aggregate[TAX1099TRNRS]):
+@typed_init
+class TAX1099MSGSRSV1(AggregateList[TAX1099TRNRS]):
     """OFX tax extensions section 2.2.2"""
 
     tax1099trnrs: ClassVar = ListAggregate(TAX1099TRNRS)
@@ -573,6 +583,7 @@ class TAX1099MSGSRSV1(Aggregate[TAX1099TRNRS]):
 
 
 @final
+@typed_init
 class TAX1099MSGSETV1(ElementList[int]):
     """OFX tax extensions section 2.1"""
 

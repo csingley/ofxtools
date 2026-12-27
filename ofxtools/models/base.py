@@ -26,7 +26,7 @@ the OFX spec, to be found in the package namespace by
 
 from __future__ import annotations
 
-__all__ = ["Aggregate", "ElementList", "typed_init"]
+__all__ = ["Aggregate", "AggregateList", "ElementList", "typed_init"]
 
 
 # stdlib imports
@@ -39,7 +39,7 @@ import sys
 import types
 import typing
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from typing import (
     TYPE_CHECKING,
@@ -53,6 +53,8 @@ from typing import (
 )
 
 if TYPE_CHECKING:
+    from dataclasses import InitVar
+
     from typing_extensions import TypeVar
 else:
     from typing import TypeVar
@@ -151,28 +153,28 @@ class Aggregate(list[_I], Generic[_I]):
     as instance attributes instead.
 
     For type checkers, ``Aggregate`` is generic in the type of its list items.
-    Subclasses that declare ``ListAggregate`` should parametrize the base
-    class with the union of those aggregate types, e.g.
+    Subclasses that hold list items derive from ``AggregateList``, parametrized
+    with the union of the list items' types, e.g.
     ``class BANKTRANLIST(TranList[STMTTRN])``.
 
     Use ``Aggregate.from_etree()`` to construct instances from parsed XML, or
     instantiate directly by passing element values as keyword arguments and
-    list-aggregate items as positional arguments.
+    list items as ``items=`` (see ``AggregateList``).
 
     Class-level mutual-exclusion constraints from the OFX spec are expressed
     via ``requiredMutexes`` and ``optionalMutexes``.
     """
 
     # Computed by __init_subclass__ and bootstrapped for base classes at module end
-    _superdict: Mapping[str, object]
-    spec: Mapping[str, Element[object]]
-    spec_no_listaggregates: Mapping[str, Element[object]]
-    elements: Mapping[str, Element[object]]
-    subaggregates: Mapping[str, SubAggregate[object]]
-    unsupported: Mapping[str, Unsupported]
+    _superdict: ClassVar[Mapping[str, object]]
+    spec: ClassVar[Mapping[str, Element[object]]]
+    spec_no_listaggregates: ClassVar[Mapping[str, Element[object]]]
+    elements: ClassVar[Mapping[str, Element[object]]]
+    subaggregates: ClassVar[Mapping[str, SubAggregate[object]]]
+    unsupported: ClassVar[Mapping[str, Unsupported]]
     # ListElements instead, for ElementList
-    listaggregates: Mapping[str, ListAggregate | ListElement]
-    listelements: Mapping[str, ListElement]
+    listaggregates: ClassVar[Mapping[str, ListAggregate | ListElement]]
+    listelements: ClassVar[Mapping[str, ListElement]]
 
     # Set by the typed_init() decorator
     _typed_init: ClassVar[bool] = False
@@ -187,10 +189,27 @@ class Aggregate(list[_I], Generic[_I]):
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         """
-        Positional args interepreted as list items (of variable #).
+        Positional args interepreted as list items (of variable #); they may
+        instead be passed as a sequence, ``items=``, which type checkers check
+        (see ``AggregateList``).
         kwargs interpreted as singular sub-elements.
         """
         super().__init__()
+        if "items" in kwargs and (self.listaggregates or self.listelements):
+            items = kwargs.pop("items")
+            if args:
+                raise TypeError(
+                    f"{self.__class__.__name__}: pass list items positionally "
+                    + "or as items=, not both"
+                )
+            # An Aggregate is a list too, but here it's a single list item
+            if not isinstance(items, Iterable) or isinstance(
+                items, (str, bytes, Aggregate)
+            ):
+                raise TypeError(
+                    f"{self.__class__.__name__}: items= must be a sequence of list items"
+                )
+            args = tuple(cast("Iterable[object]", items))
         self.validate_args(*args, **kwargs)
 
         for attr in self.spec_no_listaggregates:
@@ -741,14 +760,15 @@ def typed_init(cls: _C) -> _C:
     argument of its annotated type, required unless optional; e.g.
     ``STMTTRN(trntype="CREDIT", ...)`` is checked against the annotations.
 
-    It can't be used on a model that holds list items, which the constructor
-    takes as positional arguments, or one that inherits elements from a base
-    class not decorated with it, since type checkers wouldn't know of them.
+    A model that holds list items must derive from ``AggregateList``, whose
+    constructor takes them as ``items=``.  A model can't inherit elements from
+    a base class not decorated with it, since type checkers wouldn't know of
+    them.
     """
-    if cls.listaggregates or cls.listelements:
+    if (cls.listaggregates or cls.listelements) and not issubclass(cls, AggregateList):
         raise TypeError(
-            f"{cls.__name__} holds list items, which typed_init() can't type; "
-            + "leave it undecorated"
+            f"{cls.__name__} holds list items, so it must derive from AggregateList "
+            + "to be decorated with typed_init()"
         )
     for base in cls.__mro__[1:]:
         if base.__dict__.get("_typed_init"):
@@ -763,12 +783,32 @@ def typed_init(cls: _C) -> _C:
     return cls
 
 
-class ElementList(Aggregate[_I]):
+@typed_init
+class AggregateList(Aggregate[_I]):
+    """
+    Base class for Aggregates that hold list items, e.g.
+    ``class BANKTRANLIST(TranList[STMTTRN])`` with ``TranList`` derived from
+    ``AggregateList``.  The type parameter is the type of the list items.
+
+    For type checkers, decorated subclasses' constructors take the list items
+    as ``items=``, a sequence checked against the type parameter, e.g.
+    ``BANKTRANLIST(dtstart=..., dtend=..., items=[stmttrn0, stmttrn1])``.
+    At runtime they may also be passed positionally, as the parser does, but
+    type checkers flag that.
+    """
+
+    if TYPE_CHECKING:
+        # A constructor argument, not an attribute
+        items: InitVar[Sequence[_I]] = ()
+
+
+@typed_init
+class ElementList(AggregateList[_I]):
     """
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """
 
-    listaggregates: Mapping[str, ListAggregate | ListElement]
+    listaggregates: ClassVar[Mapping[str, ListAggregate | ListElement]]
 
     @classmethod
     @override

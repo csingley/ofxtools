@@ -80,7 +80,7 @@ from ofxtools.models.bank.sync import (
 )
 from ofxtools.models.bank.wire import WIRETRNRQ, WIRETRNRS
 from ofxtools.models.bank.xfer import INTRATRNRQ, INTRATRNRS
-from ofxtools.models.base import Aggregate, ElementList, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, ElementList, typed_init
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.Types import (
     Length,
@@ -97,8 +97,9 @@ DAYS: tuple[Day, ...] = get_args(Day)
 
 
 @final
+@typed_init
 class BANKMSGSRQV1(
-    Aggregate[
+    AggregateList[
         STMTTRNRQ
         | STMTENDTRNRQ
         | STPCHKTRNRQ
@@ -140,8 +141,9 @@ class BANKMSGSRQV1(
 
 
 @final
+@typed_init
 class BANKMSGSRSV1(
-    Aggregate[
+    AggregateList[
         STMTTRNRS
         | STMTENDTRNRS
         | STPCHKTRNRS
@@ -188,6 +190,7 @@ class BANKMSGSRSV1(
 
 
 @final
+@typed_init
 class XFERPROF(ElementList[str]):
     """OFX section 11.13.2.2"""
 
@@ -206,6 +209,7 @@ class XFERPROF(ElementList[str]):
 
 
 @final
+@typed_init
 class STPCHKPROF(ElementList[str]):
     """OFX section 11.13.2.3"""
 
@@ -226,6 +230,7 @@ class EMAILPROF(Aggregate):
 
 
 @final
+@typed_init
 class BANKMSGSETV1(ElementList[str]):
     """OFX section 11.13.2.1"""
 
@@ -248,7 +253,8 @@ class BANKMSGSET(Aggregate):
 
 
 @final
-class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
+@typed_init
+class CREDITCARDMSGSRQV1(AggregateList[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
     """OFX section 11.13.1.1.1"""
 
     ccstmttrnrq: ClassVar = ListAggregate(CCSTMTTRNRQ)
@@ -266,7 +272,8 @@ class CREDITCARDMSGSRQV1(Aggregate[CCSTMTTRNRQ | CCSTMTENDTRNRQ]):
 
 
 @final
-class CREDITCARDMSGSRSV1(Aggregate[CCSTMTTRNRS | CCSTMTENDTRNRS]):
+@typed_init
+class CREDITCARDMSGSRSV1(AggregateList[CCSTMTTRNRS | CCSTMTENDTRNRS]):
     """OFX section 11.13.1.1.2"""
 
     ccstmttrnrs: ClassVar = ListAggregate(CCSTMTTRNRS)
@@ -310,8 +317,9 @@ class CREDITCARDMSGSET(Aggregate):
 
 
 @final
+@typed_init
 class INTERXFERMSGSRQV1(
-    Aggregate[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
+    AggregateList[INTERTRNRQ | RECINTERTRNRQ | INTERSYNCRQ | RECINTERSYNCRQ]
 ):
     """OFX section 11.13.1.3.1"""
 
@@ -322,8 +330,9 @@ class INTERXFERMSGSRQV1(
 
 
 @final
+@typed_init
 class INTERXFERMSGSRSV1(
-    Aggregate[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
+    AggregateList[INTERTRNRS | RECINTERTRNRS | INTERSYNCRS | RECINTERSYNCRS]
 ):
     """OFX section 11.13.1.3.2"""
 
@@ -355,7 +364,8 @@ class INTERXFERMSGSET(Aggregate):
 
 
 @final
-class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
+@typed_init
+class WIREXFERMSGSRQV1(AggregateList[WIRETRNRQ | WIRESYNCRQ]):
     """OFX section 11.13.1.4.1"""
 
     wiretrnrq: ClassVar = ListAggregate(WIRETRNRQ)
@@ -363,7 +373,8 @@ class WIREXFERMSGSRQV1(Aggregate[WIRETRNRQ | WIRESYNCRQ]):
 
 
 @final
-class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
+@typed_init
+class WIREXFERMSGSRSV1(AggregateList[WIRETRNRS | WIRESYNCRS]):
     """OFX section 11.13.1.4.2"""
 
     wiretrnrs: ClassVar = ListAggregate(WIRETRNRS)
@@ -371,6 +382,7 @@ class WIREXFERMSGSRSV1(Aggregate[WIRETRNRS | WIRESYNCRS]):
 
 
 @final
+@typed_init
 class WIREXFERMSGSETV1(ElementList[str]):
     """OFX section 11.13.5"""
 

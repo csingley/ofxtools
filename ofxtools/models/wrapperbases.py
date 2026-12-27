@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Annotated
 
 # local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.common import OFXEXTENSION, STATUS
 from ofxtools.Types import Length
 from ofxtools.utils import override
@@ -61,7 +61,8 @@ class TrnRs(Aggregate):
     ofxextension: OFXEXTENSION | None = None
 
 
-class TranList(Aggregate[_I]):
+@typed_init
+class TranList(AggregateList[_I]):
     """
     Base class for OFX *TRANLIST
 
@@ -90,7 +91,8 @@ class WrapperIds:
     cltcookie: str | None = None
 
 
-class SyncRqList(Aggregate[_I]):
+@typed_init
+class SyncRqList(AggregateList[_I]):
     """Base class for *SYNCRQ"""
 
     token: Annotated[str | None, Length(10)] = None
@@ -101,7 +103,8 @@ class SyncRqList(Aggregate[_I]):
     requiredMutexes: Sequence[Sequence[str]] = [["token", "tokenonly", "refresh"]]
 
 
-class SyncRsList(Aggregate[_I]):
+@typed_init
+class SyncRsList(AggregateList[_I]):
     """Base class for *SYNCRS"""
 
     token: Annotated[str, Length(10)]

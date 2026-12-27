@@ -27,7 +27,7 @@ from ofxtools.models.bank.msgsets import (
     INTERXFERMSGSET,
     WIREXFERMSGSET,
 )
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.billpay.msgsets import BILLPAYMSGSET
 from ofxtools.models.common import MSGSETCORE
 from ofxtools.models.email import EMAILMSGSET
@@ -62,8 +62,9 @@ class PROFMSGSET(Aggregate):
 
 
 @final
+@typed_init
 class MSGSETLIST(
-    Aggregate[
+    AggregateList[
         SIGNONMSGSET
         | SIGNUPMSGSET
         | BANKMSGSET
@@ -133,7 +134,8 @@ class SIGNONINFO(Aggregate):
 
 
 @final
-class SIGNONINFOLIST(Aggregate[SIGNONINFO]):
+@typed_init
+class SIGNONINFOLIST(AggregateList[SIGNONINFO]):
     """OFX section 7.2"""
 
     signoninfo: ClassVar = ListAggregate(SIGNONINFO)
@@ -192,10 +194,12 @@ class PROFTRNRS(TrnRs):
 
 
 @final
-class PROFMSGSRQV1(Aggregate[PROFTRNRQ]):
+@typed_init
+class PROFMSGSRQV1(AggregateList[PROFTRNRQ]):
     proftrnrq: ClassVar = ListAggregate(PROFTRNRQ)
 
 
 @final
-class PROFMSGSRSV1(Aggregate[PROFTRNRS]):
+@typed_init
+class PROFMSGSRSV1(AggregateList[PROFTRNRS]):
     proftrnrs: ClassVar = ListAggregate(PROFTRNRS)

@@ -30,7 +30,7 @@ from typing import Annotated, ClassVar, Literal, final, get_args
 from ofxtools.models.bank.stmt import Inv401kSource
 
 # Local imports
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.i18n import CURRENCY, CurrencyAliases
 from ofxtools.models.invest.acct import InvSubAcct
 from ofxtools.models.invest.securities import SECID, SecidAliases
@@ -175,8 +175,9 @@ class SWITCHMF(Aggregate):
 
 
 @final
+@typed_init
 class INVOOLIST(
-    Aggregate[
+    AggregateList[
         OOBUYDEBT
         | OOBUYMF
         | OOBUYOPT

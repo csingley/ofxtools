@@ -125,9 +125,14 @@ def check_typed_init(now: datetime.datetime, ledgerbal: LEDGERBAL) -> None:
     )
     STMTTRNRQ(trnuid="1", stmtrq=stmtrq)
     STMTTRNRQ(stmtrq=stmtrq)  # type: ignore[call-arg]
-    # A model holding list items can't use typed_init(), so its constructor
-    # isn't checked
-    BANKTRANLIST(stmttrn, dtstart=now, dtend=now, bogus=1)
+    # List items are passed as items=, checked against the list item type
+    banktranlist = BANKTRANLIST(dtstart=now, dtend=now, items=[stmttrn, stmttrn])
+    assert_type(banktranlist[0], STMTTRN)
+    BANKTRANLIST(dtstart=now, dtend=now, items=[ledgerbal])  # type: ignore[list-item]
+    # Positionally, they work at runtime, but type checkers flag them
+    BANKTRANLIST(stmttrn, dtstart=now, dtend=now)  # type: ignore[call-arg]
+    # items= is a constructor argument, not an attribute
+    banktranlist.items  # type: ignore[attr-defined]
     STMTRS(
         curdef="USD",
         bankacctfrom=BANKACCTFROM(bankid="1", acctid="2", accttype="CHECKING"),

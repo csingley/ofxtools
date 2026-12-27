@@ -53,7 +53,7 @@ from ofxtools.models.bank import (
     CCACCTINFO,
     CCACCTTO,
 )
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.billpay import BPACCTINFO
 from ofxtools.models.common import MSGSETCORE, SvcStatus
 from ofxtools.models.i18n import CountryCode
@@ -129,7 +129,8 @@ class ENROLLTRNRS(TrnRs):
 
 
 @final
-class ACCTINFO(Aggregate[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
+@typed_init
+class ACCTINFO(AggregateList[BANKACCTINFO | CCACCTINFO | BPACCTINFO | INVACCTINFO]):
     """
     OFX section 8.5.3
 
@@ -191,7 +192,8 @@ class ACCTINFORQ(Aggregate):
 
 
 @final
-class ACCTINFORS(Aggregate[ACCTINFO]):
+@typed_init
+class ACCTINFORS(AggregateList[ACCTINFO]):
     """OFX section 8.5.2"""
 
     dtacctup: datetime.datetime
@@ -304,6 +306,7 @@ class ACCTTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
     """OFX section 8.6.4.1"""
 
@@ -311,6 +314,7 @@ class ACCTSYNCRQ(SyncRqList[ACCTTRNRQ]):
 
 
 @final
+@typed_init
 class ACCTSYNCRS(SyncRsList[ACCTTRNRS]):
     """OFX section 8.6.4.2"""
 
@@ -375,6 +379,7 @@ class CHGUSERINFOTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
     """OFX section 8.7.4.1"""
 
@@ -382,6 +387,7 @@ class CHGUSERINFOSYNCRQ(SyncRqList[CHGUSERINFOTRNRQ]):
 
 
 @final
+@typed_init
 class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
     """OFX section 8.7.4.2"""
 
@@ -389,8 +395,9 @@ class CHGUSERINFOSYNCRS(SyncRsList[CHGUSERINFOTRNRS]):
 
 
 @final
+@typed_init
 class SIGNUPMSGSRQV1(
-    Aggregate[ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ]
+    AggregateList[ENROLLTRNRQ | ACCTINFOTRNRQ | ACCTTRNRQ | CHGUSERINFOTRNRQ]
 ):
     """OFX section 8.1"""
 
@@ -401,8 +408,9 @@ class SIGNUPMSGSRQV1(
 
 
 @final
+@typed_init
 class SIGNUPMSGSRSV1(
-    Aggregate[ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS]
+    AggregateList[ENROLLTRNRS | ACCTINFOTRNRS | ACCTTRNRS | CHGUSERINFOTRNRS]
 ):
     """OFX section 8.1"""
 

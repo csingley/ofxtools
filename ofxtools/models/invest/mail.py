@@ -45,6 +45,7 @@ class INVMAILTRNRS(TrnRs):
 
 
 @final
+@typed_init
 class INVMAILSYNCRQ(SyncRqList[INVMAILTRNRQ]):
     """OFX Section 13.10.2.1"""
 
@@ -55,6 +56,7 @@ class INVMAILSYNCRQ(SyncRqList[INVMAILTRNRQ]):
 
 
 @final
+@typed_init
 class INVMAILSYNCRS(SyncRsList[INVMAILTRNRS]):
     """OFX Section 13.10.2.2"""
 

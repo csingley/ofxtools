@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, final, get_args
 
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.i18n import CURRENCY
 from ofxtools.models.wrapperbases import TrnRq, TrnRs
 
@@ -97,7 +97,8 @@ class SECRQ(Aggregate):
 
 
 @final
-class SECLISTRQ(Aggregate[SECRQ]):
+@typed_init
+class SECLISTRQ(AggregateList[SECRQ]):
     """OFX section 13.8.2.2"""
 
     secrq: ClassVar = ListAggregate(SECRQ)
@@ -171,7 +172,8 @@ class PORTION(Aggregate):
 
 
 @final
-class MFASSETCLASS(Aggregate[PORTION]):  # pylint: disable=too-many-ancestors
+@typed_init
+class MFASSETCLASS(AggregateList[PORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     portion: ClassVar = ListAggregate(PORTION)
@@ -187,7 +189,8 @@ class FIPORTION(Aggregate):
 
 
 @final
-class FIMFASSETCLASS(Aggregate[FIPORTION]):  # pylint: disable=too-many-ancestors
+@typed_init
+class FIMFASSETCLASS(AggregateList[FIPORTION]):  # pylint: disable=too-many-ancestors
     """OFX section 13.8.5.3"""
 
     fiportion: ClassVar = ListAggregate(FIPORTION)
@@ -311,7 +314,8 @@ class STOCKINFO(Aggregate, SecinfoAliases):
 
 
 @final
-class SECLIST(Aggregate[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
+@typed_init
+class SECLIST(AggregateList[DEBTINFO | MFINFO | OPTINFO | OTHERINFO | STOCKINFO]):
     """OFX section 13.8.4.4"""
 
     debtinfo: ClassVar = ListAggregate(DEBTINFO)

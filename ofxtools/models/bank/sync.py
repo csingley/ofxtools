@@ -37,11 +37,13 @@ from ofxtools.models.bank.stmt import BANKACCTFROM, CCACCTFROM
 from ofxtools.models.bank.stpchk import STPCHKTRNRQ, STPCHKTRNRS
 from ofxtools.models.bank.wire import WIRETRNRQ, WIRETRNRS
 from ofxtools.models.bank.xfer import INTRATRNRQ, INTRATRNRS
+from ofxtools.models.base import typed_init
 from ofxtools.models.wrapperbases import SyncRqList, SyncRsList
 from ofxtools.Types import ListAggregate
 
 
 @final
+@typed_init
 class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
     """OFX section 11.12.1.1"""
 
@@ -50,6 +52,7 @@ class STPCHKSYNCRQ(SyncRqList[STPCHKTRNRQ]):
 
 
 @final
+@typed_init
 class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
     """OFX section 11.12.1.2"""
 
@@ -58,6 +61,7 @@ class STPCHKSYNCRS(SyncRsList[STPCHKTRNRS]):
 
 
 @final
+@typed_init
 class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
     """OFX section 11.12.2.1"""
 
@@ -69,6 +73,7 @@ class INTRASYNCRQ(SyncRqList[INTRATRNRQ]):
 
 
 @final
+@typed_init
 class INTRASYNCRS(SyncRsList[INTRATRNRS]):
     """OFX section 11.12.2.2"""
 
@@ -80,6 +85,7 @@ class INTRASYNCRS(SyncRsList[INTRATRNRS]):
 
 
 @final
+@typed_init
 class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
     """OFX section 11.12.3.1"""
 
@@ -91,6 +97,7 @@ class INTERSYNCRQ(SyncRqList[INTERTRNRQ]):
 
 
 @final
+@typed_init
 class INTERSYNCRS(SyncRsList[INTERTRNRS]):
     """OFX section 11.12.3.2"""
 
@@ -102,6 +109,7 @@ class INTERSYNCRS(SyncRsList[INTERTRNRS]):
 
 
 @final
+@typed_init
 class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
     """OFX section 11.12.4.1"""
 
@@ -110,6 +118,7 @@ class WIRESYNCRQ(SyncRqList[WIRETRNRQ]):
 
 
 @final
+@typed_init
 class WIRESYNCRS(SyncRsList[WIRETRNRS]):
     """OFX section 11.12.4.2"""
 
@@ -118,6 +127,7 @@ class WIRESYNCRS(SyncRsList[WIRETRNRS]):
 
 
 @final
+@typed_init
 class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
     """OFX section 11.12.5.1"""
 
@@ -129,6 +139,7 @@ class RECINTRASYNCRQ(SyncRqList[RECINTRATRNRQ]):
 
 
 @final
+@typed_init
 class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
     """OFX section 11.12.5.2"""
 
@@ -140,6 +151,7 @@ class RECINTRASYNCRS(SyncRsList[RECINTRATRNRS]):
 
 
 @final
+@typed_init
 class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
     """OFX section 11.12.5.1"""
 
@@ -151,6 +163,7 @@ class RECINTERSYNCRQ(SyncRqList[RECINTERTRNRQ]):
 
 
 @final
+@typed_init
 class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
     """OFX section 11.12.5.2"""
 
@@ -162,6 +175,7 @@ class RECINTERSYNCRS(SyncRsList[RECINTERTRNRS]):
 
 
 @final
+@typed_init
 class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
     """OFX section 11.12.7.1"""
 
@@ -175,6 +189,7 @@ class BANKMAILSYNCRQ(SyncRqList[BANKMAILTRNRQ]):
 
 
 @final
+@typed_init
 class BANKMAILSYNCRS(SyncRsList[BANKMAILTRNRS]):
     """OFX section 11.12.7.2"""
 

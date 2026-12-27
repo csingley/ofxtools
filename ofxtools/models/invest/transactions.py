@@ -529,6 +529,7 @@ class TRANSFER(Aggregate, InvtranAliases, SecidAliases):
 
 
 @final
+@typed_init
 class INVTRANLIST(
     TranList[
         INVBANKTRAN

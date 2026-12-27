@@ -35,7 +35,7 @@ import decimal
 from typing import Annotated, ClassVar, Literal, final, get_args
 
 from ofxtools.models.bank.stmt import BALLIST, INCTRAN
-from ofxtools.models.base import Aggregate, typed_init
+from ofxtools.models.base import Aggregate, AggregateList, typed_init
 from ofxtools.models.i18n import CurrencyCode
 from ofxtools.models.invest.acct import INVACCTFROM
 from ofxtools.models.invest.openorders import INVOOLIST
@@ -171,7 +171,8 @@ class CONTRIBSECURITY(Aggregate):
 
 
 @final
-class CONTRIBINFO(Aggregate[CONTRIBSECURITY]):
+@typed_init
+class CONTRIBINFO(AggregateList[CONTRIBSECURITY]):
     """OFX section 13.9.3"""
 
     contribsecurity: ClassVar = ListAggregate(CONTRIBSECURITY)
@@ -281,7 +282,8 @@ class INV401KSUMMARY(Aggregate):
 
 
 @final
-class INV401K(Aggregate[VESTINFO | LOANINFO]):
+@typed_init
+class INV401K(AggregateList[VESTINFO | LOANINFO]):
     """OFX section 13.9.3"""
 
     employername: Annotated[str, Length(32, strict=False)]
