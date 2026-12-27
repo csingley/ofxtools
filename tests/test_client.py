@@ -43,7 +43,7 @@ class OFXClientV1TestCase(unittest.TestCase):
             version=103,
             bankid="123456789",
             brokerid="example.com",
-            persist_cookies=False,  # TESTME - need to test `persist_cookies`=True
+            persist_cookies=False,  # True is tested in test_client_http.py
         )
         # Mock out OFXClient._get_service_urls(), which hits the Internet.
         client._get_service_urls = Mock(
