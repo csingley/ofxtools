@@ -127,14 +127,16 @@ they report misspelled attribute names instead of silently accepting them.
 Under a type checker, write out the full path for those, e.g.
 ``stmtrs.ledgerbal.balamt`` rather than ``stmtrs.balamt``.
 
-``OFXTree.convert()`` returns ``Any``, since the class it returns depends on the
-parsed data.  Annotate the result to check code that uses it:
+``OFXTree.convert()`` returns an ``OFX`` instance, typed as such, since that's
+what a parsed OFX document yields.  To convert a tree with another root, pass
+the class you expect; ``convert()`` raises ``TypeError`` if the result isn't
+an instance of it:
 
 .. code:: python
 
-    from ofxtools.models import OFX
+    from ofxtools.models import STMTRS
 
-    ofx: OFX = parser.convert()
+    stmtrs = parser.convert(STMTRS)
 
 
 Deviations from the OFX specification
