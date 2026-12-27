@@ -129,14 +129,15 @@ class Aggregate(list[_I], Generic[_I]):
     """
 
     # Computed by __init_subclass__ and bootstrapped for base classes at module end
-    _superdict: Mapping[str, Any]
-    spec: Mapping[str, Any]
-    spec_no_listaggregates: Mapping[str, Any]
-    elements: Mapping[str, Any]
-    subaggregates: Mapping[str, Any]
-    unsupported: Mapping[str, Any]
-    listaggregates: Mapping[str, Any]
-    listelements: Mapping[str, Any]
+    _superdict: Mapping[str, object]
+    spec: Mapping[str, Element[object]]
+    spec_no_listaggregates: Mapping[str, Element[object]]
+    elements: Mapping[str, Element[object]]
+    subaggregates: Mapping[str, SubAggregate[object]]
+    unsupported: Mapping[str, Unsupported]
+    # ListElements instead, for ElementList
+    listaggregates: Mapping[str, ListAggregate | ListElement]
+    listelements: Mapping[str, ListElement]
 
     # Validation constraints used by ``validate_args()``.
 
@@ -163,8 +164,7 @@ class Aggregate(list[_I], Generic[_I]):
                 setattr(self, attr, value)
             except ValueError as exc:
                 cls = self.__class__.__name__
-                msg = exc.args[0]
-                raise type(exc)(f"Can't set {cls}.{attr} to {value}: {msg}")
+                raise type(exc)(f"Can't set {cls}.{attr} to {value}: {exc}")
 
         self._apply_args(*args)
         self._apply_residual_kwargs(**kwargs)
@@ -178,7 +178,7 @@ class Aggregate(list[_I], Generic[_I]):
 
         def enforce_count(
             cls: type,
-            kwargs: dict[str, Any],
+            kwargs: Mapping[str, object],
             errMsg: str,
             mutexes: Sequence[Sequence[str]],
             predicate: Callable[[int], bool],
@@ -298,8 +298,8 @@ class Aggregate(list[_I], Generic[_I]):
         #  occur in any order, so we don't validate the relative order of list
         #  members.  Otherwise, we require that the index of an attribute within
         #  the ``Aggregate.spec`` sequence must increase monotonically.
-        args: list[Any] = []
-        kwargs: dict[str, Any] = {}
+        args: list[object] = []
+        kwargs: dict[str, object] = {}
         prev_index = -1
         prev_is_listmember = False
 
@@ -398,15 +398,15 @@ class Aggregate(list[_I], Generic[_I]):
                     child = value.to_etree()
                     root.append(child)
                 else:
-                    converter = cls._superdict[attr]
-                    text = converter.unconvert(value)
+                    text = cls.elements[attr].unconvert(value)
                     ET.SubElement(root, attr.upper()).text = text
 
         # Hook to modify `ET.ElementTree` after conversion
         return cls.ungroom(root)
 
-    def _listAppend(self, root: ET.Element, member: Any) -> None:
-        root.append(member.to_etree())
+    def _listAppend(self, root: ET.Element, member: _I) -> None:
+        # _apply_args() only admits Aggregates as list items here
+        root.append(cast(Aggregate, member).to_etree())
 
     @staticmethod
     def ungroom(elem: ET.Element) -> ET.Element:
@@ -431,7 +431,7 @@ class Aggregate(list[_I], Generic[_I]):
         insertion-order dicts along Python's MRO, from the base classes down:
         keys keep base-to-derived order, and the most derived class's value wins.
         """
-        superdict: dict[str, Any] = {}
+        superdict: dict[str, object] = {}
         for base in reversed(cls.mro()):
             superdict.update(vars(base))
         cls._superdict = superdict
@@ -528,7 +528,7 @@ class ElementList(Aggregate[_I]):
     Aggregate whose sequence contents are ListElements instead of ListAggregates
     """
 
-    listaggregates: Mapping[str, Any]
+    listaggregates: Mapping[str, ListAggregate | ListElement]
 
     @classmethod
     @override
@@ -548,10 +548,11 @@ class ElementList(Aggregate[_I]):
             )
         converter = next(iter(self.listaggregates.values()))
         for member in args:
-            self.append(converter.convert(member))
+            # Converted by the one ListElement in the spec
+            self.append(cast("_I", converter.convert(member)))
 
     @override
-    def _listAppend(self, root: ET.Element, member: Any) -> None:
+    def _listAppend(self, root: ET.Element, member: _I) -> None:
         if len(self.listaggregates) != 1:
             raise ValueError(
                 f"{self.__class__.__name__} must have exactly one list aggregate"
