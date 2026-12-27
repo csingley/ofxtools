@@ -626,7 +626,7 @@ class OFXClient:
     def request_tax1099(
         self,
         password: str,
-        *taxyears: str,
+        *taxyears: int | str,
         acctnum: str | None = None,
         recid: str | None = None,
         gen_newfileuid: bool = True,

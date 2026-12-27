@@ -5,6 +5,7 @@ import argparse
 import collections
 import concurrent.futures
 import socket
+import typing
 import unittest
 import urllib
 import xml.etree.ElementTree as ET
@@ -333,19 +334,19 @@ class MakeArgParserTestCase(unittest.TestCase):
         with patch("ofxtools.Client.OFXClient.request_accounts") as fake_rq_acctinfo:
             fake_rq_acctinfo.return_value = BytesIO(b"th-th-th-that's all folks!")
 
-            output = ofxget._request_acctinfo(self.args, password="t0ps3kr1t")
+            output = ofxget._request_acctinfo(args, password="t0ps3kr1t")
             self.assertEqual(output.read(), (b"th-th-th-that's all folks!"))
 
             args, kwargs = fake_rq_acctinfo.call_args
             self.assertEqual(len(args), 2)
             passwd, dtacctup = args
             self.assertEqual(passwd, "t0ps3kr1t")
-            self.assertEqual(dtacctup, datetime(1990, 1, 1, tzinfo=UTC))
+            self.assertEqual(dtacctup, datetime(1776, 7, 4, tzinfo=UTC))
 
             self.assertEqual(
                 kwargs,
                 {
-                    "dryrun": self.args["dryrun"],
+                    "dryrun": False,
                     "gen_newfileuid": not self.args["nonewfileuid"],
                     "skip_profile": self.args["skipprofile"],
                 },
@@ -1344,6 +1345,18 @@ class SavePasswdTestCase(unittest.TestCase):
         finally:
             ofxget.HAS_KEYRING = HAS_KEYRING
 
+    def testSavePasswdNoServer(self):
+        # A URL passed in place of a server nickname leaves server=None
+        with (
+            patch.object(ofxget, "HAS_KEYRING", True),
+            patch.object(ofxget, "keyring", create=True) as fake_keyring,
+        ):
+            with self.assertWarns(SyntaxWarning):
+                ofxget.save_passwd(
+                    {"dryrun": False, "nokeyring": False, "server": None}, "t0ps3kr1t"
+                )
+            fake_keyring.set_password.assert_not_called()
+
     #  def testSavePasswdSuccess(self):
     #  assert ofxget.HAS_KEYRING is True
     #  with patch("keyring.set_password") as set_password:
@@ -1404,6 +1417,57 @@ class ConvertDatetimeTestCase(unittest.TestCase):
         self.assertEqual(result["start"], datetime(2007, 1, 1, tzinfo=UTC))
         self.assertIsNone(result["end"])
         self.assertIsNone(result["asof"])
+
+
+class GetPasswdTestCase(unittest.TestCase):
+    def testGetPasswdNoServer(self):
+        # A URL passed in place of a server nickname leaves server=None:
+        # don't look up the keyring, just prompt
+        args = {
+            "dryrun": False,
+            "password": "",
+            "nokeyring": False,
+            "savepass": False,
+            "server": None,
+        }
+        with (
+            patch.object(ofxget, "HAS_KEYRING", True),
+            patch.object(ofxget, "keyring", create=True) as fake_keyring,
+            patch("getpass.getpass", return_value="t0ps3kr1t"),
+        ):
+            self.assertEqual(ofxget.get_passwd(args), "t0ps3kr1t")
+            fake_keyring.get_password.assert_not_called()
+
+
+class SettingTypesTestCase(unittest.TestCase):
+    """The setting-name groups that type ArgsType agree with DEFAULTS"""
+
+    groups = {
+        bool: ofxget.BoolSetting,
+        int: ofxget.IntSetting,
+        str: ofxget.StrSetting,
+        list: ofxget.StrListSetting | ofxget.IntListSetting,
+    }
+    # Typed separately (str | None), or not in DEFAULTS
+    others = {"server", "request"}
+
+    @staticmethod
+    def names(group):
+        """Setting names in a Literal, or in a union of Literals"""
+        if typing.get_origin(group) is typing.Literal:
+            return set(typing.get_args(group))
+        return set().union(*(typing.get_args(lit) for lit in typing.get_args(group)))
+
+    def testDefaultsInMatchingGroup(self):
+        for key, value in ofxget.DEFAULTS.items():
+            if key in self.others:
+                continue
+            with self.subTest(key=key):
+                self.assertIn(key, self.names(self.groups[type(value)]))
+
+    def testGroupsOnlyKnownSettings(self):
+        grouped = set().union(*(self.names(group) for group in self.groups.values()))
+        self.assertEqual(grouped - set(ofxget.DEFAULTS), self.others - {"server"})
 
 
 if __name__ == "__main__":

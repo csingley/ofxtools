@@ -9,7 +9,7 @@ import math
 import os
 import sys
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
 from typing import TYPE_CHECKING, Any, TypeVar, final
@@ -55,7 +55,11 @@ def fixpath(path: str) -> str:
     return path
 
 
-def collapseToSingle(items: Sequence[Any], label: str) -> Any:
+# Item type for collapseToSingle(), which puts the items in a set
+_H = TypeVar("_H", bound=Hashable)
+
+
+def collapseToSingle(items: Sequence[_H], label: str) -> _H:
     """
     Given a sequence of repeated items, return the item that's repeated.
     Throw an error if sequence is empty or contains >1 distinct item.
