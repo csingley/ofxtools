@@ -1384,7 +1384,10 @@ class MainTestCase(unittest.TestCase):
             list_fis=DEFAULT,
             USERCFG=_USERCFG,
         ):
-            ofxget.main()
+            # Don't reconfigure logging for the rest of the test run
+            with patch("ofxtools.config.configure_logging") as configure_logging:
+                ofxget.main()
+            configure_logging.assert_called_once()
 
 
 class ConvertDatetimeTestCase(unittest.TestCase):
