@@ -17,12 +17,13 @@ To view a report of which parts of the code aren't covered by tests:
 
     coverage report -m
 
-Also run the linter and type checker before submitting:
+Also run the linter and type checkers before submitting:
 
 .. code:: bash
 
     ruff check ofxtools/ tests/
-    mypy ofxtools/
+    mypy
+    pyright ofxtools/ tests/typing/
 
 Feel free to `create pull requests`_ on `ofxtools repository on GitHub`_.
 

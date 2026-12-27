@@ -39,6 +39,7 @@ dev = [
     "coverage",
     "coveralls",
     "mypy==2.5.0",
+    "pyright==1.1.414",
     "ruff==0.17.8",
     "ipdb",
     "keyring",
