@@ -5,6 +5,7 @@ from __future__ import annotations
 # stdlib imports
 import calendar
 import datetime
+import functools
 import math
 import os
 import sys
@@ -373,11 +374,37 @@ class NYSEcalendar:
         return hols
 
 
+@functools.cache
+def _nyseZone() -> datetime.tzinfo:
+    # Loaded lazily: on Windows, zoneinfo needs the tzdata package.
+    from zoneinfo import ZoneInfo
+
+    return ZoneInfo("America/New_York")
+
+
+def _nyseDate(dt: datetime.date) -> datetime.date:
+    """Return the New York calendar date of dt.
+
+    An aware datetime is converted to New York time first; a naive datetime
+    is taken to be New York local time already.
+    """
+    if isinstance(dt, datetime.datetime):
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(_nyseZone())
+        return dt.date()
+    return dt
+
+
 def nextBizDay(dt: datetime.date) -> datetime.date:
-    """Return the next NYSE business day, preserving a datetime's time and zone."""
+    """Return the next NYSE business day, preserving a datetime's time and zone.
+
+    For an aware datetime, business days are counted on the New York
+    calendar date: 2024-03-29 00:30 UTC is 20:30 ET on Thursday the 28th, so
+    the next business day is Monday, April 1 ET (2024-04-02 00:30 UTC).
+    """
     while True:
         dt += datetime.timedelta(days=1)
-        day = dt.date() if isinstance(dt, datetime.datetime) else dt
+        day = _nyseDate(dt)
         if day.weekday() < 5 and day not in NYSEcalendar.holidays(day.year):
             return dt
 
