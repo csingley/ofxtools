@@ -403,6 +403,35 @@ class NextBizDayTestCase(unittest.TestCase):
             nextBizDay(trade), datetime.datetime(2024, 4, 1, 15, 30, tzinfo=UTC)
         )
 
+    def test_aware_datetime_uses_new_york_date(self):
+        # 00:30 UTC Mar 29 is 20:30 ET Thu Mar 28; Good Friday is skipped and
+        # the result is Mon Apr 1 20:30 ET, i.e. 00:30 UTC Apr 2.
+        trade = datetime.datetime(2024, 3, 29, 0, 30, tzinfo=UTC)
+        self.assertEqual(
+            nextBizDay(trade), datetime.datetime(2024, 4, 2, 0, 30, tzinfo=UTC)
+        )
+
+    def test_aware_datetime_other_zone(self):
+        # 09:00 UTC+8 Mar 29 is 21:00 ET Thu Mar 28.
+        tz = datetime.timezone(datetime.timedelta(hours=8))
+        trade = datetime.datetime(2024, 3, 29, 9, 0, tzinfo=tz)
+        self.assertEqual(
+            nextBizDay(trade), datetime.datetime(2024, 4, 2, 9, 0, tzinfo=tz)
+        )
+
+    def test_aware_datetime_across_dst_change(self):
+        # 04:30 UTC Mar 9 2024 is 23:30 EST Fri Mar 8; clocks spring forward
+        # Sun Mar 10, so 04:30 UTC Mar 11 is 00:30 EDT Mon Mar 11.
+        trade = datetime.datetime(2024, 3, 9, 4, 30, tzinfo=UTC)
+        self.assertEqual(
+            nextBizDay(trade), datetime.datetime(2024, 3, 11, 4, 30, tzinfo=UTC)
+        )
+
+    def test_naive_datetime_is_new_york_local(self):
+        # A naive datetime is taken as New York local time, not UTC.
+        trade = datetime.datetime(2024, 3, 28, 21, 0)
+        self.assertEqual(nextBizDay(trade), datetime.datetime(2024, 4, 1, 21, 0))
+
     def test_monday_to_tuesday(self):
         mon = datetime.date(2024, 6, 3)  # Monday, no holiday
         self.assertEqual(nextBizDay(mon), datetime.date(2024, 6, 4))
