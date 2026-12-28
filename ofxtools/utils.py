@@ -374,11 +374,12 @@ class NYSEcalendar:
 
 
 def nextBizDay(dt: datetime.date) -> datetime.date:
-    """Return the next NYSE business day after dt."""
-    dt += datetime.timedelta(days=1)
-    while dt.weekday() in (5, 6) or dt in NYSEcalendar.holidays(dt.year):
+    """Return the next NYSE business day, preserving a datetime's time and zone."""
+    while True:
         dt += datetime.timedelta(days=1)
-    return dt
+        day = dt.date() if isinstance(dt, datetime.datetime) else dt
+        if day.weekday() < 5 and day not in NYSEcalendar.holidays(day.year):
+            return dt
 
 
 def settleDate(dt: datetime.date, n: int = 1) -> datetime.date:

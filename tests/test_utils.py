@@ -397,6 +397,12 @@ class NYSEcalendarTestCase(unittest.TestCase):
 
 
 class NextBizDayTestCase(unittest.TestCase):
+    def test_datetime_skips_holiday_and_keeps_time(self):
+        trade = datetime.datetime(2024, 3, 28, 15, 30, tzinfo=UTC)
+        self.assertEqual(
+            nextBizDay(trade), datetime.datetime(2024, 4, 1, 15, 30, tzinfo=UTC)
+        )
+
     def test_monday_to_tuesday(self):
         mon = datetime.date(2024, 6, 3)  # Monday, no holiday
         self.assertEqual(nextBizDay(mon), datetime.date(2024, 6, 4))
@@ -419,6 +425,10 @@ class NextBizDayTestCase(unittest.TestCase):
 
 
 class SettleDateTestCase(unittest.TestCase):
+    def test_datetime_skips_holiday_on_second_day(self):
+        trade = datetime.datetime(2024, 3, 27, 12, 30)
+        self.assertEqual(settleDate(trade, n=2), datetime.datetime(2024, 4, 1, 12, 30))
+
     def test_t1_default(self):
         # T+1 default: Monday → Tuesday
         mon = datetime.date(2024, 6, 3)
