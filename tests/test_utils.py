@@ -143,9 +143,19 @@ class CusipTestCase(unittest.TestCase):
         self.assertFalse(validate_cusip("0846702077"))
 
     def test_validate_cusip_bad_character(self):
-        for cusip in ("0846-0207", "08467 207", "N/A      ", "0846702é7"):
+        for cusip in (
+            "0846-0207",
+            "08467 207",
+            "N/A      ",
+            "0846702é7",
+            "\uff1084670207",  # Full-width zero
+        ):
             with self.subTest(cusip=cusip):
                 self.assertFalse(validate_cusip(cusip))
+
+    def test_cusip_checksum_lowercase(self):
+        self.assertEqual(cusip_checksum("g0176j10"), cusip_checksum("G0176J10"))
+        self.assertTrue(validate_cusip("70432*aa9"))
 
     def test_cusip2isin_bad_character(self):
         with self.assertRaisesRegex(ValueError, "'0846-0207' is not a valid CUSIP"):
@@ -206,9 +216,18 @@ class IsinTestCase(unittest.TestCase):
         self.assertFalse(validate_isin("US08467010866"))
 
     def test_validate_isin_bad_character(self):
-        for isin in ("US-846701086", "US08467 1086", "US70432*AA99"):
+        for isin in (
+            "US-846701086",
+            "US08467 1086",
+            "US70432*AA99",
+            "US\uff10846701086",  # Full-width zero
+        ):
             with self.subTest(isin=isin):
                 self.assertFalse(validate_isin(isin))
+
+    def test_isin_checksum_lowercase(self):
+        self.assertEqual(isin_checksum("gb00b03mlx2"), isin_checksum("GB00B03MLX2"))
+        self.assertTrue(validate_isin("us0846701086"))
 
     def test_validate_isin_country_codes(self):
         for isin in (
@@ -262,6 +281,19 @@ class SedolTestCase(unittest.TestCase):
     def test_sedol_checksum_vowel(self):
         with self.assertRaises(ValueError):
             sedol_checksum("A11100")  # contains vowel A
+
+    def test_sedol_checksum_non_ascii_digit(self):
+        with self.assertRaises(ValueError):
+            sedol_checksum("\uff1011100")  # Full-width zero
+
+    def test_sedol_checksum_lowercase(self):
+        self.assertEqual(sedol_checksum("b03mlx"), sedol_checksum("B03MLX"))
+        with self.assertRaises(ValueError):
+            sedol_checksum("a11100")  # Lowercase vowel
+
+    def test_lowercase_only_ascii(self):
+        # "\ufb06".upper() is "ST", so this would be a valid base after .upper()
+        self.assertFalse(validate_cusip("084670\ufb06" + cusip_checksum("084670ST")))
 
     def test_sedol2isin(self):
         self.assertEqual(sedol2isin("0111009"), "GB0001110096")
