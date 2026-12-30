@@ -8,6 +8,7 @@ import datetime
 import functools
 import math
 import os
+import string
 import sys
 import warnings
 import xml.etree.ElementTree as ET
@@ -153,6 +154,20 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
 ###############################################################################
 #  Securities identifier utilities (CUSIP, ISIN, etc.)
 ###############################################################################
+# Character values for check digits: 0-9 are 0-9, A-Z are 10-35, and in
+# CUSIPs only, "*", "@" and "#" are 36-38.  A lookup table rejects anything
+# else, unlike int(char, 36), which also accepts lowercase and digits such as
+# the full-width "\uff10".
+_ALNUM = string.digits + string.ascii_uppercase
+_ALNUM_VALUES = {char: value for value, char in enumerate(_ALNUM)}
+_CUSIP_VALUES = {char: value for value, char in enumerate(_ALNUM + "*@#")}
+
+# The standards allow only uppercase letters, but the checksum functions also
+# accept lowercase.  str.upper() won't do: it also changes non-ASCII
+# characters, such as "\ufb06" (the "st" ligature) into "ST".
+_UPPERCASE = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
+
+
 def cusip_checksum(base: str) -> str:
     """
     Compute the check digit for a base Committee on Uniform Security
@@ -163,13 +178,14 @@ def cusip_checksum(base: str) -> str:
     """
 
     def encode(index: int, char: str) -> str:
-        # int() only knows digits and letters, so handle these separately
-        special = {"*": 36, "@": 37, "#": 38}
-        num = special[char] if char in special else int(char, 36)
+        num = _CUSIP_VALUES[char]
         return str(num * 2) if index % 2 else str(num)
 
+    base = base.translate(_UPPERCASE)
     if len(base) != 8:
         raise ValueError(f"CUSIP base must be 8 characters, got {len(base)}")
+    if bad := set(base) - _CUSIP_VALUES.keys():
+        raise ValueError(f"CUSIP base can't contain {''.join(sorted(bad))!r}")
     check = "".join(encode(index, char) for index, char in enumerate(base))
     check_ = sum(int(digit) for digit in check)
     return str((10 - (check_ % 10)) % 10)
@@ -177,7 +193,10 @@ def cusip_checksum(base: str) -> str:
 
 def validate_cusip(cusip: str) -> bool:
     """
-    Validate a CUSIP
+    Return whether cusip is a valid CUSIP.
+
+    Any str that isn't one (wrong length, bad character or wrong check digit)
+    gives False rather than raising.
     """
     try:
         return cusip_checksum(cusip[:8]) == cusip[8:]
@@ -192,12 +211,15 @@ def sedol_checksum(base: str) -> str:
     """
     weights = (1, 3, 1, 7, 3, 9)
 
+    base = base.translate(_UPPERCASE)
     if len(base) != 6:
         raise ValueError(f"SEDOL base must be 6 characters, got {len(base)}")
+    if bad := set(base) - _ALNUM_VALUES.keys():
+        raise ValueError(f"SEDOL base can't contain {''.join(sorted(bad))!r}")
     for badLetter in "AEIO":
         if badLetter in base:
             raise ValueError(f"SEDOL base must not contain vowel '{badLetter}'")
-    check = sum(int(char, 36) * weights[n] for n, char in enumerate(base))
+    check = sum(_ALNUM_VALUES[char] * weights[n] for n, char in enumerate(base))
     return str((10 - (check % 10)) % 10)
 
 
@@ -208,11 +230,14 @@ def isin_checksum(base: str) -> str:
 
     http://goo.gl/8kPzD
     """
+    base = base.translate(_UPPERCASE)
     if len(base) != 11:
         raise ValueError(f"ISIN base must be 11 characters, got {len(base)}")
+    if bad := set(base) - _ALNUM_VALUES.keys():
+        raise ValueError(f"ISIN base can't contain {''.join(sorted(bad))!r}")
     if base[:2] not in NUMBERING_AGENCIES:
         raise ValueError(f"ISIN country code '{base[:2]}' not recognized")
-    check = "".join(str(int(char, 36)) for char in base)
+    check = "".join(str(_ALNUM_VALUES[char]) for char in base)
     check = check[::-1]  # string reversal
     check = "".join(d if n % 2 else str(int(d) * 2) for n, d in enumerate(check))
     return str((10 - sum(int(d) for d in check) % 10) % 10)
@@ -220,7 +245,10 @@ def isin_checksum(base: str) -> str:
 
 def validate_isin(isin: str) -> bool:
     """
-    Validate an ISIN
+    Return whether isin is a valid ISIN.
+
+    Any str that isn't one (wrong length, unknown country, bad character or
+    wrong check digit) gives False rather than raising.
     """
     try:
         return isin_checksum(isin[:11]) == isin[11:]
