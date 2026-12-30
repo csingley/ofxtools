@@ -12,7 +12,8 @@ import string
 import sys
 import warnings
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from itertools import filterfalse, groupby, tee
 from itertools import pairwise as pairwise
 from typing import TYPE_CHECKING, Any, TypeVar, final
@@ -154,41 +155,136 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
 ###############################################################################
 #  Securities identifier utilities (CUSIP, ISIN, etc.)
 ###############################################################################
-# Character values for check digits: 0-9 are 0-9, A-Z are 10-35, and in
-# CUSIPs only, "*", "@" and "#" are 36-38.  A lookup table rejects anything
-# else, unlike int(char, 36), which also accepts lowercase and digits such as
-# the full-width "\uff10".
-_ALNUM = string.digits + string.ascii_uppercase
-_ALNUM_VALUES = {char: value for value, char in enumerate(_ALNUM)}
-_CUSIP_VALUES = {char: value for value, char in enumerate(_ALNUM + "*@#")}
-
-# The standards allow only uppercase letters, but the checksum functions also
-# accept lowercase.  str.upper() won't do: it also changes non-ASCII
-# characters, such as "\ufb06" (the "st" ligature) into "ST".
+# The standards allow only uppercase letters, but lowercase is accepted too.
+# str.upper() won't do: it also changes non-ASCII characters, such as "\ufb06"
+# (the "st" ligature) into "ST".
 _UPPERCASE = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
+
+# The value of each character for check digits: 0-9 are 0-9, and A-Z are
+# 10-35.  Lookup tables, not int(char, 36), which also accepts digits such as
+# the full-width "\uff10".
+_ALNUM_VALUES = {
+    char: value for value, char in enumerate(string.digits + string.ascii_uppercase)
+}
+# CUSIPs for private placements can also contain "*", "@" and "#"
+_CUSIP_VALUES = _ALNUM_VALUES | {"*": 36, "@": 37, "#": 38}
+
+
+def _cusipCheckDigit(base: str) -> str:
+    """
+    Return the check digit for a CUSIP base: 8 characters, already checked.
+
+    https://en.wikipedia.org/wiki/CUSIP#Check_digit_pseudocode
+    """
+    total = 0
+    for position, char in enumerate(base, start=1):
+        value = _CUSIP_VALUES[char]
+        if position % 2 == 0:  # Double the value of every second character
+            value *= 2
+        total += value // 10 + value % 10  # Add its digits
+    return str((10 - total % 10) % 10)
+
+
+def _isinCheckDigit(base: str) -> str:
+    """
+    Return the check digit for an ISIN base: 11 characters, already checked.
+
+    https://en.wikipedia.org/wiki/International_Securities_Identification_Number#Examples
+    """
+    if base[:2] not in NUMBERING_AGENCIES:
+        raise ValueError(f"ISIN country code '{base[:2]}' not recognized")
+    # Replace each letter by the two digits of its value ("A" is "10"), then
+    # apply the Luhn algorithm to the digits.
+    digits = "".join(str(_ALNUM_VALUES[char]) for char in base)
+    total = 0
+    for position, digit in enumerate(reversed(digits)):
+        value = int(digit)
+        if position % 2 == 0:  # Double every second digit, starting at the right
+            value *= 2
+        total += value // 10 + value % 10  # Add its digits
+    return str((10 - total % 10) % 10)
+
+
+def _sedolCheckDigit(base: str) -> str:
+    """
+    Return the check digit for a SEDOL base: 6 characters, already checked.
+
+    https://en.wikipedia.org/wiki/SEDOL#Description
+    """
+    for vowel in "AEIOU":  # Never used, though they have values
+        if vowel in base:
+            raise ValueError(f"SEDOL base must not contain vowel '{vowel}'")
+    weights = (1, 3, 1, 7, 3, 9)
+    total = sum(_ALNUM_VALUES[char] * weight for char, weight in zip(base, weights))
+    return str((10 - total % 10) % 10)
+
+
+@final
+@dataclass(frozen=True)
+class _SecurityIdentifier:
+    """
+    A kind of securities identifier: a base, followed by one check digit.
+
+    Use the instances CUSIP, ISIN and SEDOL.
+    """
+
+    name: str
+    baseLength: int  # The identifier without its check digit
+    # The characters the base can contain, and their values
+    values: Mapping[str, int] = field(repr=False)
+    # Return the check digit for a base that has passed checksum()'s checks.
+    # Raise ValueError for any rule of the standard those checks don't cover.
+    algorithm: Callable[[str], str] = field(repr=False)
+
+    def checksum(self, base: str) -> str:
+        """Return the check digit for base, or raise ValueError if it's invalid."""
+        base = base.translate(_UPPERCASE)  # ASCII only, so the length is unchanged
+        if len(base) != self.baseLength:
+            raise ValueError(
+                f"{self.name} base must be {self.baseLength} characters, "
+                f"got {len(base)}"
+            )
+        if bad := set(base) - self.values.keys():
+            raise ValueError(f"{self.name} base can't contain {''.join(sorted(bad))!r}")
+        return self.algorithm(base)
+
+    def validate(self, code: str) -> bool:
+        """
+        Return whether code is valid: a base followed by its check digit.
+
+        Any str that isn't one gives False rather than raising.
+        """
+        return self._problem(code) is None
+
+    def _problem(self, code: str) -> str | None:
+        """Return why code isn't valid, or None if it is."""
+        if len(code) != self.baseLength + 1:
+            return (
+                f"{self.name} must be {self.baseLength + 1} characters, got {len(code)}"
+            )
+        try:
+            check = self.checksum(code[:-1])
+        except ValueError as error:
+            return str(error)
+        if code[-1] != check:
+            return f"its check digit should be {check}"
+        return None
+
+
+CUSIP = _SecurityIdentifier(
+    "CUSIP", baseLength=8, values=_CUSIP_VALUES, algorithm=_cusipCheckDigit
+)
+ISIN = _SecurityIdentifier(
+    "ISIN", baseLength=11, values=_ALNUM_VALUES, algorithm=_isinCheckDigit
+)
+SEDOL = _SecurityIdentifier(
+    "SEDOL", baseLength=6, values=_ALNUM_VALUES, algorithm=_sedolCheckDigit
+)
 
 
 def cusip_checksum(base: str) -> str:
-    """
-    Compute the check digit for a base Committee on Uniform Security
-    Identification Procedures (CUSIP) securities identifier.
-    Input an 8-digit alphanum str, output a single-char str.
-
-    http://goo.gl/4TeWl
-    """
-
-    def encode(index: int, char: str) -> str:
-        num = _CUSIP_VALUES[char]
-        return str(num * 2) if index % 2 else str(num)
-
-    base = base.translate(_UPPERCASE)
-    if len(base) != 8:
-        raise ValueError(f"CUSIP base must be 8 characters, got {len(base)}")
-    if bad := set(base) - _CUSIP_VALUES.keys():
-        raise ValueError(f"CUSIP base can't contain {''.join(sorted(bad))!r}")
-    check = "".join(encode(index, char) for index, char in enumerate(base))
-    check_ = sum(int(digit) for digit in check)
-    return str((10 - (check_ % 10)) % 10)
+    """Return the check digit for an 8-character CUSIP base."""
+    return CUSIP.checksum(base)
 
 
 def validate_cusip(cusip: str) -> bool:
@@ -198,49 +294,27 @@ def validate_cusip(cusip: str) -> bool:
     Any str that isn't one (wrong length, bad character or wrong check digit)
     gives False rather than raising.
     """
-    try:
-        return cusip_checksum(cusip[:8]) == cusip[8:]
-    except ValueError:  # Wrong length, or a character CUSIPs can't have
-        return False
+    return CUSIP.validate(cusip)
 
 
 def sedol_checksum(base: str) -> str:
-    """
-    Stock Exchange Daily Official List (SEDOL)
-    http://goo.gl/HxFWL
-    """
-    weights = (1, 3, 1, 7, 3, 9)
+    """Return the check digit for a 6-character SEDOL base."""
+    return SEDOL.checksum(base)
 
-    base = base.translate(_UPPERCASE)
-    if len(base) != 6:
-        raise ValueError(f"SEDOL base must be 6 characters, got {len(base)}")
-    if bad := set(base) - _ALNUM_VALUES.keys():
-        raise ValueError(f"SEDOL base can't contain {''.join(sorted(bad))!r}")
-    for badLetter in "AEIO":
-        if badLetter in base:
-            raise ValueError(f"SEDOL base must not contain vowel '{badLetter}'")
-    check = sum(_ALNUM_VALUES[char] * weights[n] for n, char in enumerate(base))
-    return str((10 - (check % 10)) % 10)
+
+def validate_sedol(sedol: str) -> bool:
+    """
+    Return whether sedol is a valid SEDOL.
+
+    Any str that isn't one (wrong length, bad character, vowel or wrong check
+    digit) gives False rather than raising.
+    """
+    return SEDOL.validate(sedol)
 
 
 def isin_checksum(base: str) -> str:
-    """
-    Compute the check digit for a base International Securities Identification
-    Number (ISIN).  Input an 11-char alphanum str, output a single-char str.
-
-    http://goo.gl/8kPzD
-    """
-    base = base.translate(_UPPERCASE)
-    if len(base) != 11:
-        raise ValueError(f"ISIN base must be 11 characters, got {len(base)}")
-    if bad := set(base) - _ALNUM_VALUES.keys():
-        raise ValueError(f"ISIN base can't contain {''.join(sorted(bad))!r}")
-    if base[:2] not in NUMBERING_AGENCIES:
-        raise ValueError(f"ISIN country code '{base[:2]}' not recognized")
-    check = "".join(str(_ALNUM_VALUES[char]) for char in base)
-    check = check[::-1]  # string reversal
-    check = "".join(d if n % 2 else str(int(d) * 2) for n, d in enumerate(check))
-    return str((10 - sum(int(d) for d in check) % 10) % 10)
+    """Return the check digit for an 11-character ISIN base."""
+    return ISIN.checksum(base)
 
 
 def validate_isin(isin: str) -> bool:
@@ -250,34 +324,42 @@ def validate_isin(isin: str) -> bool:
     Any str that isn't one (wrong length, unknown country, bad character or
     wrong check digit) gives False rather than raising.
     """
-    try:
-        return isin_checksum(isin[:11]) == isin[11:]
-    except ValueError:  # Wrong length or country, or a character ISINs can't have
-        return False
+    return ISIN.validate(isin)
+
+
+def _countryCode(nation: str) -> str:
+    """Return nation uppercased, or raise ValueError if it isn't a country code."""
+    upper = nation.translate(_UPPERCASE)
+    if upper not in NUMBERING_AGENCIES:
+        raise ValueError(f"'{nation}' is not a valid country code")
+    return upper
 
 
 def cusip2isin(cusip: str, nation: str | None = None) -> str:
-    # Validate inputs
-    if not validate_cusip(cusip):
-        raise ValueError(f"'{cusip}' is not a valid CUSIP")
+    """
+    Return the ISIN for a CUSIP, in uppercase.  nation defaults to "US".
 
-    nation = nation or "US"
-    if nation not in NUMBERING_AGENCIES:
-        raise ValueError(f"'{nation}' is not a valid country code")
-
-    # Construct ISIN
-    base = nation + cusip
-    return base + isin_checksum(base)
+    Raise ValueError if the CUSIP or the country code isn't valid, or if the
+    CUSIP is for a private placement, which has no ISIN.
+    """
+    if problem := CUSIP._problem(cusip):
+        raise ValueError(f"'{cusip}' is not a valid CUSIP: {problem}")
+    if set(cusip) & set("*@#"):
+        raise ValueError(f"'{cusip}' is a private placement CUSIP, which has no ISIN")
+    base = _countryCode(nation or "US") + cusip.translate(_UPPERCASE)
+    return base + ISIN.checksum(base)
 
 
 def sedol2isin(sedol: str, nation: str | None = None) -> str:
-    nation = nation or "GB"
-    if len(sedol) != 7:
-        raise ValueError(f"SEDOL must be 7 characters, got {len(sedol)}")
-    if sedol_checksum(sedol[:6]) != sedol[6]:
-        raise ValueError(f"Invalid SEDOL check digit in '{sedol}'")
-    base = nation + sedol.zfill(9)
-    return base + isin_checksum(base)
+    """
+    Return the ISIN for a SEDOL, in uppercase.  nation defaults to "GB".
+
+    Raise ValueError if the SEDOL or the country code isn't valid.
+    """
+    if problem := SEDOL._problem(sedol):
+        raise ValueError(f"'{sedol}' is not a valid SEDOL: {problem}")
+    base = _countryCode(nation or "GB") + sedol.translate(_UPPERCASE).zfill(9)
+    return base + ISIN.checksum(base)
 
 
 # The standard library's UTC.  (ofxtools used pytz's UTC when pytz was installed,
