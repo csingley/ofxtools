@@ -414,7 +414,7 @@ class MfachallengeRequestTestCase(base.OfxTestCase, unittest.TestCase):
             <MFACHALLENGETRNRQ>
                 <TRNUID>66D3749F-5B3B-4DC3-87A3-8F795EA59EDB</TRNUID>
                 <MFACHALLENGERQ>
-                <DTCLIENT>20060321083020.000[+0:UTC]</DTCLIENT
+                <DTCLIENT>20060321083020.000[+0:UTC]</DTCLIENT>
                 </MFACHALLENGERQ>
             </MFACHALLENGETRNRQ>
         </SIGNONMSGSRQV1>
