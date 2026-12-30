@@ -36,7 +36,7 @@ from typing import BinaryIO, ClassVar, Self, TypeAlias, final
 
 # local imports
 from ofxtools.Types import Integer, OneOf, String
-from ofxtools.utils import override
+from ofxtools.utils import _excerpt, override
 
 logger = logging.getLogger(__name__)
 
@@ -45,37 +45,8 @@ class OFXHeaderError(SyntaxError):
     """Exception raised by parsing errors in this module"""
 
 
-class OFXHeaderBase:
-    """
-    Superclass for OFXHeader{V1,V2} factoring out common logic.
-    """
-
-    # Defined by subclasses
-    regex: ClassVar[re.Pattern[str]]
-    # Subclasses also define ``codec``, the Python codec that decodes the OFX
-    # message body: a property for V1, which reads it from CHARSET, and a
-    # class attribute for V2, which is always UTF-8.
-
-    @classmethod
-    def parse(cls, rawheader: str) -> tuple[Self, int]:
-        """
-        Instantiate from string.
-
-        Returns a tuple of:
-            * class instance containing parsed header data, and
-            * index of header regex match end position (type int).
-        """
-        headermatch = cls.regex.search(rawheader)
-        if not headermatch:
-            raise OFXHeaderError(f"OFX header is malformed:\n{rawheader}")
-        headerattrs = headermatch.groupdict()
-        headerattrs = {k.lower(): v for k, v in headerattrs.items()}
-        header = cls(**headerattrs)
-        return header, headermatch.end()
-
-
 @final
-class OFXHeaderV1(OFXHeaderBase):
+class OFXHeaderV1:
     """Header for OFX version 1"""
 
     # All fields are required; __init__() supplies defaults for any omitted.
@@ -105,7 +76,7 @@ class OFXHeaderV1(OFXHeaderBase):
     # the SGML data, but some FIs disregard this requirement.  We allow it.
     # Therefore the regex doesn't capture whitespace at the end of the header;
     # instead ``parse_header()`` strips whitespace from the start of the data.
-    regex = re.compile(
+    regex: ClassVar[re.Pattern[str]] = re.compile(
         r"""OFXHEADER:\s*(?P<OFXHEADER>\d+)\s*
             DATA:\s*(?P<DATA>[A-Z]+)\s*
             VERSION:\s*(?P<VERSION>\d+)\s*
@@ -119,6 +90,21 @@ class OFXHeaderV1(OFXHeaderBase):
         re.VERBOSE,
     )
 
+    @classmethod
+    def parse(cls, rawheader: str) -> tuple[Self, int]:
+        """
+        Instantiate from the header at the start of rawheader.
+
+        Returns a tuple of:
+            * class instance containing parsed header data, and
+            * index of the end of the header in rawheader (type int).
+        """
+        headermatch = cls.regex.match(rawheader)
+        if not headermatch:
+            raise OFXHeaderError(f"OFX header is malformed: {_excerpt(rawheader)!r}")
+        headerattrs = {k.lower(): v for k, v in headermatch.groupdict().items()}
+        return cls(**headerattrs), headermatch.end()
+
     @property
     def codec(self) -> str:
         """
@@ -131,7 +117,7 @@ class OFXHeaderV1(OFXHeaderBase):
     def __init__(
         self,
         version: int | str,
-        ofxheader: int | None = None,
+        ofxheader: int | str | None = None,
         data: str | None = None,
         security: str | None = None,
         encoding: str | None = None,
@@ -151,7 +137,9 @@ class OFXHeaderV1(OFXHeaderBase):
             self.oldfileuid = oldfileuid or "NONE"
             self.newfileuid = newfileuid or "NONE"
         except ValueError as err:
-            raise OFXHeaderError(f"Invalid OFX header - {err}") from err
+            raise OFXHeaderError(
+                f"Invalid OFX header - {_excerpt(str(err), 80)}"
+            ) from err
 
     @override
     def __str__(self) -> str:
@@ -175,7 +163,7 @@ class OFXHeaderV1(OFXHeaderBase):
 
 
 @final
-class OFXHeaderV2(OFXHeaderBase):
+class OFXHeaderV2:
     """Header for OFX version 2"""
 
     # All fields are required; __init__() supplies defaults for any omitted.
@@ -185,16 +173,22 @@ class OFXHeaderV2(OFXHeaderBase):
     oldfileuid = String(36, required=True)
     newfileuid = String(36, required=True)
 
-    regex = re.compile(
-        r"""<\?OFX\s+
-                       OFXHEADER=\"(?P<ofxheader>\d+)\"\s+
-                       VERSION=\"(?P<version>\d+)\"\s+
-                       SECURITY=\"(?P<security>[\w]+)\"\s+
-                       OLDFILEUID=\"(?P<oldfileuid>[\w-]+)\"\s+
-                       NEWFILEUID=\"(?P<newfileuid>[\w-]+)\"\s*
-                       \?>\s*""",
-        re.VERBOSE,
+    # The attributes of the <?OFX ... ?> declaration, all required, and what
+    # each value may contain, in ASCII.  They may come in any order, with their values
+    # in single or double quotes.
+    _ATTRIBUTES: ClassVar[dict[str, re.Pattern[str]]] = {
+        "OFXHEADER": re.compile(r"\d+", re.ASCII),
+        "VERSION": re.compile(r"\d+", re.ASCII),
+        "SECURITY": re.compile(r"\w+", re.ASCII),
+        "OLDFILEUID": re.compile(r"[\w-]+", re.ASCII),
+        "NEWFILEUID": re.compile(r"[\w-]+", re.ASCII),
+    }
+    # One attribute, after the whitespace that must precede it
+    _ATTRIBUTE: ClassVar[re.Pattern[str]] = re.compile(
+        r"""\s+(?P<name>[A-Z]+)\s*=\s*(?:"(?P<double>[^"]*)"|'(?P<single>[^']*)')""",
+        re.ASCII,
     )
+
     # UTF-8 encoding required by OFXv2 spec; explicitly listed here to
     # conform to v1 class interface above.
     codec = "utf_8"
@@ -202,7 +196,7 @@ class OFXHeaderV2(OFXHeaderBase):
     def __init__(
         self,
         version: int | str,
-        ofxheader: int | None = None,
+        ofxheader: int | str | None = None,
         security: str | None = None,
         oldfileuid: str | None = None,
         newfileuid: str | None = None,
@@ -214,7 +208,60 @@ class OFXHeaderV2(OFXHeaderBase):
             self.oldfileuid = oldfileuid or "NONE"
             self.newfileuid = newfileuid or "NONE"
         except ValueError as err:
-            raise OFXHeaderError(f"Invalid OFX header - {err}") from err
+            raise OFXHeaderError(
+                f"Invalid OFX header - {_excerpt(str(err), 80)}"
+            ) from err
+
+    @classmethod
+    def parse(cls, rawheader: str) -> tuple[Self, int]:
+        """
+        Instantiate from the header at the start of rawheader: an optional XML
+        declaration, then the OFX declaration ``<?OFX ... ?>``.
+
+        Returns a tuple of:
+            * class instance containing parsed header data, and
+            * index of the end of the header in rawheader (type int).
+        """
+        pos = 0
+        if xml_match := XML_REGEX.match(rawheader):
+            pos = xml_match.end()
+        if not rawheader.startswith("<?OFX", pos):
+            raise OFXHeaderError(
+                "OFX header has no <?OFX declaration at "
+                # Enough for _excerpt(), without copying the whole file
+                f"{_excerpt(rawheader[pos : pos + 41])!r}"
+            )
+        end = rawheader.find("?>", pos)
+        if end < 0:
+            raise OFXHeaderError("OFX header's <?OFX declaration has no closing ?>")
+        declaration = rawheader[pos + len("<?OFX") : end]
+
+        attrs: dict[str, str] = {}
+        offset = 0
+        while match := cls._ATTRIBUTE.match(declaration, offset):
+            name = match["name"]
+            if name not in cls._ATTRIBUTES:
+                raise OFXHeaderError(
+                    f"OFX header has an unknown attribute {_excerpt(name)}"
+                )
+            if name in attrs:
+                raise OFXHeaderError(f"OFX header has {name} twice")
+            value = match["double"]
+            if value is None:
+                value = match["single"]
+            if not cls._ATTRIBUTES[name].fullmatch(value):
+                raise OFXHeaderError(
+                    f"OFX header has an invalid {name}: {_excerpt(value)!r}"
+                )
+            attrs[name] = value
+            offset = match.end()
+        if rest := declaration[offset:].strip():
+            raise OFXHeaderError(f"OFX header can't be read at {_excerpt(rest)!r}")
+        if missing := [name for name in cls._ATTRIBUTES if name not in attrs]:
+            raise OFXHeaderError(f"OFX header is missing {', '.join(missing)}")
+
+        header = cls(**{name.lower(): value for name, value in attrs.items()})
+        return header, end + len("?>")
 
     @override
     def __str__(self) -> str:
@@ -286,6 +333,11 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
 
     if not line.strip():
         raise OFXHeaderError(f"Invalid OFX header - {source}")
+    # The header starts after any whitespace on its first line.  (ASCII
+    # decoding maps each byte to one character, so offsets are the same.)
+    indent = len(line) - len(line.lstrip())
+    header_start += indent
+    line = line[indent:]
 
     header: OFXHeaderType
     # If the first non-empty line contains an XML declaration, it's OFX v2
@@ -296,13 +348,13 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         # OFX declaration, and data elements; ``line`` may or may not
         # contain the latter two.
         #
-        # Just rewind, read the whole file (it must be UTF-8 encoded per
-        # the spec) and slice the OFX data body from the end of the
-        # OFX declaration
-        source.seek(0)
+        # Just rewind to the XML declaration, read the whole file (it must be
+        # UTF-8 encoded per the spec) and slice the OFX data body from the end
+        # of the OFX declaration
+        source.seek(header_start)
         decoded_source = source.read().decode(OFXHeaderV2.codec)
         header, header_end_index = OFXHeaderV2.parse(decoded_source)
-        message = decoded_source[header_end_index:]
+        message = decoded_source[header_end_index:].lstrip()
     else:
         logger.debug("No XML declaration - OFX version 1")
         rawheader = line
