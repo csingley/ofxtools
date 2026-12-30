@@ -179,7 +179,10 @@ def validate_cusip(cusip: str) -> bool:
     """
     Validate a CUSIP
     """
-    return len(cusip) == 9 and cusip_checksum(cusip[:8]) == cusip[8]
+    try:
+        return cusip_checksum(cusip[:8]) == cusip[8:]
+    except ValueError:  # Wrong length, or a character CUSIPs can't have
+        return False
 
 
 def sedol_checksum(base: str) -> str:
@@ -219,11 +222,10 @@ def validate_isin(isin: str) -> bool:
     """
     Validate an ISIN
     """
-    return (
-        len(isin) == 12
-        and isin[:2] in NUMBERING_AGENCIES
-        and isin_checksum(isin[:11]) == isin[11]
-    )
+    try:
+        return isin_checksum(isin[:11]) == isin[11:]
+    except ValueError:  # Wrong length or country, or a character ISINs can't have
+        return False
 
 
 def cusip2isin(cusip: str, nation: str | None = None) -> str:
