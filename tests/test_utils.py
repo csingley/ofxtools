@@ -27,6 +27,8 @@ from ofxtools.utils import (
     fixpath,
     gmt_offset,
     indent,
+    isin2cusip,
+    isin2sedol,
     isin_checksum,
     nextBizDay,
     pairwise,
@@ -419,6 +421,76 @@ class SecurityIdentifierTestCase(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
                     convert(code)
 
+    def test_conversion_nation(self):
+        self.assertEqual(
+            cusip2isin("067901108", nation="CA"), "CA0679011084"
+        )  # Barrick
+        self.assertEqual(
+            cusip2isin("G01719114", nation="ky"), "KYG017191142"
+        )  # Alibaba
+        for convert, code, nation, message in (
+            (cusip2isin, "037833100", "MOON", "'MOON' is not a valid country code"),
+            (cusip2isin, "037833100", "DE", "DE ISINs don't use CUSIPs"),
+            (sedol2isin, "0263494", "us", "US ISINs don't use SEDOLs"),
+        ):
+            with self.subTest(nation=nation):
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                    convert(code, nation=nation)
+
+    def test_known_reverse_conversions(self):
+        self.assertEqual(isin2cusip("US0378331005"), "037833100")  # Apple
+        self.assertEqual(isin2cusip("us38259p5089"), "38259P508")  # Google
+        self.assertEqual(isin2cusip("CA0679011084"), "067901108")  # Barrick Gold
+        self.assertEqual(isin2cusip("KYG017191142"), "G01719114")  # Alibaba
+        self.assertEqual(isin2sedol("GB0002634946"), "0263494")  # BAE Systems
+        self.assertEqual(isin2sedol("gb00b03mlx29"), "B03MLX2")  # Shell
+
+    def test_reverse_conversion_errors(self):
+        # Valid ISINs whose national numbers aren't a valid CUSIP or SEDOL
+        badCusip = "US037833101" + isin_checksum("US037833101")
+        noZeros = "GB12B03MLX2" + isin_checksum("GB12B03MLX2")
+        for convert, isin, message in (
+            (
+                isin2cusip,
+                "US0378331006",
+                "'US0378331006' is not a valid ISIN: its check digit should be 5",
+            ),
+            (
+                isin2cusip,
+                "DE0007164600",  # SAP
+                "'DE0007164600' has no CUSIP: DE ISINs don't use CUSIPs",
+            ),
+            (
+                isin2cusip,
+                badCusip,
+                f"'{badCusip}' has no valid CUSIP: its check digit should be 0",
+            ),
+            (
+                isin2sedol,
+                "US0378331005",  # Apple
+                "'US0378331005' has no SEDOL: US ISINs don't use SEDOLs",
+            ),
+            (
+                isin2sedol,
+                noZeros,
+                f"'{noZeros}' has no SEDOL: it doesn't start with 'GB00'",
+            ),
+        ):
+            with self.subTest(isin=isin):
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                    convert(isin)
+
+    def test_countries_match_numbering_agencies(self):
+        # The countries whose numbering agency issues CUSIPs (including Canada's
+        # CDS) or SEDOLs (the London Stock Exchange)
+        agencies = {code: agency for code, (agency, _) in NUMBERING_AGENCIES.items()}
+        cusip = {code for code, agency in agencies.items() if "CUSIP" in agency}
+        sedol = {
+            c for c, agency in agencies.items() if agency == "London Stock Exchange"
+        }
+        self.assertEqual(ofxtools.utils._CUSIP_COUNTRIES, cusip | {"CA"})
+        self.assertEqual(ofxtools.utils._SEDOL_COUNTRIES, sedol)
+
     def test_validate(self):
         self.assertFalse(SEDOL.validate("0263495"))  # Wrong check digit
         self.assertFalse(SEDOL.validate("A263494"))  # Vowel
@@ -489,6 +561,27 @@ class SecurityIdentifierPropertyTestCase(unittest.TestCase):
                         wrong = code[:n] + digit + code[n + 1 :]
                         with self.subTest(code=code, wrong=wrong):
                             self.assertFalse(kind.validate(wrong))
+
+    def test_round_trips(self):
+        # An ISIN is its country code, the CUSIP or SEDOL, and a check digit, so
+        # converting either way and back gives what you started with
+        for _ in range(500):
+            cusip = self.randomBase(CUSIP).replace("*", "0").replace("@", "1")
+            cusip = cusip.replace("#", "2")  # No private placements
+            cusip += CUSIP.checksum(cusip)
+            country = self.random.choice(sorted(ofxtools.utils._CUSIP_COUNTRIES))
+            isin = cusip2isin(cusip, nation=country)
+            with self.subTest(cusip=cusip, isin=isin):
+                self.assertEqual(isin2cusip(isin), cusip)
+                self.assertEqual(cusip2isin(isin2cusip(isin), nation=isin[:2]), isin)
+
+            sedol = self.randomBase(SEDOL)
+            sedol += SEDOL.checksum(sedol)
+            country = self.random.choice(sorted(ofxtools.utils._SEDOL_COUNTRIES))
+            isin = sedol2isin(sedol, nation=country)
+            with self.subTest(sedol=sedol, isin=isin):
+                self.assertEqual(isin2sedol(isin), sedol)
+                self.assertEqual(sedol2isin(isin2sedol(isin), nation=isin[:2]), isin)
 
     def test_non_ascii_rejected(self):
         for kind in (CUSIP, ISIN, SEDOL):

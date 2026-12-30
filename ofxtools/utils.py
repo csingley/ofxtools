@@ -327,39 +327,110 @@ def validate_isin(isin: str) -> bool:
     return ISIN.validate(isin)
 
 
-def _countryCode(nation: str) -> str:
-    """Return nation uppercased, or raise ValueError if it isn't a country code."""
+# Countries whose ISINs contain a CUSIP: those whose numbering agency issues
+# CUSIPs, per NUMBERING_AGENCIES.  The US and Canada, and the countries and
+# territories CUSIP Global Services numbers.
+_CUSIP_COUNTRIES = frozenset(
+    "US CA AG AI AS AW BL BM BS BZ CW DM FM GD GS GY HT KN KY LC MF MH MP PR PW "
+    "SR SX TT UM VC VG VI YT".split()
+)
+
+# Countries whose ISINs contain a SEDOL: those numbered by the London Stock
+# Exchange, per NUMBERING_AGENCIES.  The ISIN's national number is "00" and
+# the SEDOL.
+_SEDOL_COUNTRIES = frozenset({"GB", "GG", "IM", "JE"})
+
+
+def _countryCode(nation: str, countries: frozenset[str], kind: str) -> str:
+    """
+    Return nation uppercased.
+
+    Raise ValueError if it isn't a country code, or not one of countries: the
+    countries whose ISINs contain a kind (CUSIP or SEDOL).
+    """
     upper = nation.translate(_UPPERCASE)
     if upper not in NUMBERING_AGENCIES:
         raise ValueError(f"'{nation}' is not a valid country code")
+    if upper not in countries:
+        raise ValueError(f"{upper} ISINs don't use {kind}s")
     return upper
 
 
 def cusip2isin(cusip: str, nation: str | None = None) -> str:
     """
-    Return the ISIN for a CUSIP, in uppercase.  nation defaults to "US".
+    Return the ISIN for a CUSIP, in uppercase.
 
-    Raise ValueError if the CUSIP or the country code isn't valid, or if the
-    CUSIP is for a private placement, which has no ISIN.
+    nation defaults to "US".  Pass it for any other security: a CUSIP doesn't
+    record its country, and the US and Canada share them, so a Canadian CUSIP
+    gives a valid but wrong ISIN without nation="CA".
+
+    Raise ValueError if the CUSIP isn't valid or is for a private placement,
+    which has no ISIN, or if nation isn't a country whose ISINs use CUSIPs.
     """
     if problem := CUSIP._problem(cusip):
         raise ValueError(f"'{cusip}' is not a valid CUSIP: {problem}")
     if set(cusip) & set("*@#"):
         raise ValueError(f"'{cusip}' is a private placement CUSIP, which has no ISIN")
-    base = _countryCode(nation or "US") + cusip.translate(_UPPERCASE)
+    country = _countryCode(nation or "US", _CUSIP_COUNTRIES, "CUSIP")
+    base = country + cusip.translate(_UPPERCASE)
     return base + ISIN.checksum(base)
 
 
 def sedol2isin(sedol: str, nation: str | None = None) -> str:
     """
-    Return the ISIN for a SEDOL, in uppercase.  nation defaults to "GB".
+    Return the ISIN for a SEDOL, in uppercase.
 
-    Raise ValueError if the SEDOL or the country code isn't valid.
+    nation defaults to "GB".  Pass it for a security from Jersey ("JE"),
+    Guernsey ("GG") or the Isle of Man ("IM"): a SEDOL doesn't record its
+    country.
+
+    Raise ValueError if the SEDOL isn't valid, or if nation isn't a country
+    whose ISINs use SEDOLs.
     """
     if problem := SEDOL._problem(sedol):
         raise ValueError(f"'{sedol}' is not a valid SEDOL: {problem}")
-    base = _countryCode(nation or "GB") + sedol.translate(_UPPERCASE).zfill(9)
+    country = _countryCode(nation or "GB", _SEDOL_COUNTRIES, "SEDOL")
+    base = country + sedol.translate(_UPPERCASE).zfill(9)
     return base + ISIN.checksum(base)
+
+
+def isin2cusip(isin: str) -> str:
+    """
+    Return the CUSIP in an ISIN, in uppercase.
+
+    Raise ValueError if the ISIN isn't valid, or if its country doesn't use
+    CUSIPs, so it has none.
+    """
+    if problem := ISIN._problem(isin):
+        raise ValueError(f"'{isin}' is not a valid ISIN: {problem}")
+    isin = isin.translate(_UPPERCASE)
+    if isin[:2] not in _CUSIP_COUNTRIES:
+        raise ValueError(f"'{isin}' has no CUSIP: {isin[:2]} ISINs don't use CUSIPs")
+    cusip = isin[2:11]
+    if problem := CUSIP._problem(cusip):
+        raise ValueError(f"'{isin}' has no valid CUSIP: {problem}")
+    return cusip
+
+
+def isin2sedol(isin: str) -> str:
+    """
+    Return the SEDOL in an ISIN, in uppercase.
+
+    Raise ValueError if the ISIN isn't valid, or if its country doesn't use
+    SEDOLs, so it has none.
+    """
+    if problem := ISIN._problem(isin):
+        raise ValueError(f"'{isin}' is not a valid ISIN: {problem}")
+    isin = isin.translate(_UPPERCASE)
+    if isin[:2] not in _SEDOL_COUNTRIES:
+        raise ValueError(f"'{isin}' has no SEDOL: {isin[:2]} ISINs don't use SEDOLs")
+    nsin = isin[2:11]  # The national number: "00", then the SEDOL
+    if not nsin.startswith("00"):
+        raise ValueError(f"'{isin}' has no SEDOL: it doesn't start with '{isin[:2]}00'")
+    sedol = nsin[2:]
+    if problem := SEDOL._problem(sedol):
+        raise ValueError(f"'{isin}' has no valid SEDOL: {problem}")
+    return sedol
 
 
 # The standard library's UTC.  (ofxtools used pytz's UTC when pytz was installed,
