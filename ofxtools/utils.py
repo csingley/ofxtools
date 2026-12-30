@@ -160,6 +160,29 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
 # (the "st" ligature) into "ST".
 _UPPERCASE = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 
+
+class SecurityIdentifierWarning(UserWarning):
+    """A CUSIP, ISIN, SEDOL or country code had lowercase letters, converted to uppercase."""
+
+
+def _uppercase(text: str, what: str, strict: bool) -> str:
+    """
+    Return text with its ASCII letters uppercased, as the standards require.
+
+    If any were lowercase, raise ValueError if strict; otherwise issue a
+    SecurityIdentifierWarning.  what names text in the messages.
+    """
+    upper = text.translate(_UPPERCASE)  # ASCII only, so the length is unchanged
+    if upper != text:
+        if strict:
+            raise ValueError(f"{what} can't contain lowercase letters")
+        warn_caller(
+            f"{what} {text!r} has lowercase letters, converted to uppercase",
+            SecurityIdentifierWarning,
+        )
+    return upper
+
+
 # The value of each character for check digits: 0-9 are 0-9, and A-Z are
 # 10-35.  Lookup tables, not int(char, 36), which also accepts digits such as
 # the full-width "\uff10".
@@ -236,9 +259,14 @@ class _SecurityIdentifier:
     # Raise ValueError for any rule of the standard those checks don't cover.
     algorithm: Callable[[str], str] = field(repr=False)
 
-    def checksum(self, base: str) -> str:
-        """Return the check digit for base, or raise ValueError if it's invalid."""
-        base = base.translate(_UPPERCASE)  # ASCII only, so the length is unchanged
+    def checksum(self, base: str, *, strict: bool = False) -> str:
+        """
+        Return the check digit for base, or raise ValueError if it's invalid.
+
+        Lowercase letters are converted to uppercase, with a
+        SecurityIdentifierWarning; with strict=True, they're invalid.
+        """
+        base = _uppercase(base, f"{self.name} base", strict)
         if len(base) != self.baseLength:
             raise ValueError(
                 f"{self.name} base must be {self.baseLength} characters, "
@@ -248,16 +276,22 @@ class _SecurityIdentifier:
             raise ValueError(f"{self.name} base can't contain {''.join(sorted(bad))!r}")
         return self.algorithm(base)
 
-    def validate(self, code: str) -> bool:
+    def validate(self, code: str, *, strict: bool = False) -> bool:
         """
         Return whether code is valid: a base followed by its check digit.
 
-        Any str that isn't one gives False rather than raising.
+        Any str that isn't one gives False rather than raising.  Lowercase
+        letters are converted to uppercase, with a SecurityIdentifierWarning; with
+        strict=True, they're invalid.
         """
-        return self._problem(code) is None
+        return self._problem(code, strict=strict) is None
 
-    def _problem(self, code: str) -> str | None:
+    def _problem(self, code: str, *, strict: bool = False) -> str | None:
         """Return why code isn't valid, or None if it is."""
+        try:
+            code = _uppercase(code, self.name, strict)
+        except ValueError as error:
+            return str(error)
         if len(code) != self.baseLength + 1:
             return (
                 f"{self.name} must be {self.baseLength + 1} characters, got {len(code)}"
@@ -282,49 +316,50 @@ SEDOL = _SecurityIdentifier(
 )
 
 
-def cusip_checksum(base: str) -> str:
-    """Return the check digit for an 8-character CUSIP base."""
-    return CUSIP.checksum(base)
+def cusip_checksum(base: str, *, strict: bool = False) -> str:
+    """Return the check digit for an 8-character CUSIP base.  See CUSIP.checksum()."""
+    return CUSIP.checksum(base, strict=strict)
 
 
-def validate_cusip(cusip: str) -> bool:
+def validate_cusip(cusip: str, *, strict: bool = False) -> bool:
     """
     Return whether cusip is a valid CUSIP.
 
     Any str that isn't one (wrong length, bad character or wrong check digit)
-    gives False rather than raising.
+    gives False rather than raising.  See CUSIP.validate() for strict.
     """
-    return CUSIP.validate(cusip)
+    return CUSIP.validate(cusip, strict=strict)
 
 
-def sedol_checksum(base: str) -> str:
-    """Return the check digit for a 6-character SEDOL base."""
-    return SEDOL.checksum(base)
+def sedol_checksum(base: str, *, strict: bool = False) -> str:
+    """Return the check digit for a 6-character SEDOL base.  See SEDOL.checksum()."""
+    return SEDOL.checksum(base, strict=strict)
 
 
-def validate_sedol(sedol: str) -> bool:
+def validate_sedol(sedol: str, *, strict: bool = False) -> bool:
     """
     Return whether sedol is a valid SEDOL.
 
     Any str that isn't one (wrong length, bad character, vowel or wrong check
-    digit) gives False rather than raising.
+    digit) gives False rather than raising.  See SEDOL.validate() for strict.
     """
-    return SEDOL.validate(sedol)
+    return SEDOL.validate(sedol, strict=strict)
 
 
-def isin_checksum(base: str) -> str:
-    """Return the check digit for an 11-character ISIN base."""
-    return ISIN.checksum(base)
+def isin_checksum(base: str, *, strict: bool = False) -> str:
+    """Return the check digit for an 11-character ISIN base.  See ISIN.checksum()."""
+    return ISIN.checksum(base, strict=strict)
 
 
-def validate_isin(isin: str) -> bool:
+def validate_isin(isin: str, *, strict: bool = False) -> bool:
     """
     Return whether isin is a valid ISIN.
 
     Any str that isn't one (wrong length, unknown country, bad character or
-    wrong check digit) gives False rather than raising.
+    wrong check digit) gives False rather than raising.  See ISIN.validate()
+    for strict.
     """
-    return ISIN.validate(isin)
+    return ISIN.validate(isin, strict=strict)
 
 
 # Countries whose ISINs contain a CUSIP: those whose numbering agency issues
@@ -341,14 +376,16 @@ _CUSIP_COUNTRIES = frozenset(
 _SEDOL_COUNTRIES = frozenset({"GB", "GG", "IM", "JE"})
 
 
-def _countryCode(nation: str, countries: frozenset[str], kind: str) -> str:
+def _countryCode(
+    nation: str, countries: frozenset[str], kind: str, strict: bool
+) -> str:
     """
-    Return nation uppercased.
+    Return nation uppercased, as _uppercase() does.
 
     Raise ValueError if it isn't a country code, or not one of countries: the
     countries whose ISINs contain a kind (CUSIP or SEDOL).
     """
-    upper = nation.translate(_UPPERCASE)
+    upper = _uppercase(nation, "country code", strict)
     if upper not in NUMBERING_AGENCIES:
         raise ValueError(f"'{nation}' is not a valid country code")
     if upper not in countries:
@@ -356,7 +393,7 @@ def _countryCode(nation: str, countries: frozenset[str], kind: str) -> str:
     return upper
 
 
-def cusip2isin(cusip: str, nation: str | None = None) -> str:
+def cusip2isin(cusip: str, nation: str | None = None, *, strict: bool = False) -> str:
     """
     Return the ISIN for a CUSIP, in uppercase.
 
@@ -366,17 +403,20 @@ def cusip2isin(cusip: str, nation: str | None = None) -> str:
 
     Raise ValueError if the CUSIP isn't valid or is for a private placement,
     which has no ISIN, or if nation isn't a country whose ISINs use CUSIPs.
+
+    Lowercase letters, in the identifier or nation, are converted to uppercase with
+    a SecurityIdentifierWarning; with strict=True, they're invalid.
     """
-    if problem := CUSIP._problem(cusip):
+    if problem := CUSIP._problem(cusip, strict=strict):
         raise ValueError(f"'{cusip}' is not a valid CUSIP: {problem}")
     if set(cusip) & set("*@#"):
         raise ValueError(f"'{cusip}' is a private placement CUSIP, which has no ISIN")
-    country = _countryCode(nation or "US", _CUSIP_COUNTRIES, "CUSIP")
+    country = _countryCode(nation or "US", _CUSIP_COUNTRIES, "CUSIP", strict)
     base = country + cusip.translate(_UPPERCASE)
     return base + ISIN.checksum(base)
 
 
-def sedol2isin(sedol: str, nation: str | None = None) -> str:
+def sedol2isin(sedol: str, nation: str | None = None, *, strict: bool = False) -> str:
     """
     Return the ISIN for a SEDOL, in uppercase.
 
@@ -386,22 +426,28 @@ def sedol2isin(sedol: str, nation: str | None = None) -> str:
 
     Raise ValueError if the SEDOL isn't valid, or if nation isn't a country
     whose ISINs use SEDOLs.
+
+    Lowercase letters, in the identifier or nation, are converted to uppercase with
+    a SecurityIdentifierWarning; with strict=True, they're invalid.
     """
-    if problem := SEDOL._problem(sedol):
+    if problem := SEDOL._problem(sedol, strict=strict):
         raise ValueError(f"'{sedol}' is not a valid SEDOL: {problem}")
-    country = _countryCode(nation or "GB", _SEDOL_COUNTRIES, "SEDOL")
+    country = _countryCode(nation or "GB", _SEDOL_COUNTRIES, "SEDOL", strict)
     base = country + sedol.translate(_UPPERCASE).zfill(9)
     return base + ISIN.checksum(base)
 
 
-def isin2cusip(isin: str) -> str:
+def isin2cusip(isin: str, *, strict: bool = False) -> str:
     """
     Return the CUSIP in an ISIN, in uppercase.
 
     Raise ValueError if the ISIN isn't valid, or if its country doesn't use
     CUSIPs, so it has none.
+
+    Lowercase letters are converted to uppercase with a SecurityIdentifierWarning;
+    with strict=True, they're invalid.
     """
-    if problem := ISIN._problem(isin):
+    if problem := ISIN._problem(isin, strict=strict):
         raise ValueError(f"'{isin}' is not a valid ISIN: {problem}")
     isin = isin.translate(_UPPERCASE)
     if isin[:2] not in _CUSIP_COUNTRIES:
@@ -412,14 +458,17 @@ def isin2cusip(isin: str) -> str:
     return cusip
 
 
-def isin2sedol(isin: str) -> str:
+def isin2sedol(isin: str, *, strict: bool = False) -> str:
     """
     Return the SEDOL in an ISIN, in uppercase.
 
     Raise ValueError if the ISIN isn't valid, or if its country doesn't use
     SEDOLs, so it has none.
+
+    Lowercase letters are converted to uppercase with a SecurityIdentifierWarning;
+    with strict=True, they're invalid.
     """
-    if problem := ISIN._problem(isin):
+    if problem := ISIN._problem(isin, strict=strict):
         raise ValueError(f"'{isin}' is not a valid ISIN: {problem}")
     isin = isin.translate(_UPPERCASE)
     if isin[:2] not in _SEDOL_COUNTRIES:

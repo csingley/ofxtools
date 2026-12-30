@@ -69,8 +69,29 @@ and ``validate()``, which checks a whole identifier.  ``checksum()`` raises
     SEDOL.validate('0111009')     # True
     SEDOL.checksum('A11100')      # ValueError: SEDOL base must not contain vowel 'A'
 
-Lowercase letters are accepted everywhere, as their uppercase forms.
-``cusip2isin()`` and ``sedol2isin()`` always return an uppercase ISIN.
+The standards use only uppercase letters.  Lowercase letters, in an
+identifier or a ``nation``, are converted to uppercase, with a
+``SecurityIdentifierWarning``; the converters always return uppercase.  Pass
+``strict=True`` to any of these functions or methods to treat lowercase as
+invalid instead: ``validate()`` returns ``False``, and the others raise
+``ValueError``.
+
+.. code-block:: python
+
+    validate_cusip('38259p508')               # True, with a warning
+    validate_cusip('38259p508', strict=True)  # False
+    cusip2isin('38259p508', strict=True)
+    # ValueError: '38259p508' is not a valid CUSIP: CUSIP can't contain lowercase letters
+
+To silence the warning, or to turn it into an error everywhere:
+
+.. code-block:: python
+
+    import warnings
+    from ofxtools.utils import SecurityIdentifierWarning
+
+    warnings.simplefilter('ignore', SecurityIdentifierWarning)
+    warnings.simplefilter('error', SecurityIdentifierWarning)
 
 
 NYSE Holiday Calendar

@@ -38,3 +38,10 @@ for _path in (config.USERCONFIGDIR, config.LOGPATH, config.DATADIR):
 
 def pytest_unconfigure(config):
     shutil.rmtree(_FAKE_HOME, ignore_errors=True)
+
+
+def pytest_configure(config):
+    # A test that passes a lowercase identifier must expect the warning
+    config.addinivalue_line(
+        "filterwarnings", "error::ofxtools.utils.SecurityIdentifierWarning"
+    )
