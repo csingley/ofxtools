@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # stdlib imports
+import copy
 import json
 import logging
 import logging.config
@@ -97,8 +98,8 @@ def configure_logging(level: int | None = None) -> None:
         except Exception:
             config = None
 
-    if config is None:
-        config = DEFAULTLOGCONFIG
+    if config is None or config == _STDOUT_LOGCONFIG:
+        config = copy.deepcopy(DEFAULTLOGCONFIG)
         with open(LOGCONFIGPATH, "w") as f:
             json.dump(config, f, indent=4)
 
@@ -118,7 +119,7 @@ def configure_logging(level: int | None = None) -> None:
     logging.captureWarnings(True)
 
 
-DEFAULTLOGCONFIG = {
+DEFAULTLOGCONFIG: dict[str, Any] = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
@@ -131,7 +132,8 @@ DEFAULTLOGCONFIG = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
-            "stream": "ext://sys.stdout",
+            # Not stdout, where ofxget writes OFX data
+            "stream": "ext://sys.stderr",
             "formatter": "simple",
         },
         "logfile": {
@@ -142,3 +144,8 @@ DEFAULTLOGCONFIG = {
     },
     "loggers": {"": {"level": "WARNING", "handlers": ["console"]}},
 }
+
+# The default before the log went to stderr: it went to stdout, mixed into
+# ofxget's output.  A user's logging config that is still this is replaced.
+_STDOUT_LOGCONFIG = copy.deepcopy(DEFAULTLOGCONFIG)
+_STDOUT_LOGCONFIG["handlers"]["console"]["stream"] = "ext://sys.stdout"
