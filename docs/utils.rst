@@ -11,12 +11,14 @@ Securities Identifier Utilities
 --------------------------------
 
 ``ofxtools`` can validate and convert between the three most common securities
-identifier formats: CUSIP (US), SEDOL (UK), and ISIN (international).
+identifier formats: CUSIP (US and Canada), SEDOL (UK), and ISIN
+(international).
 
 .. code-block:: python
 
     from ofxtools.utils import (
-        cusip2isin, sedol2isin, validate_cusip, validate_isin, validate_sedol
+        cusip2isin, isin2cusip, isin2sedol, sedol2isin,
+        validate_cusip, validate_isin, validate_sedol,
     )
 
     # Validate a CUSIP
@@ -36,6 +38,22 @@ identifier formats: CUSIP (US), SEDOL (UK), and ISIN (international).
     # Validate an ISIN
     validate_isin('US0846701086')  # True
 
+    # Get the CUSIP or SEDOL back from an ISIN
+    isin2cusip('US0846701086')    # '084670108'
+    isin2sedol('GB0001110096')    # '0111009'
+
+An ISIN is a country code, that country's national number, and a check digit.
+For the US, Canada and the territories CUSIP Global Services numbers, the
+national number is a CUSIP; for the UK, Jersey, Guernsey and the Isle of Man,
+it's ``00`` and a SEDOL.  ``isin2cusip()`` and ``isin2sedol()`` raise
+``ValueError`` for an ISIN from any other country, and the converters raise it
+for any other ``nation``.
+
+A CUSIP or SEDOL doesn't record its country, so pass ``nation`` for anything
+that isn't from the US or the UK: ``cusip2isin('067901108')`` gives
+``'US0679011082'``, but Barrick Gold is Canadian, and its ISIN is
+``cusip2isin('067901108', nation='CA')``, ``'CA0679011084'``.
+
 The same checks are available as the objects ``CUSIP``, ``ISIN`` and
 ``SEDOL``.  Each has ``checksum()``, which returns the check digit for a base,
 and ``validate()``, which checks a whole identifier.  ``checksum()`` raises
@@ -51,8 +69,29 @@ and ``validate()``, which checks a whole identifier.  ``checksum()`` raises
     SEDOL.validate('0111009')     # True
     SEDOL.checksum('A11100')      # ValueError: SEDOL base must not contain vowel 'A'
 
-Lowercase letters are accepted everywhere, as their uppercase forms.
-``cusip2isin()`` and ``sedol2isin()`` always return an uppercase ISIN.
+The standards use only uppercase letters.  Lowercase letters, in an
+identifier or a ``nation``, are converted to uppercase, with a
+``SecurityIdentifierWarning``; the converters always return uppercase.  Pass
+``strict=True`` to any of these functions or methods to treat lowercase as
+invalid instead: ``validate()`` returns ``False``, and the others raise
+``ValueError``.
+
+.. code-block:: python
+
+    validate_cusip('38259p508')               # True, with a warning
+    validate_cusip('38259p508', strict=True)  # False
+    cusip2isin('38259p508', strict=True)
+    # ValueError: '38259p508' is not a valid CUSIP: CUSIP can't contain lowercase letters
+
+To silence the warning, or to turn it into an error everywhere:
+
+.. code-block:: python
+
+    import warnings
+    from ofxtools.utils import SecurityIdentifierWarning
+
+    warnings.simplefilter('ignore', SecurityIdentifierWarning)
+    warnings.simplefilter('error', SecurityIdentifierWarning)
 
 
 NYSE Holiday Calendar

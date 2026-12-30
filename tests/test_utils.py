@@ -7,6 +7,7 @@ import random
 import re
 import string
 import unittest
+import warnings
 import xml.etree.ElementTree as ET
 from datetime import UTC
 
@@ -20,6 +21,7 @@ from ofxtools.utils import (
     ISIN,
     SEDOL,
     NYSEcalendar,
+    SecurityIdentifierWarning,
     collapseToSingle,
     cusip2isin,
     cusip_checksum,
@@ -27,6 +29,8 @@ from ofxtools.utils import (
     fixpath,
     gmt_offset,
     indent,
+    isin2cusip,
+    isin2sedol,
     isin_checksum,
     nextBizDay,
     pairwise,
@@ -161,8 +165,10 @@ class CusipTestCase(unittest.TestCase):
                 self.assertFalse(validate_cusip(cusip))
 
     def test_cusip_checksum_lowercase(self):
-        self.assertEqual(cusip_checksum("g0176j10"), cusip_checksum("G0176J10"))
-        self.assertTrue(validate_cusip("70432*aa9"))
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(cusip_checksum("g0176j10"), cusip_checksum("G0176J10"))
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertTrue(validate_cusip("70432*aa9"))
 
     def test_cusip2isin_bad_character(self):
         message = "'0846-0207' is not a valid CUSIP: CUSIP base can't contain '-'"
@@ -206,8 +212,10 @@ class CusipTestCase(unittest.TestCase):
 
     def test_cusip2isin_lowercase(self):
         # The ISIN is uppercase, whatever the case of the input
-        self.assertEqual(cusip2isin("38259p508"), "US38259P5089")
-        self.assertEqual(cusip2isin("38259P508", nation="us"), "US38259P5089")
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(cusip2isin("38259p508"), "US38259P5089")
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(cusip2isin("38259P508", nation="us"), "US38259P5089")
 
     def test_lowercase_only_ascii(self):
         # "\ufb06".upper() is "ST", so this would be a valid base after .upper()
@@ -243,8 +251,10 @@ class IsinTestCase(unittest.TestCase):
                 self.assertFalse(validate_isin(isin))
 
     def test_isin_checksum_lowercase(self):
-        self.assertEqual(isin_checksum("gb00b03mlx2"), isin_checksum("GB00B03MLX2"))
-        self.assertTrue(validate_isin("us0846701086"))
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(isin_checksum("gb00b03mlx2"), isin_checksum("GB00B03MLX2"))
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertTrue(validate_isin("us0846701086"))
 
     def test_validate_isin_country_codes(self):
         for isin in (
@@ -285,13 +295,15 @@ class IsinTestCase(unittest.TestCase):
 
     def test_validate_isin_bad_country(self):
         self.assertFalse(validate_isin("XX0846701086"))
-        self.assertFalse(validate_isin("xx0846701086"))
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertFalse(validate_isin("xx0846701086"))
 
 
 class SedolTestCase(unittest.TestCase):
     def test_validate_sedol(self):
         self.assertTrue(validate_sedol("0263494"))  # BAE Systems
-        self.assertTrue(validate_sedol("b03mlx2"))  # Shell, in lowercase
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertTrue(validate_sedol("b03mlx2"))  # Shell, in lowercase
         self.assertFalse(validate_sedol("0263495"))  # Wrong check digit
         self.assertFalse(validate_sedol("A263494"))  # Vowel
         self.assertFalse(validate_sedol("026349"))  # Too short
@@ -318,8 +330,9 @@ class SedolTestCase(unittest.TestCase):
             sedol_checksum("\uff1011100")  # Full-width zero
 
     def test_sedol_checksum_lowercase(self):
-        self.assertEqual(sedol_checksum("b03mlx"), sedol_checksum("B03MLX"))
-        with self.assertRaises(ValueError):
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(sedol_checksum("b03mlx"), sedol_checksum("B03MLX"))
+        with self.assertRaises(ValueError), self.assertWarns(SecurityIdentifierWarning):
             sedol_checksum("a11100")  # Lowercase vowel
 
     def test_sedol2isin(self):
@@ -340,8 +353,10 @@ class SedolTestCase(unittest.TestCase):
 
     def test_sedol2isin_lowercase(self):
         # The ISIN is uppercase, whatever the case of the input
-        self.assertEqual(sedol2isin("b03mlx2"), "GB00B03MLX29")
-        self.assertEqual(sedol2isin("0111009", nation="gb"), "GB0001110096")
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(sedol2isin("b03mlx2"), "GB00B03MLX29")
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(sedol2isin("0111009", nation="gb"), "GB0001110096")
 
 
 class SecurityIdentifierTestCase(unittest.TestCase):
@@ -377,7 +392,11 @@ class SecurityIdentifierTestCase(unittest.TestCase):
                 base, check = code[: kind.baseLength], code[kind.baseLength :]
                 self.assertEqual(kind.checksum(base), check)
                 self.assertTrue(kind.validate(code))
-                self.assertTrue(kind.validate(code.lower()))
+                self.assertTrue(kind.validate(code, strict=True))
+                if code.lower() != code:
+                    with self.assertWarns(SecurityIdentifierWarning):
+                        self.assertTrue(kind.validate(code.lower()))
+                    self.assertFalse(kind.validate(code.lower(), strict=True))
 
     def test_known_conversions(self):
         self.assertEqual(cusip2isin("037833100"), "US0378331005")  # Apple
@@ -418,6 +437,168 @@ class SecurityIdentifierTestCase(unittest.TestCase):
             with self.subTest(code=code):
                 with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
                     convert(code)
+
+    def test_conversion_nation(self):
+        self.assertEqual(
+            cusip2isin("067901108", nation="CA"), "CA0679011084"
+        )  # Barrick
+        self.assertEqual(
+            cusip2isin("G01719114", nation="KY"), "KYG017191142"
+        )  # Alibaba
+        for convert, code, nation, message in (
+            (cusip2isin, "037833100", "MOON", "'MOON' is not a valid country code"),
+            (cusip2isin, "037833100", "DE", "DE ISINs don't use CUSIPs"),
+            (sedol2isin, "0263494", "US", "US ISINs don't use SEDOLs"),
+        ):
+            with self.subTest(nation=nation):
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                    convert(code, nation=nation)
+
+    def test_known_reverse_conversions(self):
+        self.assertEqual(isin2cusip("US0378331005"), "037833100")  # Apple
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(isin2cusip("us38259p5089"), "38259P508")  # Google
+        self.assertEqual(isin2cusip("CA0679011084"), "067901108")  # Barrick Gold
+        self.assertEqual(isin2cusip("KYG017191142"), "G01719114")  # Alibaba
+        self.assertEqual(isin2sedol("GB0002634946"), "0263494")  # BAE Systems
+        with self.assertWarns(SecurityIdentifierWarning):
+            self.assertEqual(isin2sedol("gb00b03mlx29"), "B03MLX2")  # Shell
+
+    def test_reverse_conversion_errors(self):
+        # Valid ISINs whose national numbers aren't a valid CUSIP or SEDOL
+        badCusip = "US037833101" + isin_checksum("US037833101")
+        noZeros = "GB12B03MLX2" + isin_checksum("GB12B03MLX2")
+        for convert, isin, message in (
+            (
+                isin2cusip,
+                "US0378331006",
+                "'US0378331006' is not a valid ISIN: its check digit should be 5",
+            ),
+            (
+                isin2cusip,
+                "DE0007164600",  # SAP
+                "'DE0007164600' has no CUSIP: DE ISINs don't use CUSIPs",
+            ),
+            (
+                isin2cusip,
+                badCusip,
+                f"'{badCusip}' has no valid CUSIP: its check digit should be 0",
+            ),
+            (
+                isin2sedol,
+                "US0378331005",  # Apple
+                "'US0378331005' has no SEDOL: US ISINs don't use SEDOLs",
+            ),
+            (
+                isin2sedol,
+                noZeros,
+                f"'{noZeros}' has no SEDOL: it doesn't start with 'GB00'",
+            ),
+        ):
+            with self.subTest(isin=isin):
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                    convert(isin)
+
+    def test_countries_match_numbering_agencies(self):
+        # The countries whose numbering agency issues CUSIPs (including Canada's
+        # CDS) or SEDOLs (the London Stock Exchange)
+        agencies = {code: agency for code, (agency, _) in NUMBERING_AGENCIES.items()}
+        cusip = {code for code, agency in agencies.items() if "CUSIP" in agency}
+        sedol = {
+            c for c, agency in agencies.items() if agency == "London Stock Exchange"
+        }
+        self.assertEqual(ofxtools.utils._CUSIP_COUNTRIES, cusip | {"CA"})
+        self.assertEqual(ofxtools.utils._SEDOL_COUNTRIES, sedol)
+
+    def test_lowercase_warning(self):
+        # One warning for each lowercase input, attributed to the caller
+        for call, messages in (
+            (
+                lambda: validate_cusip("38259p508"),
+                ["CUSIP '38259p508' has lowercase letters, converted to uppercase"],
+            ),
+            (
+                lambda: CUSIP.checksum("38259p50"),
+                ["CUSIP base '38259p50' has lowercase letters, converted to uppercase"],
+            ),
+            (
+                lambda: cusip2isin("38259p508", nation="us"),
+                [
+                    "CUSIP '38259p508' has lowercase letters, converted to uppercase",
+                    "country code 'us' has lowercase letters, converted to uppercase",
+                ],
+            ),
+            (
+                lambda: isin2sedol("gb00b03mlx29"),
+                ["ISIN 'gb00b03mlx29' has lowercase letters, converted to uppercase"],
+            ),
+            (lambda: isin2cusip("US38259P5089"), []),
+        ):
+            with self.subTest(messages=messages):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    call()
+                self.assertEqual([str(w.message) for w in caught], messages)
+                for w in caught:
+                    self.assertIs(w.category, SecurityIdentifierWarning)
+                    self.assertEqual(w.filename, __file__)
+
+    def test_strict(self):
+        self.assertEqual(cusip_checksum("38259P50", strict=True), "8")
+        self.assertTrue(validate_isin("US38259P5089", strict=True))
+        self.assertEqual(cusip2isin("38259P508", "US", strict=True), "US38259P5089")
+        self.assertEqual(isin2sedol("GB00B03MLX29", strict=True), "B03MLX2")
+        for validate, code in (
+            (validate_cusip, "38259p508"),
+            (validate_isin, "us38259p5089"),
+            (validate_sedol, "b03mlx2"),
+        ):
+            with self.subTest(code=code):
+                self.assertFalse(validate(code, strict=True))
+        for call, message in (
+            (
+                lambda: cusip_checksum("38259p50", strict=True),
+                "CUSIP base can't contain lowercase letters",
+            ),
+            (
+                lambda: isin_checksum("us38259p508", strict=True),
+                "ISIN base can't contain lowercase letters",
+            ),
+            (
+                lambda: sedol_checksum("b03mlx", strict=True),
+                "SEDOL base can't contain lowercase letters",
+            ),
+            (
+                lambda: cusip2isin("38259p508", strict=True),
+                "'38259p508' is not a valid CUSIP: CUSIP can't contain lowercase "
+                "letters",
+            ),
+            (
+                lambda: cusip2isin("38259P508", nation="us", strict=True),
+                "country code can't contain lowercase letters",
+            ),
+            (
+                lambda: sedol2isin("b03mlx2", strict=True),
+                "'b03mlx2' is not a valid SEDOL: SEDOL can't contain lowercase letters",
+            ),
+            (
+                lambda: sedol2isin("B03MLX2", nation="je", strict=True),
+                "country code can't contain lowercase letters",
+            ),
+            (
+                lambda: isin2cusip("us38259p5089", strict=True),
+                "'us38259p5089' is not a valid ISIN: ISIN can't contain lowercase "
+                "letters",
+            ),
+            (
+                lambda: isin2sedol("gb00b03mlx29", strict=True),
+                "'gb00b03mlx29' is not a valid ISIN: ISIN can't contain lowercase "
+                "letters",
+            ),
+        ):
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                    call()
 
     def test_validate(self):
         self.assertFalse(SEDOL.validate("0263495"))  # Wrong check digit
@@ -473,8 +654,19 @@ class SecurityIdentifierPropertyTestCase(unittest.TestCase):
         for kind in (CUSIP, ISIN, SEDOL):
             for _ in range(500):
                 base = self.randomBase(kind)
+                lower = base.lower()
                 with self.subTest(base=base):
-                    self.assertEqual(kind.checksum(base.lower()), kind.checksum(base))
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter("always")
+                        self.assertEqual(kind.checksum(lower), kind.checksum(base))
+                    # A warning if, and only if, there was a letter to lowercase
+                    self.assertEqual(len(caught), int(lower != base))
+                    self.assertEqual(
+                        kind.checksum(base, strict=True), kind.checksum(base)
+                    )
+                    if lower != base:
+                        with self.assertRaises(ValueError):
+                            kind.checksum(lower, strict=True)
 
     def test_single_digit_errors_detected(self):
         # All three algorithms catch any one digit changed, in a code whose
@@ -489,6 +681,27 @@ class SecurityIdentifierPropertyTestCase(unittest.TestCase):
                         wrong = code[:n] + digit + code[n + 1 :]
                         with self.subTest(code=code, wrong=wrong):
                             self.assertFalse(kind.validate(wrong))
+
+    def test_round_trips(self):
+        # An ISIN is its country code, the CUSIP or SEDOL, and a check digit, so
+        # converting either way and back gives what you started with
+        for _ in range(500):
+            cusip = self.randomBase(CUSIP).replace("*", "0").replace("@", "1")
+            cusip = cusip.replace("#", "2")  # No private placements
+            cusip += CUSIP.checksum(cusip)
+            country = self.random.choice(sorted(ofxtools.utils._CUSIP_COUNTRIES))
+            isin = cusip2isin(cusip, nation=country)
+            with self.subTest(cusip=cusip, isin=isin):
+                self.assertEqual(isin2cusip(isin), cusip)
+                self.assertEqual(cusip2isin(isin2cusip(isin), nation=isin[:2]), isin)
+
+            sedol = self.randomBase(SEDOL)
+            sedol += SEDOL.checksum(sedol)
+            country = self.random.choice(sorted(ofxtools.utils._SEDOL_COUNTRIES))
+            isin = sedol2isin(sedol, nation=country)
+            with self.subTest(sedol=sedol, isin=isin):
+                self.assertEqual(isin2sedol(isin), sedol)
+                self.assertEqual(sedol2isin(isin2sedol(isin), nation=isin[:2]), isin)
 
     def test_non_ascii_rejected(self):
         for kind in (CUSIP, ISIN, SEDOL):
