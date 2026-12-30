@@ -20,6 +20,7 @@ from ofxtools.Client import (
     OFXClient,
     StmtEndRq,
     StmtRq,
+    _redact,
     wrap_stmtrq,
 )
 from ofxtools.header import make_header
@@ -960,6 +961,87 @@ class OFXClientV2TestCase(unittest.TestCase):
                 bankid="123456789",
                 brokerid="example.com",
             )
+
+
+class RedactTestCase(unittest.TestCase):
+    PASSWORD = "s3cr3t-PASSWORD"
+
+    def test_redact(self):
+        for ofx, redacted in (
+            # XML, and SGML, whose elements needn't be closed
+            ("<USERPASS>pw</USERPASS>", "<USERPASS>***</USERPASS>"),
+            ("<USERPASS>pw<LANGUAGE>ENG", "<USERPASS>***<LANGUAGE>ENG"),
+            # Whitespace before the next tag is kept, and so are empty elements
+            ("<USERPASS>p w\n  <LANGUAGE>", "<USERPASS>***\n  <LANGUAGE>"),
+            ("<USERPASS></USERPASS>", "<USERPASS>***</USERPASS>"),
+            ("<USERPASS>pw", "<USERPASS>***"),
+            ("<userpass>pw</userpass>", "<userpass>***</userpass>"),
+            # Escaped markup is text
+            ("<USERPASS>p&lt;w</USERPASS>", "<USERPASS>***</USERPASS>"),
+            # Other elements are untouched
+            (
+                "<USERID>alice</USERID><USERPASS>pw</USERPASS><USERKEY>k</USERKEY>",
+                "<USERID>alice</USERID><USERPASS>***</USERPASS><USERKEY>***</USERKEY>",
+            ),
+            ("<USERPASSWORD>x</USERPASSWORD>", "<USERPASSWORD>x</USERPASSWORD>"),
+        ):
+            with self.subTest(ofx=ofx):
+                self.assertEqual(_redact(ofx), redacted)
+
+    def test_redact_secret_elements(self):
+        for tag in (
+            "USERPASS",
+            "NEWUSERPASS",
+            "USERKEY",
+            "AUTHTOKEN",
+            "ACCESSKEY",
+            "ACCESSTOKEN",
+            "USERCRED1",
+            "USERCRED2",
+            "MFAPHRASEA",
+        ):
+            with self.subTest(tag=tag):
+                self.assertEqual(
+                    _redact(f"<{tag}>secret</{tag}>"), f"<{tag}>***</{tag}>"
+                )
+
+    def test_requests_log_no_password(self):
+        # Every request that sends a password, in every format, at DEBUG
+        client = OFXClientV1TestCase().client
+        stmtrq = OFXClientV1TestCase().stmtRq0
+        for version, prettyprint, close_elements in (
+            (103, False, False),
+            (103, True, True),
+            (220, True, True),
+        ):
+            client.version = version
+            client.prettyprint = prettyprint
+            client.close_elements = close_elements
+            for name, request in (
+                (
+                    "statements",
+                    lambda: client.request_statements(
+                        self.PASSWORD, stmtrq, dryrun=True
+                    ),
+                ),
+                (
+                    "accounts",
+                    lambda: client.request_accounts(
+                        self.PASSWORD, datetime(2017, 1, 1, tzinfo=UTC), dryrun=True
+                    ),
+                ),
+                (
+                    "tax1099",
+                    lambda: client.request_tax1099(self.PASSWORD, 2017, dryrun=True),
+                ),
+            ):
+                with self.subTest(name=name, version=version, pretty=prettyprint):
+                    with self.assertLogs("ofxtools", "DEBUG") as logs:
+                        sent = request().read().decode()
+                    self.assertIn(self.PASSWORD, sent)  # The request still has it
+                    log = "\n".join(logs.output)
+                    self.assertNotIn(self.PASSWORD, log)
+                    self.assertIn("<USERPASS>***", log)
 
 
 class UtilitiesTestCase(unittest.TestCase):

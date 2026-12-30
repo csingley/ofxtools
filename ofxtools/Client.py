@@ -50,6 +50,7 @@ __all__ = [
 import datetime
 import http.cookiejar
 import logging
+import re
 import urllib.request as urllib_request
 import uuid
 import xml.etree.ElementTree as ET
@@ -129,6 +130,30 @@ AUTH_PLACEHOLDER = f"{'anonymous':0<32}"
 
 
 logger = logging.getLogger(__name__)
+
+# Elements whose text is secret: passwords, session keys and tokens, the
+# answers to security questions, and other credentials.
+_SECRET_ELEMENTS = (
+    "USERPASS",
+    "NEWUSERPASS",
+    "USERKEY",
+    "AUTHTOKEN",
+    "ACCESSKEY",
+    "ACCESSTOKEN",
+    "USERCRED1",
+    "USERCRED2",
+    "MFAPHRASEA",
+)
+# An element's opening tag, then its text: up to the next tag, which in SGML
+# OFX needn't be its closing tag.  Whitespace before that tag isn't text.
+_SECRET_TEXT = re.compile(
+    rf"(<(?:{'|'.join(_SECRET_ELEMENTS)})>)[^<]*?(\s*)(?=<|\Z)", re.IGNORECASE
+)
+
+
+def _redact(ofx: str) -> str:
+    """Return serialized OFX for logging, with the text of secret elements hidden."""
+    return _SECRET_TEXT.sub(r"\1***\2", ofx)
 
 
 # Statement request data containers
@@ -803,7 +828,7 @@ class OFXClient:
             prettyprint=prettyprint,
             close_elements=close_elements,
         )
-        logger.debug(f"Finished request: {request.decode()}")
+        logger.debug(f"Finished request: {_redact(request.decode())}")
 
         if dryrun:
             return BytesIO(request)

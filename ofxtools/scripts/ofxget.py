@@ -657,7 +657,7 @@ def _best_scan_format(scan_results: ScanResults) -> dict[str, object]:
     versions = result["versions"]
     args["version"] = versions[-1]
     logger.debug(f"Choose best version{versions[-1]} from {versions}")
-    logger.info(f"Best scan result: {args}")
+    logger.info(f"Best scan result: {_redacted(args)}")
     return args
 
 
@@ -1071,7 +1071,7 @@ def read_config(cfg: configparser.ConfigParser, section: str) -> dict[str, objec
             value = handlers[CONFIGURABLE[opt]](opt)
             if value is not None:
                 args[opt] = value
-    logger.debug(f"Loaded {args}")
+    logger.debug(f"Loaded {_redacted(args)}")
 
     return args
 
@@ -1096,7 +1096,7 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
     the server nickname.
     """
     logger.info("Creating user config")
-    logger.debug(f"Args to populate config: {args}")
+    logger.debug(f"Args to populate config: {_redacted(args)}")
 
     logger.debug(f"Reloading user config from {USERCONFIGPATH}")
     USERCFG.clear()
@@ -1119,7 +1119,7 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
     if not USERCFG.has_section(server):
         USERCFG[server] = {}
     cfg = USERCFG[server]
-    logger.debug(f"Existing user config section: {dict(cfg)}")
+    logger.debug(f"Existing user config section: {_redacted(cfg)}")
 
     lib_cfg = read_config(LIBCFG, server)
 
@@ -1188,13 +1188,13 @@ def merge_config(
     logger.info("Merging args")
     # All ArgumentParser args that have a value set
     _args = extractns(args)
-    logger.debug(f"CLI args: {_args}")
+    logger.debug(f"CLI args: {_redacted(_args)}")
 
     if "server" in _args:
         user_cfg = read_config(config, _args["server"])
     else:
         user_cfg = {}
-    logger.debug(f"Configs: {user_cfg}")
+    logger.debug(f"Configs: {_redacted(user_cfg)}")
     merged = ArgsType(_args, user_cfg, DEFAULTS)
     #  logger.debug(f"CLI args merged with user configs and defaults: {extrargs(merged)}")
 
@@ -1219,8 +1219,13 @@ def merge_config(
             msg = f"{err} - please configure 'url' for server '{server}'"
             raise ValueError(msg)
 
-    logger.info(f"Merged args: {extrargs(merged)}")
+    logger.info(f"Merged args: {_redacted(extrargs(merged))}")
     return merged
+
+
+def _redacted(args: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a copy of args for logging, with any password hidden."""
+    return {k: "***" if k == "password" and v else v for k, v in args.items()}
 
 
 def extrargs(args: ArgsType) -> dict[str, Any]:
@@ -1698,7 +1703,7 @@ def main() -> None:
     log_level = LOG_LEVELS.get(verbosity, logging.DEBUG)
     config.configure_logging(log_level)
 
-    logger.debug(f"Parsed CLI args: {extractns(args_)}")
+    logger.debug(f"Parsed CLI args: {_redacted(extractns(args_))}")
 
     if not hasattr(args_, "request"):
         argparser.print_help()
