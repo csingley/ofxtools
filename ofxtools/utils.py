@@ -409,6 +409,19 @@ def nextBizDay(dt: datetime.date) -> datetime.date:
             return dt
 
 
+def _isBankHoliday(date: datetime.date) -> bool:
+    """Return whether the NYSE trades on date, but no trades settle.
+
+    The banks are closed on Columbus Day (2nd Monday in October) and Veterans
+    Day (November 11, or the Monday after if it falls on a Sunday).
+    """
+    if date.month == 10:
+        return date == NYSEcalendar.mondays(date.year, 10)[1]
+    if date.month == 11:
+        return date.day == 11 or (date.day == 12 and date.weekday() == 0)
+    return False
+
+
 def settleDate(dt: datetime.date, n: int = 1) -> datetime.date:
     """
     Return the settlement date for a trade on dt.
@@ -416,7 +429,12 @@ def settleDate(dt: datetime.date, n: int = 1) -> datetime.date:
     n is the number of business days to add (T+n).  Defaults to 1 (T+1),
     the US equity standard since May 2024.  Pass n=2 for instruments still
     settling T+2 (e.g. most bonds, some international markets).
+
+    Columbus Day and Veterans Day don't count: the NYSE is open, but they are
+    not settlement dates because the banks are closed.
     """
     for _ in range(n):
         dt = nextBizDay(dt)
+        while _isBankHoliday(_nyseDate(dt)):
+            dt = nextBizDay(dt)
     return dt

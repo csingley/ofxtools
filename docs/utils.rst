@@ -87,7 +87,8 @@ Settlement Date Utilities
 US equity settlement moved to T+1 (trade date plus one business day) in
 May 2024.  Most bonds and many international markets still settle T+2.
 ``settleDate`` and ``nextBizDay`` handle both, skipping weekends and NYSE
-holidays.
+holidays.  ``settleDate`` also skips Columbus Day and Veterans Day, when the
+NYSE is open but trades don't settle because the banks are closed.
 
 .. code-block:: python
 
@@ -107,3 +108,6 @@ holidays.
 
     # Friday trade: T+1 settles Monday (skips weekend)
     settleDate(datetime.date(2024, 6, 7))  # datetime.date(2024, 6, 10)
+
+    # Trade on the day before Veterans Day settles the day after it
+    settleDate(datetime.date(2026, 11, 10))  # datetime.date(2026, 11, 12)

@@ -484,6 +484,45 @@ class SettleDateTestCase(unittest.TestCase):
             settleDate(datetime.date(2024, 3, 27), n=2), datetime.date(2024, 4, 1)
         )
 
+    def test_columbus_day_is_not_a_settlement_date(self):
+        # The T+3 schedule for Columbus Day (Oct 8) 2001, from NASD Notice to
+        # Members 01-62: https://www.finra.org/rules-guidance/notices/01-62
+        schedule = {2: 5, 3: 9, 4: 10, 5: 11, 8: 11, 9: 12}
+        for trade, settle in schedule.items():
+            with self.subTest(trade=trade):
+                self.assertEqual(
+                    settleDate(datetime.date(2001, 10, trade), n=3),
+                    datetime.date(2001, 10, settle),
+                )
+
+    def test_veterans_day_is_not_a_settlement_date(self):
+        # Wednesday Nov 11 2026: trades of Tuesday and Wednesday settle Thursday
+        thu = datetime.date(2026, 11, 12)
+        self.assertEqual(settleDate(datetime.date(2026, 11, 10)), thu)
+        self.assertEqual(settleDate(datetime.date(2026, 11, 11)), thu)
+
+    def test_veterans_day_on_a_weekend(self):
+        # Nov 11 2018 is a Sunday, so the banks are closed on Monday
+        self.assertEqual(
+            settleDate(datetime.date(2018, 11, 9)), datetime.date(2018, 11, 13)
+        )
+        # Nov 11 2023 is a Saturday, so they are open on Friday
+        self.assertEqual(
+            settleDate(datetime.date(2023, 11, 9)), datetime.date(2023, 11, 10)
+        )
+
+    def test_bank_holiday_uses_new_york_date(self):
+        # 2026-11-11 01:30 UTC is 20:30 ET on Tuesday the 10th
+        trade = datetime.datetime(2026, 11, 11, 1, 30, tzinfo=UTC)
+        self.assertEqual(
+            settleDate(trade), datetime.datetime(2026, 11, 13, 1, 30, tzinfo=UTC)
+        )
+
+    def test_nyse_is_open_on_bank_holidays(self):
+        self.assertEqual(
+            nextBizDay(datetime.date(2026, 11, 10)), datetime.date(2026, 11, 11)
+        )
+
 
 class UtcTestCase(unittest.TestCase):
     @property
