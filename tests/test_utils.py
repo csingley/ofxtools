@@ -142,6 +142,15 @@ class CusipTestCase(unittest.TestCase):
         self.assertFalse(validate_cusip("08467020"))
         self.assertFalse(validate_cusip("0846702077"))
 
+    def test_validate_cusip_bad_character(self):
+        for cusip in ("0846-0207", "08467 207", "N/A      ", "0846702é7"):
+            with self.subTest(cusip=cusip):
+                self.assertFalse(validate_cusip(cusip))
+
+    def test_cusip2isin_bad_character(self):
+        with self.assertRaisesRegex(ValueError, "'0846-0207' is not a valid CUSIP"):
+            cusip2isin("0846-0207")
+
     def test_private_placement_numbers(self):
         # Private placement numbers use "*", "@" or "#" in positions 6 to 8
         for cusip in (
@@ -195,6 +204,11 @@ class IsinTestCase(unittest.TestCase):
         self.assertFalse(validate_isin("US0846701087"))
         self.assertFalse(validate_isin("US084670108"))
         self.assertFalse(validate_isin("US08467010866"))
+
+    def test_validate_isin_bad_character(self):
+        for isin in ("US-846701086", "US08467 1086", "US70432*AA99"):
+            with self.subTest(isin=isin):
+                self.assertFalse(validate_isin(isin))
 
     def test_validate_isin_country_codes(self):
         for isin in (
