@@ -15,7 +15,9 @@ identifier formats: CUSIP (US), SEDOL (UK), and ISIN (international).
 
 .. code-block:: python
 
-    from ofxtools.utils import cusip2isin, sedol2isin, validate_cusip, validate_isin
+    from ofxtools.utils import (
+        cusip2isin, sedol2isin, validate_cusip, validate_isin, validate_sedol
+    )
 
     # Validate a CUSIP
     validate_cusip('084670207')   # True
@@ -28,8 +30,29 @@ identifier formats: CUSIP (US), SEDOL (UK), and ISIN (international).
     # Convert SEDOL to ISIN (defaults to GB country code)
     sedol2isin('0111009')         # 'GB0001110096'
 
+    # Validate a SEDOL
+    validate_sedol('0111009')     # True
+
     # Validate an ISIN
     validate_isin('US0846701086')  # True
+
+The same checks are available as the objects ``CUSIP``, ``ISIN`` and
+``SEDOL``.  Each has ``checksum()``, which returns the check digit for a base,
+and ``validate()``, which checks a whole identifier.  ``checksum()`` raises
+``ValueError`` with the reason when the base is invalid; ``validate()`` returns
+``False`` instead.
+
+.. code-block:: python
+
+    from ofxtools.utils import CUSIP, ISIN, SEDOL
+
+    CUSIP.checksum('08467010')    # '8'
+    ISIN.validate('US0846701086')  # True
+    SEDOL.validate('0111009')     # True
+    SEDOL.checksum('A11100')      # ValueError: SEDOL base must not contain vowel 'A'
+
+Lowercase letters are accepted everywhere, as their uppercase forms.
+``cusip2isin()`` and ``sedol2isin()`` always return an uppercase ISIN.
 
 
 NYSE Holiday Calendar
