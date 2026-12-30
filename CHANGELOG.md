@@ -234,7 +234,7 @@ won't regress.
 
 A cleanup release, after the code was brought up to date with current Python.
 
-_These notes are rebuilt from the git history. The notes on the GitHub release for 1.0.1 are a copy of 1.1.0's._
+_These notes were rebuilt from the git history, when the changelog was added; the release's original notes were a copy of 1.1.0's._
 
 - **NYSE calendar, Easter and settlement-date utilities** in `ofxtools.utils` (`NYSEcalendar`, `findEaster()`, `nextBizDay()`, `settleDate()`) are enabled again. Their holiday rules are fixed: Thanksgiving is the fourth Thursday; Independence Day and Christmas on a weekend are observed on the nearest weekday; and New Year's Day on a Sunday is observed on the Monday.
 - **Fixed:** `TAX1099MISC_V100` never ran its validation, as it checked uppercase argument names. Also fixed: three bugs in `ofxget`.
