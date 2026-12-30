@@ -29,7 +29,7 @@ pull requests GitHub generates.
 
 ### Fixed
 
-- `ofxget --write` replaces settings already in `ofxget.cfg` with values that equal the defaults. It used to skip them, so after a bank moved from OFXv1 to OFXv2, `ofxget scan <server> --write` could leave `version = 102`, or write `version = 220` next to an old `unclosedelements = true`, and every later `prof`, `acctinfo` or `stmt` command failed with "OFX version 220 must close all tags".
+- `ofxget --write` replaces settings already in `ofxget.cfg` with values that equal the defaults. It used to skip them, so after a bank moved from OFXv1 to OFXv2, `ofxget scan <server> --write` could leave `version = 102`, or write `version = 220` next to an old `unclosedelements = true`, and every later `prof`, `acctinfo` or `stmt` command failed with "OFX version 220 must close all tags". (#281)
 - `cusip2isin()` and `sedol2isin()` return an uppercase ISIN for lowercase input, and accept a lowercase `nation`. When an input is invalid, the error says why. (#275)
 - `validate_cusip()`, `validate_isin()` and the checksum functions reject non-ASCII digits. For example, a CUSIP with a full-width zero validated as `True`. (#274)
 - `settleDate()` doesn't return Columbus Day or Veterans Day: the NYSE is open on those days, but banks are closed, so nothing settles. (#273, thanks @resenorlando)
