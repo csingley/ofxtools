@@ -53,6 +53,7 @@ Homepage = "https://github.com/csingley/ofxtools"
 Documentation = "https://ofxtools.readthedocs.io/"
 Source = "https://github.com/csingley/ofxtools"
 "Bug Tracker" = "https://github.com/csingley/ofxtools/issues"
+Changelog = "https://github.com/csingley/ofxtools/blob/master/CHANGELOG.md"
 
 [project.scripts]
 ofxget = "ofxtools.scripts.ofxget:main"
