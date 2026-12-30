@@ -25,6 +25,11 @@ Also run the linter and type checkers before submitting:
     mypy
     pyright ofxtools/ tests/typing/ tools/
 
+If users would notice your change, add an entry for it under "Unreleased" in
+``CHANGELOG.md``: in "Upgrade notes" if it could break their code, otherwise in
+"Added" or "Fixed".  Write it for users, saying what changed for them, and give
+the pull request's number.
+
 Feel free to `create pull requests`_ on `ofxtools repository on GitHub`_.
 
 Test coverage for new code is strongly encouraged.
@@ -36,7 +41,9 @@ Releases are published to PyPI by the ``Publish to PyPI`` GitHub Actions
 workflow (``.github/workflows/publish.yml``).  The workflow runs when a
 GitHub release is *published*; pushing a tag by itself does not trigger it.
 
-1. Update ``version`` in ``pyproject.toml`` and commit.
+1. Update ``version`` in ``pyproject.toml``.  In ``CHANGELOG.md``, rename
+   "Unreleased" to the version and date, as the earlier releases are, and
+   start a new, empty "Unreleased" section above it.  Commit both.
 2. Push to ``master`` and wait for the ``CI tests`` workflow to pass.
 3. Tag the release (tags have no ``v`` prefix) and push the tag:
 
@@ -49,10 +56,12 @@ GitHub release is *published*; pushing a tag by itself does not trigger it.
 
    .. code:: bash
 
-       gh release create X.Y.Z --title X.Y.Z --generate-notes
+       python tools/release_notes.py X.Y.Z > notes.md
+       gh release create X.Y.Z --title X.Y.Z --notes-file notes.md --generate-notes
 
-   Publishing the release builds the package and uploads it to PyPI via
-   trusted publishing.
+   The release notes are the version's section of ``CHANGELOG.md``, followed
+   by the list of pull requests GitHub generates.  Publishing the release
+   builds the package and uploads it to PyPI via trusted publishing.
 5. Check that the ``Publish to PyPI`` run succeeded and that the new version
    appears at https://pypi.org/project/ofxtools/.
 
