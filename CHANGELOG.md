@@ -14,6 +14,7 @@ pull requests GitHub generates.
 
 - `ofxtools.writer.serialize(ofx, header)`: the OFX file for a model, such as a response a server sends, under a header from `make_header()`, with the body in the encoding the header declares, as OFX 1.6 section 5.1 asks of servers. For OFXv2, a character that encoding doesn't have is written as an XML character reference; for OFXv1, which has none, it raises `UnicodeEncodeError`. `prettyprint` and `close_elements` format it as `OFXClient`'s do. (#289)
 - `make_header(encoding=…, charset=…)`, `OFXClient(encoding=…, charset=…)`, and `ofxget --encoding` and `--charset`: the OFXv1 header's `ENCODING` and `CHARSET`, or the OFXv2 XML declaration's `encoding`. `OFXHeaderV2.encoding` is the XML declaration's encoding, read by `parse_header()` and written by `str()`, so a response's header can declare the encoding of the request's. (#289)
+- `SONRS.intu_bid` and `SONRS.intu_userid`: Intuit's `<INTU.BID>` and `<INTU.USERID>`, which Quicken and QuickBooks need in a Web Connect file. They're read and written instead of being skipped with a `PrivateTagWarning`, wherever they are in `SONRS`. Other extensions' tags, such as `<INTU.BANKID>`, are still skipped. (#290)
 
 ### Fixed
 

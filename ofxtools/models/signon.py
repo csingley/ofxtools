@@ -30,8 +30,9 @@ __all__ = [
 
 
 # stdlib imports
-
 import datetime
+import xml.etree.ElementTree as ET
+from copy import deepcopy
 from typing import Annotated, ClassVar, final
 
 # local imports
@@ -173,6 +174,49 @@ class SONRS(Aggregate):
     sesscookie: Annotated[str | None, Length(1000)] = None
     accesskey: Annotated[str | None, Length(1000)] = None
     ofxextension: ClassVar = Unsupported()
+    # Intuit's extensions, for Quicken and QuickBooks (Web Connect): <INTU.BID>,
+    # the institution's ID that Intuit assigns, and <INTU.USERID>, the user ID
+    # for the data.  They follow the spec's elements.
+    intu_bid: str | None = None
+    intu_userid: Annotated[str | None, Length(32)] = None
+
+    # Intuit's tags, whose "." a Python name can't have
+    _INTU: ClassVar[dict[str, str]] = {
+        "INTU.BID": "INTU_BID",
+        "INTU.USERID": "INTU_USERID",
+    }
+
+    @staticmethod
+    @override
+    def groom(elem: ET.Element) -> ET.Element:
+        """
+        Rename Intuit's tags, such as INTU.BID to INTU_BID, and move them to the
+        end, where the models put them: OFX doesn't say where an extension's
+        tags go, and they were read anywhere when they were skipped.
+        """
+        # Keep input free of side effects
+        elem = deepcopy(elem)
+        intu = [child for child in elem if child.tag in SONRS._INTU]
+        for child in intu:
+            elem.remove(child)
+        order = list(SONRS._INTU)
+        for child in sorted(intu, key=lambda child: order.index(child.tag)):
+            child.tag = SONRS._INTU[child.tag]
+            elem.append(child)
+        # Drops other extensions' tags, such as INTU.BANKID
+        return Aggregate.groom(elem)
+
+    @staticmethod
+    @override
+    def ungroom(elem: ET.Element) -> ET.Element:
+        """Rename INTU_BID back to INTU.BID, and so on"""
+        # Keep input free of side effects
+        elem = deepcopy(elem)
+        tags = {name: tag for tag, name in SONRS._INTU.items()}
+        for child in elem:
+            if child.tag in tags:
+                child.tag = tags[child.tag]
+        return Aggregate.ungroom(elem)
 
     # Human-friendly attribute aliases
     @property

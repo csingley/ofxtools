@@ -113,3 +113,19 @@ Declare an encoding that has the character, such as ``ENCODING:UTF-8``.
 ``prettyprint=True`` puts each element on its own line, indented.  With
 ``close_elements=False``, OFXv1 leaves are written without end tags, as some
 servers want; OFXv2 requires them.
+
+Web Connect files
+-----------------
+Quicken and QuickBooks import OFX files that a bank's website offers for
+download ("Web Connect"), as ``.qfx`` or ``.qbo`` files.  Intuit's extensions
+to the sign-on response say which institution a file is from: ``<INTU.BID>``,
+an ID that Intuit assigns, and ``<INTU.USERID>``, the user ID for the data.
+They're ``SONRS``'s ``intu_bid`` and ``intu_userid``, written after the
+spec's elements:
+
+.. code:: python
+
+    In [30]: sonrs = SONRS(status=status, dtserver=datetime(2015, 1, 2, 17, tzinfo=UTC),
+        ...:               language='ENG', fi=fi, intu_bid='12345', intu_userid='jdoe')
+
+Use the ID Intuit assigned the institution; the importers check it.
