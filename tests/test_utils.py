@@ -44,6 +44,15 @@ from ofxtools.utils import (
 )
 
 
+class ExcerptTestCase(unittest.TestCase):
+    def test_short_text_unchanged(self):
+        self.assertEqual(ofxtools.utils._excerpt("x" * 40), "x" * 40)
+
+    def test_long_text_cut_short(self):
+        self.assertEqual(ofxtools.utils._excerpt("x" * 41), "x" * 39 + "…")
+        self.assertEqual(ofxtools.utils._excerpt("abcdef", 4), "abc…")
+
+
 class TostringUnclosedElementsTestCase(unittest.TestCase):
     def _make_tree(self):
         # <OFX><STMTRQ><ACCTID>12345</STMTRQ></OFX>

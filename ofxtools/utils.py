@@ -125,6 +125,14 @@ def partition(
 ###############################################################################
 #  ElementTree utilities
 ###############################################################################
+def _excerpt(text: str, limit: int = 40) -> str:
+    """
+    Return text, cut short at limit characters, for an error message.  OFX is
+    financial data, and error messages end up in logs and bug reports.
+    """
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def tostring_unclosed_elements(elem: ET.Element) -> bytes:
     """
     SGML-style string representation of xml.etree.ElementTree, without

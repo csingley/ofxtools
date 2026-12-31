@@ -1,6 +1,7 @@
 """Unit tests for ofxtools.header"""
 
 # stdlib imports
+import re
 import time
 import unittest
 import uuid
@@ -54,7 +55,7 @@ class OFXHeaderTestMixin:
                 header = self.headerClass(**kw)
                 self.assertEqual(getattr(header, attr), value)
 
-                # Test OFXHeaderBase.parse() with valid fields
+                # Test parse() with valid fields
                 rawheader = str(header)
                 (header_dupe, rest) = self.headerClass.parse(rawheader)
                 for attrName, attr_ in self.headerClass.__dict__.items():
@@ -619,6 +620,218 @@ class OFXHeaderV2TestCase(unittest.TestCase, OFXHeaderTestMixin):
         self.assertEqual(body, self.body)
 
 
+class OFXDeclarationTestCase(unittest.TestCase):
+    """The attributes of OFXv2's <?OFX ... ?> declaration"""
+
+    xml = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n'
+    body = "<OFX></OFX>"
+
+    def parse(self, declaration):
+        source = BytesIO((self.xml + declaration + "\r\n" + self.body).encode())
+        return ofxtools.header.parse_header(source)
+
+    def assertHeaderError(self, declaration, message):
+        with self.assertRaisesRegex(
+            ofxtools.header.OFXHeaderError, f"^{re.escape(message)}$"
+        ):
+            self.parse(declaration)
+
+    def test_any_order_and_quotes(self):
+        for declaration in (
+            '<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" '
+            'OLDFILEUID="NONE" NEWFILEUID="NONE"?>',
+            '<?OFX NEWFILEUID="NONE" VERSION="211" OLDFILEUID="NONE" '
+            'SECURITY="NONE" OFXHEADER="200"?>',
+            "<?OFX OFXHEADER='200' VERSION='211' SECURITY='NONE' "
+            "OLDFILEUID='NONE' NEWFILEUID='NONE'?>",
+            '<?OFX  OFXHEADER="200"\r\n VERSION=\'211\' SECURITY="NONE" '
+            'OLDFILEUID="NONE" NEWFILEUID="NONE"  ?>',
+            # Spaces around "=", as XML allows
+            '<?OFX OFXHEADER = "200" VERSION= "211" SECURITY ="NONE" '
+            'OLDFILEUID="NONE" NEWFILEUID="NONE"?>',
+        ):
+            with self.subTest(declaration=declaration):
+                header, body = self.parse(declaration)
+                self.assertEqual(header.version, 211)
+                self.assertEqual(header.ofxheader, 200)
+                self.assertEqual(body, self.body)
+
+    def test_indented_xml_declaration(self):
+        for prefix in ("   ", "\t", "\r\n\r\n  ", "\ufeff  "):
+            with self.subTest(prefix=prefix):
+                declaration = (
+                    '<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" '
+                    'OLDFILEUID="NONE" NEWFILEUID="NONE"?>'
+                )
+                data = prefix + self.xml + declaration + "\r\n" + self.body
+                header, body = ofxtools.header.parse_header(BytesIO(data.encode()))
+                self.assertEqual(header.version, 211)
+                self.assertEqual(body, self.body)
+
+    def test_invalid_values(self):
+        # Each value is checked as before: digits for OFXHEADER and VERSION,
+        # letters, digits, "_" and "-" for the others
+        valid = {
+            "OFXHEADER": "200",
+            "VERSION": "211",
+            "SECURITY": "NONE",
+            "OLDFILEUID": "NONE",
+            "NEWFILEUID": "NONE",
+        }
+        for name, value in (
+            ("VERSION", "2_2_0"),
+            ("VERSION", " 220 "),
+            ("OFXHEADER", "+200"),
+            ("SECURITY", "NO-NE"),
+            ("OLDFILEUID", "<a b>"),
+            ("OLDFILEUID", ""),
+            ("NEWFILEUID", "a\nb"),
+            # Digits and letters in ASCII only
+            ("VERSION", "\uff12\uff12\uff10"),
+            ("SECURITY", "N\u00d6NE"),
+        ):
+            attrs = " ".join(
+                f'{n}="{value if n == name else v}"' for n, v in valid.items()
+            )
+            with self.subTest(name=name, value=value):
+                self.assertHeaderError(
+                    f"<?OFX {attrs}?>",
+                    f"OFX header has an invalid {name}: {value!r}",
+                )
+
+    def test_long_value_cut_short(self):
+        uid = "9" * 500
+        with self.assertRaises(ofxtools.header.OFXHeaderError) as context:
+            self.parse(
+                '<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" '
+                f'OLDFILEUID="NONE" NEWFILEUID="{uid}"?>'
+            )
+        message = str(context.exception)
+        self.assertTrue(message.startswith("Invalid OFX header - "), message)
+        self.assertLessEqual(len(message), len("Invalid OFX header - ") + 80)
+
+    def test_invalid(self):
+        attrs = 'VERSION="211" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"'
+        for declaration, message in (
+            (
+                f"<?OFX {attrs}?>",
+                "OFX header is missing OFXHEADER",
+            ),
+            (
+                '<?OFX VERSION="211"?>',
+                "OFX header is missing OFXHEADER, SECURITY, OLDFILEUID, NEWFILEUID",
+            ),
+            (
+                f'<?OFX OFXHEADER="200" {attrs} CHARSET="NONE"?>',
+                "OFX header has an unknown attribute CHARSET",
+            ),
+            (
+                f'<?OFX OFXHEADER="200" {attrs} {"ACCTNUMBER" * 10}="1"?>',
+                "OFX header has an unknown attribute " + ("ACCTNUMBER" * 4)[:39] + "…",
+            ),
+            (
+                # Separated by a no-break space, which isn't XML whitespace
+                f'<?OFX OFXHEADER="200"\u00a0{attrs}?>',
+                "OFX header can't be read at " + repr(attrs[:39] + "…"),
+            ),
+            (
+                f'<?OFX OFXHEADER="200" {attrs} VERSION="220"?>',
+                "OFX header has VERSION twice",
+            ),
+            (
+                f"<?OFX OFXHEADER=200 {attrs}?>",
+                "OFX header can't be read at "
+                + repr(f"OFXHEADER=200 {attrs}"[:39] + "…"),
+            ),
+            (
+                f'<?OFX OFXHEADER="200"{attrs}?>',  # No space between attributes
+                "OFX header can't be read at " + repr(f"{attrs}"[:39] + "…"),
+            ),
+            (
+                f'<?OFX OFXHEADER="200" {attrs}',
+                "OFX header's <?OFX declaration has no closing ?>",
+            ),
+            (
+                # Error messages quote at most 40 characters
+                f'<?OFX OFXHEADER="200" {attrs} <OFX><BANKACCTFROM><ACCTID>123456789'
+                "<ACCTTYPE>CHECKING?>",
+                "OFX header can't be read at '<OFX><BANKACCTFROM><ACCTID>123456789<AC…'",
+            ),
+        ):
+            with self.subTest(declaration=declaration):
+                self.assertHeaderError(declaration, message)
+
+    def test_values_validated(self):
+        attrs = 'SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"'
+        with self.assertRaisesRegex(
+            ofxtools.header.OFXHeaderError,
+            r"^Invalid OFX header - '999' is not OneOf \(200, ",
+        ):
+            self.parse(f'<?OFX OFXHEADER="200" VERSION="999" {attrs}?>')
+
+    def test_declaration_must_come_first(self):
+        # Before, the <?OFX declaration was searched for anywhere in the file
+        declaration = (
+            '<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" '
+            'OLDFILEUID="NONE" NEWFILEUID="NONE"?>'
+        )
+        for source in (
+            self.xml + self.body + declaration,
+            self.xml + "<!-- comment -->" + declaration + self.body,
+        ):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(
+                    ofxtools.header.OFXHeaderError,
+                    "^OFX header has no <\\?OFX declaration",
+                ):
+                    ofxtools.header.parse_header(BytesIO(source.encode()))
+
+    def test_long_declaration_fast(self):
+        # Rejected in linear time: long whitespace, and an unclosed quote
+        for declaration in (
+            "<?OFX" + " " * 100_000 + "X?>",
+            '<?OFX OFXHEADER="' + "2" * 100_000 + "?>",
+        ):
+            start = time.perf_counter()
+            with self.assertRaises(ofxtools.header.OFXHeaderError):
+                self.parse(declaration)
+            self.assertLess(time.perf_counter() - start, 1.0)
+
+
+class OFXHeaderV1StartTestCase(unittest.TestCase):
+    """The OFXv1 header must be at the start of the file, after any blank lines"""
+
+    header = (
+        "OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\nSECURITY:NONE\r\n"
+        "ENCODING:USASCII\r\nCHARSET:NONE\r\nCOMPRESSION:NONE\r\n"
+        "OLDFILEUID:NONE\r\nNEWFILEUID:NONE\r\n\r\n"
+    )
+
+    def test_leading_whitespace(self):
+        source = BytesIO(("\r\n  " + self.header + "<OFX></OFX>").encode())
+        header, body = ofxtools.header.parse_header(source)
+        self.assertEqual(header.version, 102)
+        self.assertEqual(body, "<OFX></OFX>")
+
+    def test_text_before_header(self):
+        # Before, the header was searched for anywhere in its first 9 lines
+        for prefix in ("junk", "<OFX>"):
+            with self.subTest(prefix=prefix):
+                source = BytesIO((prefix + self.header + "<OFX></OFX>").encode())
+                with self.assertRaisesRegex(
+                    ofxtools.header.OFXHeaderError, "^OFX header is malformed"
+                ):
+                    ofxtools.header.parse_header(source)
+
+    def test_error_cut_short(self):
+        source = BytesIO(("x" * 100 + self.header + "<OFX></OFX>").encode())
+        message = f"OFX header is malformed: {'x' * 39 + '…'!r}"
+        with self.assertRaisesRegex(
+            ofxtools.header.OFXHeaderError, f"^{re.escape(message)}$"
+        ):
+            ofxtools.header.parse_header(source)
+
+
 class ParseHeaderEOFTestCase(unittest.TestCase):
     """parse_header() should raise OFXHeaderError on empty/truncated input rather
     than blocking on readline() indefinitely."""
@@ -729,16 +942,6 @@ class RegexComplexityTestCase(unittest.TestCase):
         ):
             with self.subTest(decl=decl):
                 self.assertIsNotNone(ofxtools.header.XML_REGEX.match(decl))
-
-    def test_v1_header_leading_whitespace(self):
-        # Formerly O(n**2) via search() with a leading \s*
-        rawheader = " " * 64000 + "X"
-
-        def parse():
-            with self.assertRaises(ofxtools.header.OFXHeaderError):
-                ofxtools.header.OFXHeaderV1.parse(rawheader)
-
-        self.assertFast(parse)
 
 
 if __name__ == "__main__":

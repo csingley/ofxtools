@@ -11,6 +11,7 @@ pull requests GitHub generates.
 - **Passwords no longer appear in logs.** At DEBUG level, `OFXClient` logged each request with the password in `USERPASS`, and `ofxget` logged its arguments, including `--password` or a `password` from `ofxget.cfg`. DEBUG is what `ofxget -vv` turns on, and what a program gets if it enables DEBUG logging for ofxtools. Other secrets in requests, such as `USERKEY` and `AUTHTOKEN`, are hidden too. (#277)
 
   **Logs written that way may contain bank passwords.** Delete them, and change any password that was in a log you shared, for example in a GitHub issue.
+- **OFX header errors no longer quote the file.** An invalid header raised `OFXHeaderError` with the header in its message, and for OFXv2 the whole file, statement and all; error messages end up in logs and bug reports. They now quote at most 40 characters of the file, or 80 of the message for a value that fails validation. (#279)
 
 ### Upgrade notes
 
@@ -20,6 +21,8 @@ pull requests GitHub generates.
 - **SEDOLs containing U are invalid**, as the standard never uses vowels. Before, only A, E, I and O were rejected. (#275)
 - **`validate_cusip()` and `validate_isin()` return `False` for any invalid `str`**, instead of raising `ValueError` for characters such as `"-"` or `" "`. (#272, thanks @ScrolListry)
 - **`nextBizDay()` and `settleDate()` count from the New York date of an aware `datetime`.** A UTC timestamp for an evening trade in New York used to count from the next day. The result keeps the caller's time and time zone. On Windows, ofxtools now depends on `tzdata`. (#271)
+- **`OFXHeaderBase` is gone, and so is `OFXHeaderV2.regex`.** Each header class has its own `parse()`; `OFXHeaderBase`, which wasn't exported, was left with nothing to share. (#279)
+- **An OFX header must be where the header belongs.** An OFXv1 header must start the file, after any blank lines and indentation, and an OFXv2 `<?OFX …?>` declaration must come right after the XML declaration, which may now be indented too. Before, the header was searched for, so a file with text before its OFXv1 header, or with the OFXv2 declaration elsewhere, was accepted. They now raise `OFXHeaderError`. (#279)
 
 ### Added
 
@@ -30,6 +33,7 @@ pull requests GitHub generates.
 ### Fixed
 
 - `ofxget --write` replaces settings already in `ofxget.cfg` with values that equal the defaults. It used to skip them, so after a bank moved from OFXv1 to OFXv2, `ofxget scan <server> --write` could leave `version = 102`, or write `version = 220` next to an old `unclosedelements = true`, and every later `prof`, `acctinfo` or `stmt` command failed with "OFX version 220 must close all tags". (#281)
+- The attributes of the OFXv2 `<?OFX …?>` declaration can come in any order, use single quotes, and have spaces around `=`, as XML allows. When the declaration is invalid, the error says how: a missing, unknown, repeated or invalid attribute, or text that can't be read. Each value is checked as before, but in ASCII only: a full-width `２２０` is no longer read as 220. (#279)
 - `cusip2isin()` and `sedol2isin()` return an uppercase ISIN for lowercase input, and accept a lowercase `nation`. When an input is invalid, the error says why. (#275)
 - `validate_cusip()`, `validate_isin()` and the checksum functions reject non-ASCII digits. For example, a CUSIP with a full-width zero validated as `True`. (#274)
 - `settleDate()` doesn't return Columbus Day or Veterans Day: the NYSE is open on those days, but banks are closed, so nothing settles. (#273, thanks @resenorlando)
