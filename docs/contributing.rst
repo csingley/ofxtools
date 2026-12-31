@@ -35,6 +35,26 @@ Feel free to `create pull requests`_ on `ofxtools repository on GitHub`_.
 Test coverage for new code is strongly encouraged.
 
 
+Using AI coding assistants
+==========================
+AI coding assistants are welcome.  What matters is that a person stands behind
+each pull request:
+
+* **Understand the change.**  You should be able to explain in your own words
+  what it does, why it's right, and what else it affects.  If you couldn't
+  discuss it in review without asking the assistant, it isn't ready.
+* **Read everything before you post it**, including the description and
+  comments as GitHub renders them, not just the code.  Run the checks above
+  yourself.
+* **Talk to the maintainer yourself.**  Don't pass review comments to an agent
+  and post its replies.  Questions about the domain, such as the OFX spec,
+  SGML, XML or character encodings, are welcome: bring what you've learned and
+  what you're unsure of.
+* **Say in the description that you used one**, briefly.
+
+Instructions for the agents themselves are in ``AGENTS.md``.
+
+
 Releasing
 =========
 Releases are published to PyPI by the ``Publish to PyPI`` GitHub Actions
