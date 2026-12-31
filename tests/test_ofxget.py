@@ -780,7 +780,7 @@ class MkServerCfgTestCase(unittest.TestCase):
 
     def testMkservercfg(self):
         with (
-            patch("ofxtools.scripts.ofxget.USERCFG", new=ConfigParser()),
+            patch("ofxtools.scripts.ofxget.USERCFG", new=ofxget.UserConfig()),
             patch("ofxtools.Client.OFXClient.uuid", return_value="DEADBEEF"),
         ):
             # Must have "server" arg
@@ -1106,6 +1106,14 @@ class WriteConfigTestCase(unittest.TestCase):
             },
         )
         self.assertEqual(self.path.read_text().count("clientuid"), 1)
+
+    def testWriteConfigComparesParsedValues(self):
+        """A value spelled differently in the file isn't a different value"""
+        old = "[DEFAULT]\nclientuid = GLOBAL\npretty = no\n[myfi]\nuser = porkypig\n"
+        cfg = self.writeOver(old, user="porkypig", clientuid="GLOBAL", pretty=False)
+        self.assertIs(cfg["pretty"], False)
+        # Not copied to the server's section, which still follows [DEFAULT]
+        self.assertEqual(self.path.read_text().count("pretty"), 1)
 
     def testWriteConfigScan(self):
         """A scan's best format replaces all of an older one"""

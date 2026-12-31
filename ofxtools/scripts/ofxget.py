@@ -1124,6 +1124,7 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
     logger.debug(f"Existing user config section: {_redacted(cfg)}")
 
     lib_cfg = read_config(LIBCFG, server)
+    current = read_config(USERCFG, server)
 
     def test_cfg_val(opt: str, value: object) -> bool:
         """Select CLI args to write to config file"""
@@ -1131,7 +1132,7 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
             return False
         # A setting already in the config file overrides the defaults below, so
         # changing it back to the default has to be written too
-        if opt in cfg and cfg[opt] != arg2config(opt, CONFIGURABLE[opt], value):
+        if opt in current and current[opt] != value:
             return True
         # Don't include CLIENTUID in the server section if it's sourced
         # from USERCFG.default_section
