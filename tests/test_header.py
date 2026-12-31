@@ -11,6 +11,9 @@ from typing import Any
 from unittest.mock import patch
 from xml.etree.ElementTree import Element
 
+# 3rd party imports
+import pytest
+
 # local imports
 import ofxtools
 
@@ -165,7 +168,7 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
         """Test parse_header() with ISO-8859-1 charset"""
         header = str(
             self.headerClass(
-                self.defaultVersion, encoding="UTF-8", charset="ISO-8859-1"
+                self.defaultVersion, encoding="USASCII", charset="ISO-8859-1"
             )
         )
         ofx = header + self.body
@@ -176,7 +179,7 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
         self.assertEqual(ofxheader.data, "OFXSGML")
         self.assertEqual(ofxheader.version, self.defaultVersion)
         self.assertEqual(ofxheader.security, "NONE")
-        self.assertEqual(ofxheader.encoding, "UTF-8")
+        self.assertEqual(ofxheader.encoding, "USASCII")
         self.assertEqual(ofxheader.charset, "ISO-8859-1")
         self.assertEqual(ofxheader.compression, "NONE")
         self.assertEqual(ofxheader.oldfileuid, "NONE")
@@ -186,9 +189,9 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
 
     def testParseHeader1252(self):
         """Test parse_header() with 1252 charset"""
-        # Issue #25
+        # Issue #25, whose file declared ENCODING:USASCII, CHARSET:1252
         header = str(
-            self.headerClass(self.defaultVersion, encoding="UTF-8", charset="1252")
+            self.headerClass(self.defaultVersion, encoding="USASCII", charset="1252")
         )
         ofx = header + self.body_cp1252
         ofx = BytesIO(ofx.encode("cp1252"))
@@ -198,7 +201,7 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
         self.assertEqual(ofxheader.data, "OFXSGML")
         self.assertEqual(ofxheader.version, self.defaultVersion)
         self.assertEqual(ofxheader.security, "NONE")
-        self.assertEqual(ofxheader.encoding, "UTF-8")
+        self.assertEqual(ofxheader.encoding, "USASCII")
         self.assertEqual(ofxheader.charset, "1252")
         self.assertEqual(ofxheader.compression, "NONE")
         self.assertEqual(ofxheader.oldfileuid, "NONE")
@@ -290,7 +293,7 @@ class OFXHeaderV1TestCase(unittest.TestCase, OFXHeaderTestMixin):
         body, which must not be strictly decoded as ASCII.
         """
         header = str(
-            self.headerClass(self.defaultVersion, encoding="UTF-8", charset="1252")
+            self.headerClass(self.defaultVersion, encoding="USASCII", charset="1252")
         )
         # Drop COMPRESSION and the trailing blank line, leaving 8 header lines
         # so that the 9th line read is the first line of the body.
@@ -944,5 +947,157 @@ class RegexComplexityTestCase(unittest.TestCase):
                 self.assertIsNotNone(ofxtools.header.XML_REGEX.match(decl))
 
 
-if __name__ == "__main__":
-    unittest.main()
+###############################################################################
+# Decoding the body
+###############################################################################
+
+
+def v1File(charset, body, encoding="USASCII"):
+    """Return an OFXv1 file with the header fields given, then body."""
+    header = (
+        "OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\nSECURITY:NONE\r\n"
+        f"ENCODING:{encoding}\r\nCHARSET:{charset}\r\nCOMPRESSION:NONE\r\n"
+        "OLDFILEUID:NONE\r\nNEWFILEUID:NONE\r\n\r\n"
+    )
+    return header.encode() + body
+
+
+V2_HEADER = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="220" '
+    b'SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\n'
+)
+CAFE_1252 = "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}".encode("cp1252")
+
+
+CAFE = "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def v2File(declaration, body):
+    """Return an OFXv2 file whose XML declaration has the attributes given."""
+    return (
+        f'<?xml version="1.0"{declaration}?>\n'.encode()
+        + V2_HEADER.split(b"\n", 1)[1]
+        + body
+    )
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        # OFX 1.6 section 5.1: "For USASCII, character set values are code
+        # pages.  UTF-8 ignores the character set per se."
+        pytest.param(v1File("1252", CAFE.encode("cp1252")), id="USASCII 1252"),
+        pytest.param(
+            v1File("ISO-8859-1", CAFE.encode("latin_1")),
+            id="USASCII Latin-1",
+        ),
+        pytest.param(v1File("NONE", CAFE.encode()), id="USASCII NONE"),
+        pytest.param(v1File("1252", CAFE.encode(), encoding="UTF-8"), id="UTF-8 1252"),
+        pytest.param(v1File("NONE", CAFE.encode(), encoding="UNICODE"), id="UNICODE"),
+        # OFX 2.2 section 5.1: "The encoding declaration of the standard XML
+        # declaration specifies the character set being used."
+        pytest.param(v2File("", CAFE.encode()), id="v2, no declaration"),
+        pytest.param(v2File(' encoding="UTF-8"', CAFE.encode()), id="v2 UTF-8"),
+        pytest.param(v2File(' encoding="USASCII"', CAFE.encode()), id="v2 USASCII"),
+        pytest.param(
+            v2File(' encoding="ISO-8859-1"', CAFE.encode("latin_1")),
+            id="v2 Latin-1",
+        ),
+    ],
+)
+def test_declared_encoding(data):
+    # ASCII is read as UTF-8, which reads any ASCII file the same way
+    header, body = ofxtools.header.parse_header(BytesIO(data))
+    assert body == CAFE
+
+
+@pytest.mark.parametrize(
+    "data, message",
+    [
+        pytest.param(
+            v1File("NONE", CAFE_1252, encoding="UTF-8"),
+            "at line 11, column 15: the file isn't in UTF-8, which its header "
+            "declares (ENCODING:UTF-8). If it's in another encoding, pass that as "
+            "encoding=",
+            id="v1 UTF-8",
+        ),
+        pytest.param(
+            v1File("NONE", CAFE_1252),
+            "at line 11, column 15: the file isn't in ASCII, which its header "
+            "declares (ENCODING:USASCII, CHARSET:NONE), nor in UTF-8. If it's in "
+            "another encoding, pass that as encoding=",
+            id="v1 ASCII",
+        ),
+        pytest.param(
+            V2_HEADER + CAFE_1252,
+            "at line 3, column 15: the file isn't in UTF-8, which its XML "
+            'declaration declares (encoding="UTF-8"). If it\'s in another '
+            "encoding, pass that as encoding=",
+            id="v2 UTF-8",
+        ),
+        pytest.param(
+            v2File("", CAFE_1252),
+            "at line 3, column 15: the file isn't in UTF-8, which XML assumes "
+            "without an encoding declaration. If it's in another encoding, pass "
+            "that as encoding=",
+            id="v2, no declaration",
+        ),
+        pytest.param(
+            v2File(' encoding="US-ASCII"', CAFE_1252),
+            "at line 3, column 15: the file isn't in ASCII, which its XML "
+            'declaration declares (encoding="US-ASCII"), nor in UTF-8. If it\'s '
+            "in another encoding, pass that as encoding=",
+            id="v2 ASCII",
+        ),
+    ],
+)
+def test_undecodable_body(data, message):
+    # The body is in the encoding the header declares.  If it isn't, the
+    # error says where, and how to read it otherwise.
+    with pytest.raises(UnicodeDecodeError, match=f"{re.escape(message)}$"):
+        ofxtools.header.parse_header(BytesIO(data))
+
+
+def test_unknown_xml_encoding():
+    with pytest.raises(
+        ofxtools.header.OFXHeaderError,
+        match="^XML declaration has an unknown encoding 'X-BOGUS'; if you know",
+    ):
+        ofxtools.header.parse_header(BytesIO(v2File(' encoding="X-BOGUS"', b"<OFX>")))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(v1File("NONE", CAFE_1252, encoding="UTF-8"), id="v1"),
+        pytest.param(V2_HEADER + CAFE_1252, id="v2"),
+    ],
+)
+def test_encoding_override(data):
+    header, body = ofxtools.header.parse_header(BytesIO(data), encoding="cp1252")
+    assert body == "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def test_encoding_override_declared_charset():
+    # A body in UTF-8 that its header declares cp1252 doesn't fail: it's read
+    # wrongly, as the header says.  encoding= reads it as it is.
+    data = v1File("1252", "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}".encode())
+    assert ofxtools.header.parse_header(BytesIO(data))[1] == "<OFX><MEMO>caf\xc3\xa9"
+    header, body = ofxtools.header.parse_header(BytesIO(data), encoding="utf-8")
+    assert header.charset == "1252"  # The header is still what the file says
+    assert body == "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def test_encoding_override_undecodable():
+    data = v1File("1252", CAFE_1252)
+    message = (
+        "at line 11, column 15: the file isn't in utf-8, which encoding= gave. "
+        "If it's in another encoding, pass that as encoding="
+    )
+    with pytest.raises(UnicodeDecodeError, match=f"{re.escape(message)}$"):
+        ofxtools.header.parse_header(BytesIO(data), encoding="utf-8")
+
+
+def test_encoding_override_unknown():
+    with pytest.raises(LookupError):
+        ofxtools.header.parse_header(BytesIO(v1File("1252", b"<OFX>")), encoding="x")

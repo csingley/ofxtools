@@ -822,7 +822,7 @@ def test_parse(tree, monkeypatch):
     parser.close.return_value = sentinel.root
 
     tree.parse("/path/to/file.ofx", parser=parser)
-    read.assert_called_once_with("/path/to/file.ofx")
+    read.assert_called_once_with("/path/to/file.ofx", encoding=None)
     parser.feed.assert_called_once_with(sentinel.ofx)
     parser.close.assert_called_once()
     assert tree._root is sentinel.root
@@ -889,6 +889,17 @@ def test_error_position_in_file(data, position):
     # Errors give the line and column in the file, header included
     with pytest.raises(ParseError, match=re.escape(f"({position})")):
         OFXTree().parse(BytesIO(data))
+
+
+def test_parse_encoding():
+    # For a file that isn't in the encoding its header declares, OFXv2's UTF-8
+    data = V2_HEADER + "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}</OFX>".encode(
+        "cp1252"
+    )
+    with pytest.raises(UnicodeDecodeError, match="at line 1, column "):
+        OFXTree().parse(BytesIO(data))
+    root = OFXTree().parse(BytesIO(data), encoding="cp1252")
+    assert root[0].text == "caf\N{LATIN SMALL LETTER E WITH ACUTE}"
 
 
 # An OFXv1 file whose body starts on line 12, after the header's 10 lines and a

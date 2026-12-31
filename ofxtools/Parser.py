@@ -45,7 +45,7 @@ from ofxtools.header import OFXHeaderType, _parse_header
 from ofxtools.models.base import Aggregate
 from ofxtools.models.ofx import OFX
 from ofxtools.Types import Element, SubAggregate, Unsupported
-from ofxtools.utils import _excerpt, override
+from ofxtools.utils import _advance, _excerpt, override
 
 _A = TypeVar("_A", bound=Aggregate)
 
@@ -92,18 +92,29 @@ class OFXTree(ET.ElementTree):
     _root: ET.Element | None = None
 
     @override
-    def parse(self, source: Source, parser: Feeder | None = None) -> ET.Element:
+    def parse(
+        self,
+        source: Source,
+        parser: Feeder | None = None,
+        *,
+        encoding: str | None = None,
+    ) -> ET.Element:
         """
         Deserialize OFX document into tree of `ElementTree.Element` instances.
 
         *source* is a file name or file object, *parser* is an optional parser
         instance that defaults to `ofxtools.Parser.TreeBuilder`.
 
+        The body is decoded as the header declares, or as *encoding*, a Python
+        codec such as ``"cp1252"``, for a file that isn't in the encoding its
+        header declares.  A body that doesn't decode raises
+        ``UnicodeDecodeError``.
+
         Overrides ElementTree.ElementTree.parse().
         """
         logger.info("Parsing OFX from %s", source)
         # Stash the converted OFX header
-        header, message, (line, column) = self._read(source)
+        header, message, (line, column) = self._read(source, encoding=encoding)
         self.header = header
         logger.debug(f"Parsed OFX header: {self.header}")
 
@@ -122,7 +133,9 @@ class OFXTree(ET.ElementTree):
         return root
 
     @staticmethod
-    def _read(source: Source) -> tuple[OFXHeaderType, str, tuple[int, int]]:
+    def _read(
+        source: Source, encoding: str | None = None
+    ) -> tuple[OFXHeaderType, str, tuple[int, int]]:
         """
         Validate/convert OFX header and return it as an instance of
         `ofxtools.header.OFXHeader{V1, V2}`, along with message body as `str`,
@@ -137,7 +150,9 @@ class OFXTree(ET.ElementTree):
             elif "b" not in getattr(source, "mode", "b"):
                 raise ValueError("Source must be opened in binary mode")
             # A binary file object, as far as can be checked
-            header, message, before = _parse_header(cast(BinaryIO, source))
+            header, message, before = _parse_header(
+                cast(BinaryIO, source), encoding=encoding
+            )
         return header, message, _advance((1, 1), before)
 
     @overload
@@ -238,9 +253,6 @@ def _decode(text: str) -> str:
 # default would also strip Unicode's, such as U+00A0 NO-BREAK SPACE.
 _WHITESPACE = " \t\r\n"
 
-# A line break, as XML 1.0 section 2.11 defines it, and as some banks send it
-_LINE_BREAK = re.compile(r"\r\n?|\n")
-
 
 @functools.cache
 def _leafNames() -> frozenset[str]:
@@ -271,15 +283,6 @@ def _leafNames() -> frozenset[str]:
     # groom() methods rename the tags
     leaves |= {"YIELD", "FROM"}
     return frozenset(leaves - aggregates)
-
-
-def _advance(start: tuple[int, int], text: str) -> tuple[int, int]:
-    """Return the line and column after text, which begins at start."""
-    line, column = start
-    lines = _LINE_BREAK.split(text)
-    if len(lines) > 1:
-        line, column = line + len(lines) - 1, 1
-    return line, column + len(lines[-1])
 
 
 def _malformed(data: str, position: int) -> str:

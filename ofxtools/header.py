@@ -36,7 +36,7 @@ from typing import BinaryIO, ClassVar, Self, TypeAlias, final
 
 # local imports
 from ofxtools.Types import Integer, OneOf, String
-from ofxtools.utils import _excerpt, override
+from ofxtools.utils import _advance, _excerpt, override
 
 logger = logging.getLogger(__name__)
 
@@ -108,11 +108,27 @@ class OFXHeaderV1:
     @property
     def codec(self) -> str:
         """
-        String codec used to decode OFX message body.
-
-        Maps from OFX character set name to Python codec name.
+        String codec used to decode OFX message body, as OFX 1.6 section 5.1
+        defines it.  For ENCODING:UTF-8, or UNICODE, its name before OFX 1.6,
+        UTF-8: "UTF-8 ignores the character set per se".  For USASCII, the code
+        page that CHARSET names, or for CHARSET:NONE, ASCII, which UTF-8 reads
+        too, along with what isn't ASCII.
         """
+        if self.encoding in ("UTF-8", "UNICODE"):
+            return "utf_8"
         return self.codecs[self.charset]
+
+    @property
+    def _declared(self) -> str:
+        """The encoding the header declares, for errors"""
+        if self.encoding in ("UTF-8", "UNICODE"):
+            return f"UTF-8, which its header declares (ENCODING:{self.encoding})"
+        declared = (
+            f"which its header declares (ENCODING:USASCII, CHARSET:{self.charset})"
+        )
+        if self.charset == "NONE":
+            return f"ASCII, {declared}, nor in UTF-8"
+        return f"{codecs.lookup(self.codec).name}, {declared}"
 
     def __init__(
         self,
@@ -189,8 +205,8 @@ class OFXHeaderV2:
         re.ASCII,
     )
 
-    # UTF-8 encoding required by OFXv2 spec; explicitly listed here to
-    # conform to v1 class interface above.
+    # XML's encoding without an encoding declaration, which otherwise sets
+    # the body's (OFX 2.2 section 5.1); parse_header() reads that.
     codec = "utf_8"
 
     def __init__(
@@ -293,22 +309,82 @@ XML_REGEX = re.compile(
 )
 
 
-def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
+def parse_header(
+    source: BinaryIO, *, encoding: str | None = None
+) -> tuple[OFXHeaderType, str]:
     """
     Consume source; feed to appropriate class constructor which performs
     validation/type conversion on OFX header.
 
-    Using header, locate/read/decode (but do not parse) OFX data body.
+    Using header, locate/read/decode (but do not parse) OFX data body: as the
+    header declares, or as *encoding*, a Python codec such as ``"cp1252"``.
+    A body that doesn't decode raises ``UnicodeDecodeError``, which says
+    where.
 
     Returns a 2-tuple of:
         * instance of OFXHeaderV1/OFXHeaderV2 containing parsed data, and
         * decoded text of OFX data body
     """
-    header, message, _ = _parse_header(source)
+    header, message, _ = _parse_header(source, encoding=encoding)
     return header, message
 
 
-def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
+def _decode(data: bytes, codec: str, declared: str, before: str) -> str:
+    """
+    Return data decoded as codec.  If it doesn't decode, raise
+    UnicodeDecodeError, saying where, after before, and what was declared.
+    """
+    try:
+        return data.decode(codec)
+    except UnicodeDecodeError as error:
+        # What comes before the error decodes
+        prefix = data[: error.start].decode(codec)
+        line, column = _advance(_advance((1, 1), before), prefix)
+        reason = (
+            f"{error.reason}, at line {line}, column {column}: the file isn't in "
+            f"{declared}. If it's in another encoding, pass that as encoding="
+        )
+        raise UnicodeDecodeError(
+            error.encoding, error.object, error.start, error.end, reason
+        ) from None
+
+
+# Names for ASCII in an XML declaration.  OFX 2.2 allows only ASCII and UTF-8
+# (section 2.8.3), and writes ASCII as USASCII, which Python doesn't know.
+_ASCII = {"USASCII", "US-ASCII", "ASCII"}
+
+
+def _xmlCodec(declared: str | None) -> tuple[str, str]:
+    """
+    Return the codec for an OFXv2 body, whose XML declaration has the
+    encoding declared, and what that is, for errors.  As for an OFXv1
+    header's ASCII, ASCII is read as UTF-8, along with what isn't ASCII.
+    """
+    if declared is None:
+        return "utf_8", "UTF-8, which XML assumes without an encoding declaration"
+    what = f'which its XML declaration declares (encoding="{declared}")'
+    if declared.upper() in _ASCII:
+        return "utf_8", f"ASCII, {what}, nor in UTF-8"
+    try:
+        codec = codecs.lookup(declared).name
+    except LookupError:
+        raise OFXHeaderError(
+            f"XML declaration has an unknown encoding {_excerpt(declared)!r}; "
+            "if you know the file's, pass it as encoding="
+        ) from None
+    if codec == "ascii":
+        return "utf_8", f"ASCII, {what}, nor in UTF-8"
+    return codec, f"{declared}, {what}"
+
+
+def _given(encoding: str) -> str:
+    """What encoding= gave, for errors"""
+    return f"{codecs.lookup(encoding).name}, which encoding= gave"
+
+
+def _parse_header(
+    source: BinaryIO, encoding: str | None = None
+) -> tuple[OFXHeaderType, str, str]:
     """
     Do the work of ``parse_header()``.  Also return the text before the body,
     from where source was positioned, less any byte order mark, so that the
@@ -362,11 +438,15 @@ def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
         # OFX declaration, and data elements; ``line`` may or may not
         # contain the latter two.
         #
-        # Just rewind to the XML declaration, read the whole file (it must be
-        # UTF-8 encoded per the spec) and slice the OFX data body from the end
-        # of the OFX declaration
+        # Just rewind to the XML declaration, read the whole file in the
+        # encoding the declaration gives, and slice the OFX data body from the
+        # end of the OFX declaration
         source.seek(header_start)
-        decoded_source = source.read().decode(OFXHeaderV2.codec)
+        if encoding:
+            codec, declared = encoding, _given(encoding)
+        else:
+            codec, declared = _xmlCodec(xml_match["encoding"])
+        decoded_source = _decode(source.read(), codec, declared, before)
         header, header_end_index = OFXHeaderV2.parse(decoded_source)
         body = decoded_source[header_end_index:]
         message = body.lstrip()
@@ -399,10 +479,15 @@ def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
         source.seek(header_start + header_end_offset)
 
         #  Decode the OFX data body according to the encoding declared
-        #  in the OFX header
-        body = source.read().decode(header.codec)
+        #  in the OFX header, unless the caller says otherwise
+        before += rawheader[:header_end_offset]
+        if encoding:
+            codec, declared = encoding, _given(encoding)
+        else:
+            codec, declared = header.codec, header._declared
+        body = _decode(source.read(), codec, declared, before)
         message = body.lstrip()
-        before += rawheader[:header_end_offset] + body[: len(body) - len(message)]
+        before += body[: len(body) - len(message)]
         message = message.rstrip()
 
     return header, message, before
