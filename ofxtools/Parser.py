@@ -24,7 +24,6 @@ __all__ = ["OFXTree", "TreeBuilder", "ParseError"]
 
 # stdlib imports
 import argparse
-import codecs
 import contextlib
 import functools
 import logging
@@ -42,7 +41,7 @@ if TYPE_CHECKING:
 
 # local imports
 import ofxtools.models  # noqa: F401  # Defines every model, for _leafNames()
-from ofxtools.header import OFXHeaderType, parse_header
+from ofxtools.header import OFXHeaderType, _parse_header
 from ofxtools.models.base import Aggregate
 from ofxtools.models.ofx import OFX
 from ofxtools.Types import Element, SubAggregate, Unsupported
@@ -138,17 +137,8 @@ class OFXTree(ET.ElementTree):
             elif "b" not in getattr(source, "mode", "b"):
                 raise ValueError("Source must be opened in binary mode")
             # A binary file object, as far as can be checked
-            file = cast(BinaryIO, source)
-            # parse_header() seeks, so the file can be read again
-            begin = file.tell()
-            header, message = parse_header(file)
-            file.seek(begin)
-            data = file.read()
-        # The body is the end of the file, less any whitespace.  (Decoding it
-        # was strict, so encoding it gives back the file's bytes.)
-        start = data.rfind(message.encode(header.codec))
-        before = data[:start].removeprefix(codecs.BOM_UTF8)
-        return header, message, _advance((1, 1), before.decode(header.codec, "replace"))
+            header, message, before = _parse_header(cast(BinaryIO, source))
+        return header, message, _advance((1, 1), before)
 
     @overload
     def convert(self) -> OFX: ...
