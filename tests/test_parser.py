@@ -6,7 +6,6 @@ import re
 import string
 import subprocess
 import sys
-import time
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 from io import BytesIO
@@ -18,6 +17,7 @@ from xml.etree.ElementTree import Element, SubElement, fromstring, indent, tostr
 import pytest
 from hypothesis import given, note, settings
 from hypothesis import strategies as st
+from timing import assert_linear
 
 # local imports
 import ofxtools
@@ -775,31 +775,29 @@ def test_mutations_raise_only_parse_error(root, data):
         pass
 
 
-N = 200_000
-
-
 @pytest.mark.parametrize(
-    "body",
+    "make",
     [
-        pytest.param("<A>" + "<" * N, id="<"),
-        pytest.param("<A>" + "<B" * N, id="<B"),
-        pytest.param("<A><B>" + "&" * N + "</A>", id="&"),
-        pytest.param("<A><B>" + "&#" * N + "</A>", id="&#"),
-        pytest.param("<A>" + "<![CDATA[" * N, id="<![CDATA["),
-        pytest.param("<A>" + "<!--" * N, id="<!--"),
-        pytest.param("<A>" + "<B>" * N, id="<B>"),
-        pytest.param("<A>" + "</A>" * N, id="</A>"),
-        pytest.param("<A>" + " " * N * 5 + "x", id="spaces"),
+        pytest.param(lambda n: "<A>" + "<" * n, id="<"),
+        pytest.param(lambda n: "<A>" + "<B" * n, id="<B"),
+        pytest.param(lambda n: "<A><B>" + "&" * n + "</A>", id="&"),
+        pytest.param(lambda n: "<A><B>" + "&#" * n + "</A>", id="&#"),
+        pytest.param(lambda n: "<A>" + "<![CDATA[" * n, id="<![CDATA["),
+        pytest.param(lambda n: "<A>" + "<!--" * n, id="<!--"),
+        pytest.param(lambda n: "<A>" + "<B>" * n, id="<B>"),
+        pytest.param(lambda n: "<A>" + "</A>" * n, id="</A>"),
+        pytest.param(lambda n: "<A>" + " " * n * 5 + "x", id="spaces"),
     ],
 )
-def test_linear_time(body):
+def test_linear_time(make):
     # Inputs that are slow for a backtracking parser, valid or not
-    start = time.perf_counter()
-    try:
-        parse(body)
-    except ParseError:
-        pass
-    assert time.perf_counter() - start < 2.0
+    def run(body):
+        try:
+            parse(body)
+        except ParseError:
+            pass
+
+    assert_linear(run, make, 10_000)
 
 
 ###############################################################################

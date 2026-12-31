@@ -2,7 +2,6 @@
 
 # stdlib imports
 import re
-import time
 import unittest
 import uuid
 from collections.abc import Mapping
@@ -13,6 +12,7 @@ from xml.etree.ElementTree import Element
 
 # 3rd party imports
 import pytest
+from timing import assert_linear
 
 # local imports
 import ofxtools
@@ -791,14 +791,16 @@ class OFXDeclarationTestCase(unittest.TestCase):
 
     def test_long_declaration_fast(self):
         # Rejected in linear time: long whitespace, and an unclosed quote
-        for declaration in (
-            "<?OFX" + " " * 100_000 + "X?>",
-            '<?OFX OFXHEADER="' + "2" * 100_000 + "?>",
-        ):
-            start = time.perf_counter()
+        def run(declaration):
             with self.assertRaises(ofxtools.header.OFXHeaderError):
                 self.parse(declaration)
-            self.assertLess(time.perf_counter() - start, 1.0)
+
+        for make in (
+            lambda n: "<?OFX" + " " * n + "X?>",
+            lambda n: '<?OFX OFXHEADER="' + "2" * n + "?>",
+        ):
+            with self.subTest(declaration=make(5)):
+                assert_linear(run, make, 50_000)
 
 
 class OFXHeaderV1StartTestCase(unittest.TestCase):
@@ -914,24 +916,17 @@ class MakeHeaderTestCase(unittest.TestCase):
 
 class RegexComplexityTestCase(unittest.TestCase):
     """
-    Malformed headers must be rejected in roughly linear time
+    Malformed headers must be rejected in linear time
     (CWE-1333: inefficient regular expression complexity).
     """
 
-    def assertFast(self, func, limit=1.0):
-        start = time.perf_counter()
-        func()
-        self.assertLess(time.perf_counter() - start, limit)
-
     def test_unterminated_xml_declaration(self):
         # Formerly ~O(n**4): 617 bytes took ~20s
-        data = b"<?xml" + b" " * 5000 + b"\n<OFX></OFX>"
-
-        def parse():
+        def run(data):
             with self.assertRaises(ofxtools.header.OFXHeaderError):
                 ofxtools.header.parse_header(BytesIO(data))
 
-        self.assertFast(parse)
+        assert_linear(run, lambda n: b"<?xml" + b" " * n + b"\n<OFX></OFX>", 5000)
 
     def test_xml_declaration_whitespace(self):
         # Whitespace between/around attributes is still accepted
