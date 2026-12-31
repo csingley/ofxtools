@@ -780,7 +780,7 @@ class MkServerCfgTestCase(unittest.TestCase):
 
     def testMkservercfg(self):
         with (
-            patch("ofxtools.scripts.ofxget.USERCFG", new=ConfigParser()),
+            patch("ofxtools.scripts.ofxget.USERCFG", new=ofxget.UserConfig()),
             patch("ofxtools.Client.OFXClient.uuid", return_value="DEADBEEF"),
         ):
             # Must have "server" arg
@@ -1057,6 +1057,76 @@ class WriteConfigTestCase(unittest.TestCase):
         cfg.read(self.path)
         self.assertEqual(cfg["otherfi"]["url"], "https://other.example.com")
         self.assertEqual(cfg["myfi"]["url"], "https://ofx.example.com")
+
+    def writeOver(self, old, **kwargs):
+        """Write args over an existing config; return what's then read back"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(old)
+        ofxget.write_config(self.args(**kwargs))
+        cfg = ofxget.UserConfig()
+        cfg.read(self.path)
+        return ofxget.read_config(cfg, "myfi")
+
+    def testWriteConfigReplacesWithDefault(self):
+        """Values equal to the defaults replace different ones already in the file"""
+        old = "[myfi]\nversion = 102\npretty = true\nunclosedelements = true\n"
+        cfg = self.writeOver(old, version=203, pretty=False, unclosedelements=False)
+        self.assertEqual(cfg["version"], 203)
+        self.assertIs(cfg["pretty"], False)
+        self.assertIs(cfg["unclosedelements"], False)
+
+        # Likewise for a value set for all servers
+        cfg = self.writeOver("[DEFAULT]\nversion = 102\n", version=203)
+        self.assertEqual(cfg["version"], 203)
+
+    def testWriteConfigReplacesWithLibraryDefault(self):
+        """The same, for a default that comes from the library's fi.cfg"""
+        libcfg = ofxget.LibraryConfig()
+        libcfg.read_string("[myfi]\nversion = 103\n")
+        with patch.object(ofxget, "LIBCFG", libcfg):
+            cfg = self.writeOver("[myfi]\nversion = 220\n", version=103)
+        self.assertEqual(cfg["version"], 103)
+
+    def testWriteConfigReplacesClientuid(self):
+        """The global CLIENTUID replaces a different one set for the server"""
+        old = "[DEFAULT]\nclientuid = GLOBAL\n[myfi]\nclientuid = MINE\n"
+        cfg = self.writeOver(old, clientuid="GLOBAL")
+        self.assertEqual(cfg["clientuid"], "GLOBAL")
+
+    def testWriteConfigOmitsDefaults(self):
+        """Values equal to the defaults aren't added to the file"""
+        old = "[DEFAULT]\nclientuid = GLOBAL\n[myfi]\nuser = porkypig\n"
+        cfg = self.writeOver(old, user="porkypig", clientuid="GLOBAL")
+        self.assertEqual(
+            cfg,
+            {
+                "clientuid": "GLOBAL",
+                "user": "porkypig",
+                "url": "https://ofx.example.com",
+            },
+        )
+        self.assertEqual(self.path.read_text().count("clientuid"), 1)
+
+    def testWriteConfigComparesParsedValues(self):
+        """A value spelled differently in the file isn't a different value"""
+        old = "[DEFAULT]\nclientuid = GLOBAL\npretty = no\n[myfi]\nuser = porkypig\n"
+        cfg = self.writeOver(old, user="porkypig", clientuid="GLOBAL", pretty=False)
+        self.assertIs(cfg["pretty"], False)
+        # Not copied to the server's section, which still follows [DEFAULT]
+        self.assertEqual(self.path.read_text().count("pretty"), 1)
+
+    def testWriteConfigScan(self):
+        """A scan's best format replaces all of an older one"""
+        v1 = {"versions": [], "formats": []}
+        v2 = {"versions": [203, 220], "formats": [{"pretty": False}]}
+        best = ofxget._best_scan_format((v1, v2, {}))
+        old = "[myfi]\nversion = 102\npretty = true\nunclosedelements = true\n"
+        # scan_profile() puts the best format before the merged args
+        merged = {"version": 102, "pretty": True, "unclosedelements": True}
+        cfg = self.writeOver(old, **{**merged, **best})
+        self.assertEqual(cfg["version"], 220)
+        self.assertIs(cfg["pretty"], False)
+        self.assertIs(cfg["unclosedelements"], False)
 
     def testWriteConfigDryrun(self):
         with self.assertWarns(SyntaxWarning):

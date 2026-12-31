@@ -652,7 +652,9 @@ def _best_scan_format(scan_results: ScanResults) -> dict[str, object]:
 
     formats = sorted(result["formats"], key=lambda f: sum(f.values()))
     logger.debug(f"Choose best format {formats[0]} from {formats}")
-    args: dict[str, object] = {k: v for k, v in formats[0].items() if v}
+    # Include False values, to replace any True ones in an existing config.
+    # OFXv2 formats don't report "unclosedelements": all elements are closed.
+    args: dict[str, object] = {"unclosedelements": False, **formats[0]}
 
     versions = result["versions"]
     args["version"] = versions[-1]
@@ -1122,11 +1124,16 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
     logger.debug(f"Existing user config section: {_redacted(cfg)}")
 
     lib_cfg = read_config(LIBCFG, server)
+    current = read_config(USERCFG, server)
 
     def test_cfg_val(opt: str, value: object) -> bool:
         """Select CLI args to write to config file"""
         if value in NULL_ARGS:
             return False
+        # A setting already in the config file overrides the defaults below, so
+        # changing it back to the default has to be written too
+        if opt in current and current[opt] != value:
+            return True
         # Don't include CLIENTUID in the server section if it's sourced
         # from USERCFG.default_section
         if opt == "clientuid" and value == defaults["clientuid"]:

@@ -42,6 +42,7 @@ pull requests GitHub generates.
 
 ### Fixed
 
+- `ofxget --write` replaces settings already in `ofxget.cfg` with values that equal the defaults. It used to skip them, so after a bank moved from OFXv1 to OFXv2, `ofxget scan <server> --write` could leave `version = 102`, or write `version = 220` next to an old `unclosedelements = true`, and every later `prof`, `acctinfo` or `stmt` command failed with "OFX version 220 must close all tags". (#281)
 - Only whitespace as XML and SGML define it (space, tab, CR and LF) is stripped from around a value. Other Unicode whitespace, such as U+00A0 NO-BREAK SPACE, is kept, as it is data. (#280)
 - Character references such as `&#233;` are decoded, including a UTF-16 surrogate pair such as `&#xD83D;&#xDE00;`, which some servers write for a character past U+FFFF; one that isn't to a character, such as `&#0;`, is left as it is. Also, `<TAG/>` is read as an empty element, and text broken up by CDATA or comments is read as one, as XML defines them. (#280)
 - The attributes of the OFXv2 `<?OFX …?>` declaration can come in any order, use single quotes, and have spaces around `=`, as XML allows. When the declaration is invalid, the error says how: a missing, unknown, repeated or invalid attribute, or text that can't be read. Each value is checked as before, but in ASCII only: a full-width `２２０` is no longer read as 220. (#279)
