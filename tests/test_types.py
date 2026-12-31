@@ -140,24 +140,12 @@ class StringTestCase(unittest.TestCase, Base):
             with self.assertRaises(TypeError):
                 t.convert(illegal)
 
-    def test_unescape(self):
-        # Issue # 28
-
-        # Unescape '&amp;' '&lt;' '&gt;' '&nbsp;' per OFX section 2.3
+    def test_text_unchanged(self):
+        # Issue # 28: entity references are decoded by the parser, which reads
+        # the OFX, so a str here is already the text (see test_parser.py)
         t = self.type_()
-        self.assertEqual("rock&roll", t.convert("rock&amp;roll"))
-        self.assertEqual("<3", t.convert("&lt;3"))
-        self.assertEqual("->", t.convert("-&gt;"))
-        self.assertEqual("splish splash", t.convert("splish&nbsp;splash"))
-
-        # Also unescape the other XML control characters, ie. '&apos;' '&quot;'
-        # because FIs don't read the spec
-        self.assertEqual(
-            "We didn't read the OFX spec", t.convert("We didn&apos;t read the OFX spec")
-        )
-        self.assertEqual(
-            '"No soup for you!"', t.convert("&quot;No soup for you!&quot;")
-        )
+        self.assertEqual("rock&amp;roll", t.convert("rock&amp;roll"))
+        self.assertEqual("AT&T", t.convert("AT&T"))
 
     def test_max_length(self):
         t = self.type_(5)

@@ -1073,7 +1073,8 @@ class UtilitiesTestCase(unittest.TestCase):
         result = tostring_unclosed_elements(self.root).decode()
         self.assertEqual(
             result,
-            ("<ROOT><LEVEL1><LEVEL2>level2</LEVEL1><LEVEL1></ROOT>"),
+            # The empty aggregate keeps its end tag, as SGML needs
+            ("<ROOT><LEVEL1><LEVEL2>level2</LEVEL1><LEVEL1></LEVEL1></ROOT>"),
         )
 
 

@@ -142,12 +142,21 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
     (data-bearing) elements do not: <ACCTID>12345 rather than
     <ACCTID>12345</ACCTID>.
 
+    An element with no children and no text, or only whitespace, is written
+    with its closing tag, <MEMO></MEMO>: SGML would read what follows a bare
+    start tag as its contents, and leaves' text has its whitespace stripped.
+
     Drop-in replacement for xml.etree.ElementTree.tostring().
     """
-    if len(elem) == 0:
+    # Whitespace as XML and SGML define it, not Unicode's: the parser keeps
+    # U+00A0, for example
+    if len(elem) == 0 and elem.text and elem.text.strip(" \t\r\n"):
         # Leaf element: emit value, no closing tag
-        text = f"<{elem.tag}>{escape(elem.text or '')}{elem.tail or ''}"
+        text = f"<{elem.tag}>{escape(elem.text)}{elem.tail or ''}"
         return bytes(text, "utf_8")
+    elif len(elem) == 0:
+        # Empty element: written with its closing tag
+        return bytes(f"<{elem.tag}></{elem.tag}>{elem.tail or ''}", "utf_8")
     else:
         # Container element: emit children between opening/closing tags.
         # elem.text is whitespace between the start tag and the first child

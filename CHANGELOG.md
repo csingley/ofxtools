@@ -11,10 +11,17 @@ pull requests GitHub generates.
 - **Passwords no longer appear in logs.** At DEBUG level, `OFXClient` logged each request with the password in `USERPASS`, and `ofxget` logged its arguments, including `--password` or a `password` from `ofxget.cfg`. DEBUG is what `ofxget -vv` turns on, and what a program gets if it enables DEBUG logging for ofxtools. Other secrets in requests, such as `USERKEY` and `AUTHTOKEN`, are hidden too. (#277)
 
   **Logs written that way may contain bank passwords.** Delete them, and change any password that was in a log you shared, for example in a GitHub issue.
+- **The parser no longer logs each element's text** at DEBUG level, which included account numbers and balances. (#280)
+- **Parse errors cut each piece of data they quote to 40 characters.** Some quoted text, tags or references whole, and error messages end up in logs and bug reports. (#280)
 - **OFX header errors no longer quote the file.** An invalid header raised `OFXHeaderError` with the header in its message, and for OFXv2 the whole file, statement and all; error messages end up in logs and bug reports. They now quote at most 40 characters of the file, or 80 of the message for a value that fails validation. (#279)
 
 ### Upgrade notes
 
+- **Malformed OFX raises `ParseError`.** The parser used to skip or misnest some malformed input without warning: text that doesn't follow a start tag, lowercase tag names, tags with attributes, a space before the name, or whitespace other than ASCII's, a `<` that doesn't start a tag, an end tag that doesn't match the open aggregate, an aggregate that is never closed, and a second root element. For example, a statement missing `</BANKTRANLIST>` put its balance inside the transaction list. All of these now raise `ParseError`, and errors that came out as `IndexError` are `ParseError` too. The error gives the line and column in the file. (A `TreeBuilder` you make yourself counts from the start of the body, unless given `line` and `column`.) An SGML element with no value is a leaf that ends at the next tag only if the models read it as a leaf, as with `<MEMO><NAME>x`. Any other element with no value, such as a private tag `<X.FOO>` the models don't know, needs its end tag, `</X.FOO>`. (#280)
+- **The parser decodes entity references, not `Types.String`.** Text such as `AT&amp;T` still comes out as `AT&T`. A `str` you pass to a model yourself is no longer unescaped, and text from another parser passed to `OFXTree.parse(parser=…)` is no longer decoded twice. CDATA is no longer decoded either: `<![CDATA[AT&amp;T]]>` stays `AT&amp;T`, as XML defines it. (#280)
+- **Whitespace around a value is stripped from CDATA too,** as it always was from text: `<![CDATA[ x ]]>` reads as `x`. A value that's only whitespace, such as `&nbsp;`, is no value: the element's text is `None`, as for `<MEMO></MEMO>`. (#280)
+- **`TreeBuilder`'s internals are gone,** such as its `regex` attribute, and `feed()` takes the whole OFX body in one call; a second call raises `RuntimeError`. It's still a subclass of ElementTree's `TreeBuilder`, and `feed()` still builds the tree with `start()`, `data()` and `end()`, so a subclass that overrides them keeps working, as long as it doesn't rely on the internals. (#280)
+- **`tostring_unclosed_elements()` writes an element with no children, and no text or only whitespace, with its end tag,** as `<TAG></TAG>`. Without it, SGML reads what follows as the element's contents. (#280)
 - **The log goes to stderr, not stdout.** `ofxget` writes the OFX it downloads to stdout, so `ofxget stmt … -v > stmt.ofx` put the log into the OFX file. A `logging.json` that is still the old default is updated automatically. If you've changed yours, set its console handler's `stream` to `"ext://sys.stderr"` yourself. (#277)
 - **Lowercase securities identifiers raise a `SecurityIdentifierWarning`.** The standards use only uppercase letters. Lowercase in a CUSIP, ISIN, SEDOL or country code is still converted to uppercase, so results don't change, but each lowercase input now warns. Pass `strict=True` to treat lowercase as invalid instead. If you turn warnings into errors, lowercase input now raises, even from `validate_cusip()` and the other validators. (#276)
 - **`cusip2isin()` and `sedol2isin()` check `nation`.** They raise `ValueError` for a country whose ISINs don't contain a CUSIP or SEDOL. For example, `cusip2isin("037833100", nation="DE")` returned `"DE0378331005"`, which can't be a real ISIN. Their defaults are still `"US"` and `"GB"`: pass `nation` for any other country, such as `"CA"` for a Canadian CUSIP. (#276)
@@ -26,12 +33,15 @@ pull requests GitHub generates.
 
 ### Added
 
+- `TreeBuilder(line=…, column=…)`: where the body starts in its file, so that parse errors give positions in the file. `OFXTree.parse()` passes them. (#280)
 - `isin2cusip()` and `isin2sedol()`, the inverses of `cusip2isin()` and `sedol2isin()`. They raise `ValueError` for an ISIN from a country whose ISINs don't contain a CUSIP or SEDOL. (#276)
 - `CUSIP`, `ISIN` and `SEDOL` objects in `ofxtools.utils`, with `checksum()` and `validate()` methods. Also `validate_sedol()`, to match `validate_cusip()` and `validate_isin()`. (#275)
 - A keyword-only `strict` flag on every identifier function and method, which treats lowercase as invalid. (#276)
 
 ### Fixed
 
+- Only whitespace as XML and SGML define it (space, tab, CR and LF) is stripped from around a value. Other Unicode whitespace, such as U+00A0 NO-BREAK SPACE, is kept, as it is data. (#280)
+- Character references such as `&#233;` are decoded, including a UTF-16 surrogate pair such as `&#xD83D;&#xDE00;`, which some servers write for a character past U+FFFF; one that isn't to a character, such as `&#0;`, is left as it is. Also, `<TAG/>` is read as an empty element, and text broken up by CDATA or comments is read as one, as XML defines them. (#280)
 - The attributes of the OFXv2 `<?OFX …?>` declaration can come in any order, use single quotes, and have spaces around `=`, as XML allows. When the declaration is invalid, the error says how: a missing, unknown, repeated or invalid attribute, or text that can't be read. Each value is checked as before, but in ASCII only: a full-width `２２０` is no longer read as 220. (#279)
 - `cusip2isin()` and `sedol2isin()` return an uppercase ISIN for lowercase input, and accept a lowercase `nation`. When an input is invalid, the error says why. (#275)
 - `validate_cusip()`, `validate_isin()` and the checksum functions reject non-ASCII digits. For example, a CUSIP with a full-width zero validated as `True`. (#274)

@@ -55,7 +55,6 @@ from typing import (
     final,
     overload,
 )
-from xml.sax import saxutils
 
 # local imports
 from ofxtools.utils import TZS, UTC, gmt_offset, override, warn_caller
@@ -263,12 +262,7 @@ class String(Element[_T]):
                 if value == "":
                     self.enforce_required(None)
                     return None
-                # Unescape '&amp;' '&lt;' '&gt;' '&nbsp;' per OFX section 2.3
-                # Also go ahead and unescape other XML control characters,
-                # because FIs tend to mix &amp; match...
-                value = saxutils.unescape(
-                    value, {"&nbsp;": " ", "&apos;": "'", "&quot;": '"'}
-                )
+                # Entity references such as "&amp;" were decoded by the parser
                 return self.enforce_length(value)
             case _:
                 raise TypeError(f"{value!r} is not a str")
