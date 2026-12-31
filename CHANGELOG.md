@@ -6,6 +6,10 @@ pull requests GitHub generates.
 
 ## Unreleased
 
+### Fixed
+
+- `ofxget --write` with an empty value, such as `--org ""`, clears the value saved in `ofxget.cfg` or given by the library's `fi.cfg`, by writing `org =` for the server. It used to leave the old value, so it came back on the next command. Account numbers, such as `--checking`, still can't be cleared from the command line. (#287)
+
 ## [1.6.0](https://github.com/csingley/ofxtools/releases/tag/1.6.0) – 2026-12-30
 
 ### Highlights
