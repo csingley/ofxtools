@@ -279,9 +279,10 @@ def _leafNames() -> frozenset[str]:
                 aggregates.add(name.upper())
             elif isinstance(attr, Element):
                 leaves.add(name.upper())
-    # The models' yld and frm, as yield and from are Python keywords: their
+    # The models' yld and frm, as yield and from are Python keywords, and
+    # SONRS's intu_bid and intu_userid, as Python names have no ".": their
     # groom() methods rename the tags
-    leaves |= {"YIELD", "FROM"}
+    leaves |= {"YIELD", "FROM", "INTU.BID", "INTU.USERID"}
     return frozenset(leaves - aggregates)
 
 

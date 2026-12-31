@@ -2,17 +2,24 @@
 
 # stdlib imports
 import unittest
+import warnings
 from copy import deepcopy
 from datetime import datetime
+from io import BytesIO
 from xml.etree.ElementTree import Element, SubElement
 
 # test imports
 import base
 
+# 3rd party imports
+import pytest
+
 # local imports
+from ofxtools.header import make_header
 from ofxtools.models.base import Aggregate, PrivateTagWarning
 from ofxtools.models.common import STATUS
 from ofxtools.models.i18n import LANG_CODES
+from ofxtools.models.ofx import OFX
 from ofxtools.models.signon import (
     CHALLENGERQ,
     CHALLENGERS,
@@ -29,10 +36,14 @@ from ofxtools.models.signon import (
     PINCHRS,
     PINCHTRNRQ,
     PINCHTRNRS,
+    SIGNONMSGSRSV1,
     SONRQ,
     SONRS,
 )
+from ofxtools.Parser import OFXTree
+from ofxtools.Types import OFXSpecError
 from ofxtools.utils import UTC, classproperty
+from ofxtools.writer import serialize
 
 
 class FiTestCase(unittest.TestCase, base.TestAggregate):
@@ -502,6 +513,95 @@ class MfachallengetrnrsTestCase(unittest.TestCase, base.TrnrsTestCase):
             cltcookie="B00B135",
             mfachallengers=MfachallengersTestCase.aggregate,
         )
+
+
+###############################################################################
+# Intuit's extensions to SONRS, for Web Connect
+###############################################################################
+def sonrs(*tags):
+    """SONRS's etree, with Intuit's tags after the element named in tags[0]"""
+    root = SonrsTestCase.etree
+    after, *tags = tags
+    index = [child.tag for child in root].index(after) + 1
+    for tag, text in reversed(tags):
+        child = Element(tag)
+        child.text = text
+        root.insert(index, child)
+    return root
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        # As in the Web Connect spec's sample and a Wells Fargo download
+        pytest.param(
+            sonrs("ACCESSKEY", ("INTU.BID", "3000"), ("INTU.USERID", "jdoe")),
+            id="last",
+        ),
+        # OFX doesn't say where an extension's tags go; they were read anywhere
+        # when they were skipped
+        pytest.param(
+            sonrs("STATUS", ("INTU.USERID", "jdoe"), ("INTU.BID", "3000")),
+            id="anywhere",
+        ),
+    ],
+)
+def test_intu(root):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        instance = Aggregate.from_etree(root)
+    assert instance.intu_bid == "3000"
+    assert instance.intu_userid == "jdoe"
+
+
+def test_intu_to_etree():
+    instance = SONRS(
+        status=base.StatusTestCase.aggregate,
+        dtserver=datetime(2005, 10, 29, 10, 10, 3, tzinfo=UTC),
+        language="ENG",
+        fi=FiTestCase.aggregate,
+        intu_bid="3000",
+        intu_userid="jdoe",
+    )
+    root = instance.to_etree()
+    assert [child.tag for child in root][-3:] == ["FI", "INTU.BID", "INTU.USERID"]
+    assert root.find("INTU.BID").text == "3000"
+    # Round trip
+    assert Aggregate.from_etree(root) == instance
+
+
+def test_intu_userid_length():
+    # The user ID for the data: OFX's USERID is 32 characters
+    with pytest.raises(OFXSpecError):
+        Aggregate.from_etree(sonrs("ACCESSKEY", ("INTU.USERID", "x" * 33)))
+
+
+def test_other_extensions_skipped():
+    with pytest.warns(PrivateTagWarning, match="INTU.BANKID"):
+        instance = Aggregate.from_etree(
+            sonrs("ACCESSKEY", ("INTU.BID", "3000"), ("INTU.BANKID", "1"))
+        )
+    assert instance.intu_bid == "3000"
+
+
+@pytest.mark.parametrize("version", [102, 220])
+def test_intu_serialize(version):
+    # A Web Connect file's sign-on keeps Intuit's tags through the parser
+    ofx = OFX(
+        signonmsgsrsv1=SIGNONMSGSRSV1(
+            sonrs=SONRS(
+                status=base.StatusTestCase.aggregate,
+                dtserver=datetime(2005, 10, 29, 10, 10, 3, tzinfo=UTC),
+                language="ENG",
+                intu_bid="3000",
+            )
+        )
+    )
+    data = serialize(ofx, make_header(version), close_elements=version >= 200)
+    assert b"<INTU.BID>3000" in data
+    tree = OFXTree()
+    tree.parse(BytesIO(data))
+    assert tree.convert().signonmsgsrsv1.sonrs.intu_bid == "3000"
 
 
 if __name__ == "__main__":
