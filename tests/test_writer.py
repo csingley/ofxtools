@@ -4,16 +4,48 @@
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from decimal import Decimal
 from io import BytesIO
 
 # 3rd party imports
 import pytest
+import test_models_bank_stmtend
 from timing import assert_linear
 
 # local imports
 from ofxtools.header import OFXHeaderError, OFXHeaderV2, make_header, parse_header
-from ofxtools.models import FI, INVPOSLIST, OFX, SIGNONMSGSRSV1, SONRS, STATUS
+from ofxtools.models import (
+    BANKACCTFROM,
+    BANKMSGSRSV1,
+    BANKTRANLIST,
+    CCACCTFROM,
+    CCSTMTRS,
+    CCSTMTTRNRS,
+    CREDITCARDMSGSRSV1,
+    FI,
+    INCOME,
+    INVACCTFROM,
+    INVBANKTRAN,
+    INVPOSLIST,
+    INVSTMTMSGSRSV1,
+    INVSTMTRS,
+    INVSTMTTRNRS,
+    INVTRAN,
+    INVTRANLIST,
+    LEDGERBAL,
+    OFX,
+    SECID,
+    SIGNONMSGSRSV1,
+    SONRS,
+    STATUS,
+    STMTENDRS,
+    STMTENDTRNRS,
+    STMTRS,
+    STMTTRN,
+    STMTTRNRS,
+)
 from ofxtools.Parser import OFXTree
+from ofxtools.Types import OFXSpecError
 from ofxtools.utils import UTC, tostring_unclosed_elements
 from ofxtools.writer import serialize
 
@@ -209,3 +241,125 @@ def test_v2_reads_encoding(declaration, encoding):
     header, _ = parse_header(BytesIO(data))
     assert header.encoding == encoding
     assert f'encoding="{encoding}"' in str(header)
+
+
+###############################################################################
+# FITIDs unique within an account (OFX 1.6 section 3.2.3)
+###############################################################################
+ACCOUNT = BANKACCTFROM(bankid="123456789", acctid="1", accttype="CHECKING")
+OTHER = BANKACCTFROM(bankid="123456789", acctid="2", accttype="SAVINGS")
+DAY = datetime(2026, 1, 5, tzinfo=UTC)
+
+
+def stmttrn(fitid):
+    return STMTTRN(trntype="DEBIT", dtposted=DAY, trnamt=Decimal("-1"), fitid=fitid)
+
+
+def stmtrs(account, *fitids):
+    return STMTRS(
+        curdef="USD",
+        bankacctfrom=account,
+        banktranlist=BANKTRANLIST(
+            *(stmttrn(fitid) for fitid in fitids), dtstart=DAY, dtend=DAY
+        ),
+        ledgerbal=LEDGERBAL(balamt=Decimal("1"), dtasof=DAY),
+    )
+
+
+def statements(*stmts, msgsets=BANKMSGSRSV1, wrapper=STMTTRNRS):
+    status = STATUS(code=0, severity="INFO")
+    response = ofx("ok")
+    trnrs = (wrapper(trnuid="0", status=status, **stmt) for stmt in stmts)
+    return OFX(
+        signonmsgsrsv1=response.signonmsgsrsv1,
+        **{msgsets.__name__.lower(): msgsets(*trnrs)},
+    )
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        pytest.param(
+            statements({"stmtrs": stmtrs(ACCOUNT, "A1", "A1")}), id="one statement"
+        ),
+        pytest.param(
+            statements(
+                {"stmtrs": stmtrs(ACCOUNT, "A1")}, {"stmtrs": stmtrs(ACCOUNT, "A1")}
+            ),
+            id="two statements",
+        ),
+        pytest.param(
+            statements(
+                {
+                    "ccstmtrs": CCSTMTRS(
+                        curdef="USD",
+                        ccacctfrom=CCACCTFROM(acctid="1"),
+                        banktranlist=BANKTRANLIST(
+                            stmttrn("A1"), stmttrn("A1"), dtstart=DAY, dtend=DAY
+                        ),
+                        ledgerbal=LEDGERBAL(balamt=Decimal("1"), dtasof=DAY),
+                    )
+                },
+                msgsets=CREDITCARDMSGSRSV1,
+                wrapper=CCSTMTTRNRS,
+            ),
+            id="credit card",
+        ),
+        pytest.param(
+            # A bank transaction in an investment account, and a trade
+            statements(
+                {
+                    "invstmtrs": INVSTMTRS(
+                        dtasof=DAY,
+                        curdef="USD",
+                        invacctfrom=INVACCTFROM(brokerid="example.com", acctid="1"),
+                        invtranlist=INVTRANLIST(
+                            INVBANKTRAN(stmttrn=stmttrn("A1"), subacctfund="CASH"),
+                            INCOME(
+                                invtran=INVTRAN(fitid="A1", dttrade=DAY),
+                                secid=SECID(uniqueid="037833100", uniqueidtype="CUSIP"),
+                                incometype="DIV",
+                                total=Decimal("1"),
+                                subacctsec="CASH",
+                                subacctfund="CASH",
+                            ),
+                            dtstart=DAY,
+                            dtend=DAY,
+                        ),
+                    )
+                },
+                msgsets=INVSTMTMSGSRSV1,
+                wrapper=INVSTMTTRNRS,
+            ),
+            id="investment",
+        ),
+    ],
+)
+def test_duplicate_fitid(response):
+    with pytest.raises(
+        OFXSpecError,
+        match=r"^FITID 'A1' is given twice in \w+ '1': OFX 1\.6 section 3\.2\.3",
+    ):
+        serialize(response, make_header(220))
+
+
+def test_duplicate_closing_fitid():
+    # A closing statement's FITID too
+    closing = test_models_bank_stmtend.ClosingTestCase.aggregate
+    stmtendrs = STMTENDRS(closing, closing, curdef="USD", bankacctfrom=ACCOUNT)
+    response = statements({"stmtendrs": stmtendrs}, wrapper=STMTENDTRNRS)
+    with pytest.raises(OFXSpecError, match="is given twice in BANKACCTFROM '1'"):
+        serialize(response, make_header(220))
+
+
+def test_fitids_unique_per_account():
+    # The same FITID in different accounts is fine
+    response = statements(
+        {"stmtrs": stmtrs(ACCOUNT, "A1", "A2")}, {"stmtrs": stmtrs(OTHER, "A1")}
+    )
+    data = serialize(response, make_header(220))
+    # And a file with duplicates is still read, as some banks send them
+    duplicates = data.replace(b"<FITID>A2<", b"<FITID>A1<")
+    assert duplicates != data
+    response, _ = read(duplicates)
+    assert [t.fitid for t in response.statements[0].transactions] == ["A1", "A1"]
