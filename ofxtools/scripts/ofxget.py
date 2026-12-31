@@ -1128,6 +1128,11 @@ def mk_server_cfg(args: ArgsType) -> configparser.SectionProxy:
 
     def test_cfg_val(opt: str, value: object) -> bool:
         """Select CLI args to write to config file"""
+        if value == "" and opt != "clientuid":
+            # An empty value can only come from the command line, as in
+            # --org "", if the config file or fi.cfg would give one: write it,
+            # to clear theirs
+            return any(c.get(opt) not in NULL_ARGS for c in (current, lib_cfg))
         if value in NULL_ARGS:
             return False
         # A setting already in the config file overrides the defaults below, so

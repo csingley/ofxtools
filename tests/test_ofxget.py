@@ -1128,6 +1128,56 @@ class WriteConfigTestCase(unittest.TestCase):
         self.assertIs(cfg["pretty"], False)
         self.assertIs(cfg["unclosedelements"], False)
 
+    def writeFromCli(self, old, *cli, lib=""):
+        """
+        Merge cli with an existing config, as ofxget does, and write it; return
+        what's then read back, and the file
+        """
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(old)
+        libcfg = ofxget.LibraryConfig()
+        libcfg.read_string(lib)
+        # ofxget reads fi.cfg, then the user's config, into USERCFG
+        ofxget.USERCFG.read_string(lib)
+        ofxget.USERCFG.read(self.path)
+        ns = ofxget.make_argparser().parse_args(["prof", "myfi", "--write", *cli])
+        with patch.object(ofxget, "LIBCFG", libcfg):
+            ofxget.write_config(ofxget.merge_config(ns, ofxget.USERCFG))
+        cfg = ofxget.UserConfig()
+        cfg.read_string(lib)
+        cfg.read(self.path)
+        return ofxget.read_config(cfg, "myfi"), self.path.read_text()
+
+    def testWriteConfigClearsValue(self):
+        """An empty value on the command line clears the one in the file"""
+        old = "[myfi]\nurl = https://ofx.example.com\norg = MYFI\nfid = 1234\n"
+        cfg, text = self.writeFromCli(old, "--org", "")
+        self.assertEqual(cfg["org"], "")
+        # Values not given on the command line are kept
+        self.assertEqual(cfg["fid"], "1234")
+
+        # Likewise for a value set for all servers
+        old = "[DEFAULT]\norg = ALL\n[myfi]\nurl = https://ofx.example.com\n"
+        cfg, text = self.writeFromCli(old, "--org", "")
+        self.assertEqual(cfg["org"], "")
+
+    def testWriteConfigClearsLibraryValue(self):
+        """The same, for a value that comes from the library's fi.cfg"""
+        lib = "[myfi]\nurl = https://ofx.example.com\norg = MYFI\n"
+        cfg, text = self.writeFromCli("", "--org", "", lib=lib)
+        self.assertEqual(cfg["org"], "")
+
+    def testWriteConfigEmptyOmitted(self):
+        """An empty value with nothing to clear isn't added to the file"""
+        old = "[myfi]\nurl = https://ofx.example.com\n"
+        cfg, text = self.writeFromCli(old, "--org", "")
+        self.assertNotIn("org", text)
+        # Nor is an empty value that wasn't given on the command line
+        old = "[myfi]\nurl = https://ofx.example.com\norg = MYFI\n"
+        cfg, text = self.writeFromCli(old, "--fid", "1234")
+        self.assertEqual(cfg["org"], "MYFI")
+        self.assertNotIn("clientuid =\n", text)
+
     def testWriteConfigDryrun(self):
         with self.assertWarns(SyntaxWarning):
             ofxget.write_config(self.args(dryrun=True))
