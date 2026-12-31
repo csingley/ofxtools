@@ -36,7 +36,7 @@ from typing import BinaryIO, ClassVar, Self, TypeAlias, final
 
 # local imports
 from ofxtools.Types import Integer, OneOf, String
-from ofxtools.utils import _excerpt, override
+from ofxtools.utils import _advance, _excerpt, override
 
 logger = logging.getLogger(__name__)
 
@@ -293,22 +293,50 @@ XML_REGEX = re.compile(
 )
 
 
-def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
+def parse_header(
+    source: BinaryIO, *, encoding: str | None = None
+) -> tuple[OFXHeaderType, str]:
     """
     Consume source; feed to appropriate class constructor which performs
     validation/type conversion on OFX header.
 
-    Using header, locate/read/decode (but do not parse) OFX data body.
+    Using header, locate/read/decode (but do not parse) OFX data body: as the
+    header declares, or as *encoding*, a Python codec such as ``"cp1252"``.
+    A body that doesn't decode raises ``UnicodeDecodeError``, which says
+    where.
 
     Returns a 2-tuple of:
         * instance of OFXHeaderV1/OFXHeaderV2 containing parsed data, and
         * decoded text of OFX data body
     """
-    header, message, _ = _parse_header(source)
+    header, message, _ = _parse_header(source, encoding=encoding)
     return header, message
 
 
-def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
+def _decode(data: bytes, codec: str, why: str, before: str) -> str:
+    """
+    Return data decoded as codec.  If it doesn't decode, raise
+    UnicodeDecodeError, saying where, after before, and why codec was used.
+    """
+    try:
+        return data.decode(codec)
+    except UnicodeDecodeError as error:
+        # What comes before the error decodes
+        prefix = data[: error.start].decode(codec)
+        line, column = _advance(_advance((1, 1), before), prefix)
+        reason = (
+            f"{error.reason}, at line {line}, column {column}: the file isn't in "
+            f"{codecs.lookup(codec).name}, {why}. If it's in another encoding, "
+            "pass that as encoding="
+        )
+        raise UnicodeDecodeError(
+            error.encoding, error.object, error.start, error.end, reason
+        ) from None
+
+
+def _parse_header(
+    source: BinaryIO, encoding: str | None = None
+) -> tuple[OFXHeaderType, str, str]:
     """
     Do the work of ``parse_header()``.  Also return the text before the body,
     from where source was positioned, less any byte order mark, so that the
@@ -366,7 +394,12 @@ def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
         # UTF-8 encoded per the spec) and slice the OFX data body from the end
         # of the OFX declaration
         source.seek(header_start)
-        decoded_source = source.read().decode(OFXHeaderV2.codec)
+        decoded_source = _decode(
+            source.read(),
+            encoding or OFXHeaderV2.codec,
+            "which encoding= gave" if encoding else "which OFXv2 requires",
+            before,
+        )
         header, header_end_index = OFXHeaderV2.parse(decoded_source)
         body = decoded_source[header_end_index:]
         message = body.lstrip()
@@ -399,10 +432,18 @@ def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
         source.seek(header_start + header_end_offset)
 
         #  Decode the OFX data body according to the encoding declared
-        #  in the OFX header
-        body = source.read().decode(header.codec)
+        #  in the OFX header, unless the caller says otherwise
+        before += rawheader[:header_end_offset]
+        body = _decode(
+            source.read(),
+            encoding or header.codec,
+            "which encoding= gave"
+            if encoding
+            else f"which its header declares (CHARSET:{header.charset})",
+            before,
+        )
         message = body.lstrip()
-        before += rawheader[:header_end_offset] + body[: len(body) - len(message)]
+        before += body[: len(body) - len(message)]
         message = message.rstrip()
 
     return header, message, before

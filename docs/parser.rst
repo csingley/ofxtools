@@ -25,6 +25,16 @@ The first step parses serialized OFX data into a Python data structure.  The
      <Element 'SEVERITY' at 0x7f4cc0aa49f8>,
      <Element 'MESSAGE' at 0x7f4cc0aa4d68>]
 
+The body is decoded as the OFX header declares: by its ``CHARSET`` for OFXv1,
+and as UTF-8 for OFXv2.  A body that doesn't decode that way raises
+``UnicodeDecodeError``, which gives the line and column.  If a file isn't in
+the encoding its header declares, and you know which it is, pass it as a
+Python codec name:
+
+.. code:: python
+
+    parser.parse('2015-09_amtd.ofx', encoding='cp1252')
+
 At this stage, you can modify the entire Element structure arbitrarily - move
 branches around the tree, add or delete elements, rewrite tags and text, etc.
 

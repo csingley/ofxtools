@@ -33,6 +33,7 @@ pull requests GitHub generates.
 
 ### Added
 
+- `OFXTree.parse(encoding=…)` and `parse_header(encoding=…)`: read a file whose body isn't in the encoding its header declares, as a Python codec such as `"cp1252"`. Without it, the body is decoded as the header declares, as the OFX spec requires, and a `UnicodeDecodeError` now gives the line and column, and the charset the header declared. (#284)
 - `TreeBuilder(line=…, column=…)`: where the body starts in its file, so that parse errors give positions in the file. `OFXTree.parse()` passes them. (#280)
 - `isin2cusip()` and `isin2sedol()`, the inverses of `cusip2isin()` and `sedol2isin()`. They raise `ValueError` for an ISIN from a country whose ISINs don't contain a CUSIP or SEDOL. (#276)
 - `CUSIP`, `ISIN` and `SEDOL` objects in `ofxtools.utils`, with `checksum()` and `validate()` methods. Also `validate_sedol()`, to match `validate_cusip()` and `validate_isin()`. (#275)

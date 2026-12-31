@@ -8,6 +8,7 @@ import datetime
 import functools
 import math
 import os
+import re
 import string
 import sys
 import warnings
@@ -125,6 +126,19 @@ def partition(
 ###############################################################################
 #  ElementTree utilities
 ###############################################################################
+# A line break, as XML 1.0 section 2.11 defines it, and as some banks send it
+_LINE_BREAK = re.compile(r"\r\n?|\n")
+
+
+def _advance(start: tuple[int, int], text: str) -> tuple[int, int]:
+    """Return the line and column after text, which begins at start."""
+    line, column = start
+    lines = _LINE_BREAK.split(text)
+    if len(lines) > 1:
+        line, column = line + len(lines) - 1, 1
+    return line, column + len(lines[-1])
+
+
 def _excerpt(text: str, limit: int = 40) -> str:
     """
     Return text, cut short at limit characters, for an error message.  OFX is

@@ -11,6 +11,9 @@ from typing import Any
 from unittest.mock import patch
 from xml.etree.ElementTree import Element
 
+# 3rd party imports
+import pytest
+
 # local imports
 import ofxtools
 
@@ -944,5 +947,85 @@ class RegexComplexityTestCase(unittest.TestCase):
                 self.assertIsNotNone(ofxtools.header.XML_REGEX.match(decl))
 
 
-if __name__ == "__main__":
-    unittest.main()
+###############################################################################
+# Decoding the body
+###############################################################################
+
+
+def v1File(charset, body, encoding="USASCII"):
+    """Return an OFXv1 file with the header fields given, then body."""
+    header = (
+        "OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\nSECURITY:NONE\r\n"
+        f"ENCODING:{encoding}\r\nCHARSET:{charset}\r\nCOMPRESSION:NONE\r\n"
+        "OLDFILEUID:NONE\r\nNEWFILEUID:NONE\r\n\r\n"
+    )
+    return header.encode() + body
+
+
+V2_HEADER = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="220" '
+    b'SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\n'
+)
+CAFE_1252 = "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}".encode("cp1252")
+
+
+@pytest.mark.parametrize(
+    "data, message",
+    [
+        pytest.param(
+            v1File("NONE", CAFE_1252, encoding="UTF-8"),
+            "at line 11, column 15: the file isn't in utf-8, which its header "
+            "declares (CHARSET:NONE). If it's in another encoding, pass that as "
+            "encoding=",
+            id="v1",
+        ),
+        pytest.param(
+            V2_HEADER + CAFE_1252,
+            "at line 3, column 15: the file isn't in utf-8, which OFXv2 requires. "
+            "If it's in another encoding, pass that as encoding=",
+            id="v2",
+        ),
+    ],
+)
+def test_undecodable_body(data, message):
+    # As the spec requires, the body is in the encoding the header declares.
+    # If it isn't, the error says where, and how to read it otherwise.
+    with pytest.raises(UnicodeDecodeError, match=f"{re.escape(message)}$"):
+        ofxtools.header.parse_header(BytesIO(data))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(v1File("NONE", CAFE_1252, encoding="UTF-8"), id="v1"),
+        pytest.param(V2_HEADER + CAFE_1252, id="v2"),
+    ],
+)
+def test_encoding_override(data):
+    header, body = ofxtools.header.parse_header(BytesIO(data), encoding="cp1252")
+    assert body == "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def test_encoding_override_declared_charset():
+    # A body in UTF-8 that its header declares cp1252 doesn't fail: it's read
+    # wrongly, as the header says.  encoding= reads it as it is.
+    data = v1File("1252", "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}".encode())
+    assert ofxtools.header.parse_header(BytesIO(data))[1] == "<OFX><MEMO>caf\xc3\xa9"
+    header, body = ofxtools.header.parse_header(BytesIO(data), encoding="utf-8")
+    assert header.charset == "1252"  # The header is still what the file says
+    assert body == "<OFX><MEMO>caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def test_encoding_override_undecodable():
+    data = v1File("1252", CAFE_1252)
+    message = (
+        "at line 11, column 15: the file isn't in utf-8, which encoding= gave. "
+        "If it's in another encoding, pass that as encoding="
+    )
+    with pytest.raises(UnicodeDecodeError, match=f"{re.escape(message)}$"):
+        ofxtools.header.parse_header(BytesIO(data), encoding="utf-8")
+
+
+def test_encoding_override_unknown():
+    with pytest.raises(LookupError):
+        ofxtools.header.parse_header(BytesIO(v1File("1252", b"<OFX>")), encoding="x")
