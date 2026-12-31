@@ -117,15 +117,145 @@ servers want; OFXv2 requires them.
 Web Connect files
 -----------------
 Quicken and QuickBooks import OFX files that a bank's website offers for
-download ("Web Connect"), as ``.qfx`` or ``.qbo`` files.  Intuit's extensions
-to the sign-on response say which institution a file is from: ``<INTU.BID>``,
-an ID that Intuit assigns, and ``<INTU.USERID>``, the user ID for the data.
-They're ``SONRS``'s ``intu_bid`` and ``intu_userid``, written after the
-spec's elements:
+download ("Web Connect"), as ``.qfx`` files for Quicken or ``.qbo`` files for
+QuickBooks.  A Web Connect file is a statement response, as above, usually
+OFXv1, with Intuit's extensions to the sign-on response, which say which
+institution it's from: ``<INTU.BID>``, an ID that Intuit assigns, and
+``<INTU.USERID>``, the user ID for the data.  They're ``SONRS``'s
+``intu_bid`` and ``intu_userid``.  Use the ID Intuit assigned the
+institution; the importers check it.
 
 .. code:: python
 
-    In [30]: sonrs = SONRS(status=status, dtserver=datetime(2015, 1, 2, 17, tzinfo=UTC),
-        ...:               language='ENG', fi=fi, intu_bid='12345', intu_userid='jdoe')
+    from datetime import datetime
+    from decimal import Decimal
 
-Use the ID Intuit assigned the institution; the importers check it.
+    from ofxtools.header import make_header
+    from ofxtools.models import *
+    from ofxtools.utils import UTC
+    from ofxtools.writer import serialize
+
+    status = STATUS(code=0, severity='INFO')
+    sonrs = SONRS(status=status, dtserver=datetime(2026, 1, 31, 17, tzinfo=UTC),
+                  language='ENG', fi=FI(org='Example Bank', fid='1234'),
+                  intu_bid='12345')
+    transactions = BANKTRANLIST(
+        STMTTRN(trntype='DEBIT', dtposted=datetime(2026, 1, 5, tzinfo=UTC),
+                trnamt=Decimal('-42.17'), fitid='202601050001', name='Corner Café'),
+        STMTTRN(trntype='CREDIT', dtposted=datetime(2026, 1, 15, tzinfo=UTC),
+                trnamt=Decimal('1500.00'), fitid='202601150001', name='Payroll'),
+        dtstart=datetime(2026, 1, 1, tzinfo=UTC),
+        dtend=datetime(2026, 1, 31, tzinfo=UTC),
+    )
+    stmtrs = STMTRS(
+        curdef='USD',
+        bankacctfrom=BANKACCTFROM(bankid='123456789', acctid='9876543210',
+                                  accttype='CHECKING'),
+        banktranlist=transactions,
+        ledgerbal=LEDGERBAL(balamt=Decimal('2457.83'),
+                            dtasof=datetime(2026, 1, 31, tzinfo=UTC)),
+    )
+    ofx = OFX(
+        signonmsgsrsv1=SIGNONMSGSRSV1(sonrs=sonrs),
+        bankmsgsrsv1=BANKMSGSRSV1(
+            STMTTRNRS(trnuid='0', status=status, stmtrs=stmtrs)
+        ),
+    )
+    data = serialize(ofx, make_header(version=102, charset='1252'),
+                     prettyprint=True, close_elements=False)
+
+``data`` is the file, in Windows-1252 as its header declares:
+
+.. code:: text
+
+    OFXHEADER:100
+    DATA:OFXSGML
+    VERSION:102
+    SECURITY:NONE
+    ENCODING:USASCII
+    CHARSET:1252
+    COMPRESSION:NONE
+    OLDFILEUID:NONE
+    NEWFILEUID:NONE
+
+    <OFX>
+      <SIGNONMSGSRSV1>
+        <SONRS>
+          <STATUS>
+            <CODE>0
+            <SEVERITY>INFO
+          </STATUS>
+          <DTSERVER>20260131170000.000[+0:UTC]
+          <LANGUAGE>ENG
+          <FI>
+            <ORG>Example Bank
+            <FID>1234
+          </FI>
+          <INTU.BID>12345
+        </SONRS>
+      </SIGNONMSGSRSV1>
+      <BANKMSGSRSV1>
+        <STMTTRNRS>
+          <TRNUID>0
+          <STATUS>
+            <CODE>0
+            <SEVERITY>INFO
+          </STATUS>
+          <STMTRS>
+            <CURDEF>USD
+            <BANKACCTFROM>
+              <BANKID>123456789
+              <ACCTID>9876543210
+              <ACCTTYPE>CHECKING
+            </BANKACCTFROM>
+            <BANKTRANLIST>
+              <DTSTART>20260101000000.000[+0:UTC]
+              <DTEND>20260131000000.000[+0:UTC]
+              <STMTTRN>
+                <TRNTYPE>DEBIT
+                <DTPOSTED>20260105000000.000[+0:UTC]
+                <TRNAMT>-42.17
+                <FITID>202601050001
+                <NAME>Corner Café
+              </STMTTRN>
+              <STMTTRN>
+                <TRNTYPE>CREDIT
+                <DTPOSTED>20260115000000.000[+0:UTC]
+                <TRNAMT>1500.00
+                <FITID>202601150001
+                <NAME>Payroll
+              </STMTTRN>
+            </BANKTRANLIST>
+            <LEDGERBAL>
+              <BALAMT>2457.83
+              <DTASOF>20260131000000.000[+0:UTC]
+            </LEDGERBAL>
+          </STMTRS>
+        </STMTTRNRS>
+      </BANKMSGSRSV1>
+    </OFX>
+
+Each transaction's ``FITID`` must be unique within the account: OFX 1.6
+section 3.2.3 says so, and the importers use it to skip transactions they've
+already imported.  ``serialize()`` raises ``OFXSpecError`` for a duplicate:
+
+.. code:: text
+
+    OFXSpecError: FITID '202601050001' is given twice in BANKACCTFROM
+    '9876543210': OFX 1.6 section 3.2.3 requires FITIDs to be unique within
+    an account
+
+Keep each transaction's ``FITID`` the same in every file, too, so that a
+transaction downloaded twice is imported once.
+
+To offer the file for download, send it with the media type Intuit
+registered for it, ``application/vnd.intu.qfx`` for a ``.qfx`` file or
+``application/vnd.intu.qbo`` for a ``.qbo`` file, and as an attachment, such
+as with these HTTP headers:
+
+.. code:: text
+
+    Content-Type: application/vnd.intu.qfx
+    Content-Disposition: attachment; filename="statement.qfx"
+
+It holds account data, so serve it only over HTTPS.

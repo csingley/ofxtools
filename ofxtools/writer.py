@@ -15,7 +15,12 @@ import xml.etree.ElementTree as ET
 
 # local imports
 from ofxtools.header import _ASCII, OFXHeaderType, OFXHeaderV1
+from ofxtools.models.bank.stmt import CCSTMTRS, STMTRS
+from ofxtools.models.bank.stmtend import CCSTMTENDRS, STMTENDRS
 from ofxtools.models.base import Aggregate
+from ofxtools.models.invest.stmt import INVSTMTRS
+from ofxtools.models.ofx import OFX
+from ofxtools.Types import OFXSpecError
 from ofxtools.utils import _unclosed
 
 # OFXv1 CHARSET for ENCODING:USASCII: a code page, or for NONE, ASCII
@@ -39,10 +44,18 @@ def serialize(
     ``UnicodeEncodeError``: declare an encoding that has it, such as
     ``ENCODING:UTF-8``.
 
+    A ``models.OFX`` whose statements give one account's transactions, or
+    closing statements, the same FITID raises ``OFXSpecError``: OFX 1.6
+    section 3.2.3 says "FITIDs must be unique ... within an account", and
+    clients such as QuickBooks drop or reject a file's duplicates.  (Files
+    that break that rule are still read.)
+
     *prettyprint* puts each element on its own line, indented.  With
     *close_elements* false, OFXv1 leaves are written without end tags, as some
     servers want; OFXv2 requires them.
     """
+    if isinstance(ofx, OFX):
+        _checkFitids(ofx)
     tree = ofx.to_etree()
     if prettyprint:
         ET.indent(tree)
@@ -69,6 +82,39 @@ def serialize(
 
     # The header's values are checked to be ASCII
     return str(header).encode("ascii") + body
+
+
+def _checkFitids(ofx: OFX) -> None:
+    """
+    Raise OFXSpecError if two transactions, or closing statements, of one
+    account in ofx have the same FITID
+    """
+    # Each account's FITIDs, keyed by the account's markup, such as
+    # <BANKACCTFROM>'s
+    seen: dict[bytes, set[str]] = {}
+    for stmt in ofx.statements:
+        if isinstance(stmt, (STMTENDRS, CCSTMTENDRS)):
+            account: Aggregate = (
+                stmt.bankacctfrom if isinstance(stmt, STMTENDRS) else stmt.ccacctfrom
+            )
+            listed: Aggregate | None = stmt
+        elif isinstance(stmt, (STMTRS, CCSTMTRS, INVSTMTRS)):
+            account, listed = stmt.account, stmt.transactions
+        else:  # A request
+            continue
+        if listed is None:
+            continue
+        fitids = seen.setdefault(ET.tostring(account.to_etree()), set())
+        for elem in listed.to_etree().iter("FITID"):
+            fitid = elem.text or ""
+            if fitid in fitids:
+                raise OFXSpecError(
+                    f"FITID {fitid!r} is given twice in "
+                    f"{account.__class__.__name__} "
+                    f"{getattr(account, 'acctid', '')!r}: OFX 1.6 section 3.2.3 "
+                    "requires FITIDs to be unique within an account"
+                )
+            fitids.add(fitid)
 
 
 def _v1Codec(header: OFXHeaderV1) -> tuple[str, str]:
