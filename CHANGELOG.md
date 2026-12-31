@@ -6,6 +6,14 @@ pull requests GitHub generates.
 
 ## Unreleased
 
+## [1.7.0](https://github.com/csingley/ofxtools/releases/tag/1.7.0) – 2026-12-30
+
+### Highlights
+
+- **Generate OFX, as a server or for Web Connect files.** `ofxtools.writer.serialize()` writes a model under a header, in the encoding the header declares, as OFX asks of servers. `make_header()` can declare a request's encoding, to answer in it. `SONRS` reads and writes Intuit's `INTU.BID`, which Quicken and QuickBooks check in Web Connect files. `docs/generating.rst` walks through writing one. (#289, #290, #291)
+- **Writing OFXv1 is linear time:** a statement with 80,000 transactions takes 0.2 seconds, not 23. (#289)
+- **Read the upgrade note:** `OFXClient` no longer sends characters that aren't ASCII under an OFXv1 header that declares ASCII. Set `charset` or `encoding` if your password or other request text needs them. (#289)
+
 ### Upgrade notes
 
 - **`OFXClient` writes a request in the encoding its header declares.** An OFXv1 header declares `ENCODING:USASCII` and `CHARSET:NONE` by default, which is ASCII, so a request with other characters, such as a password with `ä`, now raises `UnicodeEncodeError`, naming the element. It used to be sent as UTF-8 under a header declaring ASCII. Pass `OFXClient(charset="1252")`, or `encoding="UTF-8"`, for an encoding that has the character and that the bank reads; for `ofxget`, `--charset 1252` or `--encoding UTF-8`, or `charset = 1252` in `ofxget.cfg`. OFXv2 requests are UTF-8 as before. (#289)
