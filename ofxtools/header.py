@@ -304,7 +304,19 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         * instance of OFXHeaderV1/OFXHeaderV2 containing parsed data, and
         * decoded text of OFX data body
     """
+    header, message, _ = _parse_header(source)
+    return header, message
+
+
+def _parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str, str]:
+    """
+    Do the work of ``parse_header()``.  Also return the text before the body,
+    from where source was positioned, less any byte order mark, so that the
+    parser can tell the line and column where the body starts.  (The header
+    is ASCII, so its text has a character for each byte.)
+    """
     logger.info("Parsing OFX header")
+    before = ""  # The text before the body
 
     # Skip empty lines at the beginning
     # If we can't find any content in the first 8 lines, there's
@@ -330,6 +342,7 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         line = raw.decode("ascii", "replace")
         if line.strip():
             break
+        before += line
 
     if not line.strip():
         raise OFXHeaderError(f"Invalid OFX header - {source}")
@@ -337,6 +350,7 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
     # decoding maps each byte to one character, so offsets are the same.)
     indent = len(line) - len(line.lstrip())
     header_start += indent
+    before += line[:indent]
     line = line[indent:]
 
     header: OFXHeaderType
@@ -354,7 +368,9 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
         source.seek(header_start)
         decoded_source = source.read().decode(OFXHeaderV2.codec)
         header, header_end_index = OFXHeaderV2.parse(decoded_source)
-        message = decoded_source[header_end_index:].lstrip()
+        body = decoded_source[header_end_index:]
+        message = body.lstrip()
+        before += decoded_source[:header_end_index] + body[: len(body) - len(message)]
     else:
         logger.debug("No XML declaration - OFX version 1")
         rawheader = line
@@ -384,9 +400,12 @@ def parse_header(source: BinaryIO) -> tuple[OFXHeaderType, str]:
 
         #  Decode the OFX data body according to the encoding declared
         #  in the OFX header
-        message = source.read().decode(header.codec).strip()
+        body = source.read().decode(header.codec)
+        message = body.lstrip()
+        before += rawheader[:header_end_offset] + body[: len(body) - len(message)]
+        message = message.rstrip()
 
-    return header, message
+    return header, message, before
 
 
 def make_header(

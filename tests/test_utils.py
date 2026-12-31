@@ -92,6 +92,16 @@ class TostringUnclosedElementsTestCase(unittest.TestCase):
         result = tostring_unclosed_elements(root).decode("utf_8")
         self.assertEqual(result, "<SONRQ><USERPASS>p&lt;w&amp;d</SONRQ>")
 
+    def test_whitespace_value(self):
+        # XML and SGML whitespace is no value, so the end tag is written;
+        # Unicode's other whitespace, such as U+00A0, is a value
+        for text, expected in ((" \t\r\n", "<MEMO></MEMO>"), ("\xa0", "<MEMO>\xa0")):
+            with self.subTest(text=text):
+                root = ET.Element("MEMO")
+                root.text = text
+                result = tostring_unclosed_elements(root).decode("utf_8")
+                self.assertEqual(result, expected)
+
     def test_prettyprint(self):
         root = self._make_tree()
         indent(root)
