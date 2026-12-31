@@ -60,16 +60,56 @@ That completes the OFX message body.  To serialize it, we transform the
     In [18]: message
     Out[18]: '<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>20150102170000.000[+0:UTC]</DTSERVER><LANGUAGE>ENG</LANGUAGE><FI><ORG>Illuminati</ORG><FID>666</FID></FI></SONRS></SIGNONMSGSRSV1><BANKMSGSRSV1><STMTTRNRS><TRNUID>5678</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><STMTRS><CURDEF>USD</CURDEF><BANKACCTFROM><BANKID>123456789</BANKID><ACCTID>23456</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><LEDGERBAL><BALAMT>150.65</BALAMT><DTASOF>20150101000000.000[+0:UTC]</DTASOF></LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'
 
-One last step - we need to prepend an OFX header.
+One last step - we need to prepend an OFX header, and encode the whole as
+the header declares.  ``serialize()`` does both.
 
 .. code:: python
 
     In [19]: from ofxtools.header import make_header
-    In [20]: header = str(make_header(version=220))
-    In [21]: header
-    Out[21]: '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\r\n'
-    In [22]: response = header + message
-    In [23]: response
-    Out[23]: '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\r\n<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>20150102170000.000[+0:UTC]</DTSERVER><LANGUAGE>ENG</LANGUAGE><FI><ORG>Illuminati</ORG><FID>666</FID></FI></SONRS></SIGNONMSGSRSV1><BANKMSGSRSV1><STMTTRNRS><TRNUID>5678</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><STMTRS><CURDEF>USD</CURDEF><BANKACCTFROM><BANKID>123456789</BANKID><ACCTID>23456</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><LEDGERBAL><BALAMT>150.65</BALAMT><DTASOF>20150101000000.000[+0:UTC]</DTASOF></LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'
+    In [20]: from ofxtools.writer import serialize
+    In [21]: header = make_header(version=220)
+    In [22]: str(header)
+    Out[22]: '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\r\n'
+    In [23]: response = serialize(ofx, header)
+    In [24]: response
+    Out[24]: b'<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\r\n<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>20150102170000.000[+0:UTC]</DTSERVER><LANGUAGE>ENG</LANGUAGE><FI><ORG>Illuminati</ORG><FID>666</FID></FI></SONRS></SIGNONMSGSRSV1><BANKMSGSRSV1><STMTTRNRS><TRNUID>5678</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><STMTRS><CURDEF>USD</CURDEF><BANKACCTFROM><BANKID>123456789</BANKID><ACCTID>23456</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><LEDGERBAL><BALAMT>150.65</BALAMT><DTASOF>20150101000000.000[+0:UTC]</DTASOF></LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'
 
 Hand that to your HTTP server, and off you go.
+
+
+Encodings
+---------
+``serialize()`` writes the body in the encoding the header declares.  For
+OFXv1, that's the header's ``ENCODING`` and ``CHARSET``: ``ENCODING:UTF-8``
+means UTF-8, and for ``ENCODING:USASCII``, ``CHARSET`` names the code page,
+``1252`` or ``ISO-8859-1``, or ``NONE`` for ASCII, the default.  For OFXv2,
+it's the XML declaration's ``encoding``, UTF-8 by default.
+
+.. code:: python
+
+    In [25]: serialize(ofx, make_header(version=102, charset='1252'))
+
+OFX 1.6 section 5.1 says "Servers must respond with the encoding and
+character set requested by the client."  To answer a request, make the
+response's header from the request's:
+
+.. code:: python
+
+    In [26]: from ofxtools import OFXTree
+        ...: parser = OFXTree()
+    In [27]: parser.parse(request)
+    In [28]: rq = parser.header
+    In [29]: if rq.version < 200:
+        ...:     header = make_header(version=rq.version, encoding=rq.encoding,
+        ...:                          charset=rq.charset)
+        ...: else:
+        ...:     header = make_header(version=rq.version, encoding=rq.encoding)
+
+For OFXv2, a character the encoding doesn't have is written as an XML
+character reference, such as ``&#8364;`` for the euro sign in ASCII.  OFXv1
+has none: ``serialize()`` raises ``UnicodeEncodeError``, naming the element.
+Declare an encoding that has the character, such as ``ENCODING:UTF-8``.
+
+``prettyprint=True`` puts each element on its own line, indented.  With
+``close_elements=False``, OFXv1 leaves are written without end tags, as some
+servers want; OFXv2 requires them.

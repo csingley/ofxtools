@@ -462,6 +462,20 @@ As before, instead of manually editing the config file, you can also just ask
 
     $ ofxget scan myfi --write --url https://ofx.mybank.com/download
 
+Requests are written in the encoding their header declares.  An OFXv1
+header's default is ``ENCODING:USASCII`` and ``CHARSET:NONE``, which is ASCII,
+so a password with a character such as ``ä`` can't be sent under it.  Set the
+encoding your bank reads, with ``--charset 1252`` or ``--encoding UTF-8``, or
+in the config file:
+
+.. code-block:: ini
+
+    [mybank]
+    version = 102
+    charset = 1252
+
+``OFXClient`` takes the same, as ``OFXClient(..., charset='1252')``.
+
 Setting CLIENTUID
 ^^^^^^^^^^^^^^^^^
 

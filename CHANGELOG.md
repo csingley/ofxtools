@@ -6,8 +6,18 @@ pull requests GitHub generates.
 
 ## Unreleased
 
+### Upgrade notes
+
+- **`OFXClient` writes a request in the encoding its header declares.** An OFXv1 header declares `ENCODING:USASCII` and `CHARSET:NONE` by default, which is ASCII, so a request with other characters, such as a password with `ä`, now raises `UnicodeEncodeError`, naming the element. It used to be sent as UTF-8 under a header declaring ASCII. Pass `OFXClient(charset="1252")`, or `encoding="UTF-8"`, for an encoding that has the character and that the bank reads; for `ofxget`, `--charset 1252` or `--encoding UTF-8`, or `charset = 1252` in `ofxget.cfg`. OFXv2 requests are UTF-8 as before. (#289)
+
+### Added
+
+- `ofxtools.writer.serialize(ofx, header)`: the OFX file for a model, such as a response a server sends, under a header from `make_header()`, with the body in the encoding the header declares, as OFX 1.6 section 5.1 asks of servers. For OFXv2, a character that encoding doesn't have is written as an XML character reference; for OFXv1, which has none, it raises `UnicodeEncodeError`. `prettyprint` and `close_elements` format it as `OFXClient`'s do. (#289)
+- `make_header(encoding=…, charset=…)`, `OFXClient(encoding=…, charset=…)`, and `ofxget --encoding` and `--charset`: the OFXv1 header's `ENCODING` and `CHARSET`, or the OFXv2 XML declaration's `encoding`. `OFXHeaderV2.encoding` is the XML declaration's encoding, read by `parse_header()` and written by `str()`, so a response's header can declare the encoding of the request's. (#289)
+
 ### Fixed
 
+- `tostring_unclosed_elements()` takes linear time. It took quadratic time in the number of elements in an aggregate: 23 seconds to write an OFXv1 statement with 80,000 transactions, now 0.2 seconds. (#289)
 - `ofxget --write` with an empty value, such as `--org ""`, clears the value saved in `ofxget.cfg` or given by the library's `fi.cfg`, by writing `org =` for the server. It used to leave the old value, so it came back on the next command. Account numbers, such as `--checking`, still can't be cleared from the command line. (#287)
 
 ## [1.6.0](https://github.com/csingley/ofxtools/releases/tag/1.6.0) – 2026-12-30

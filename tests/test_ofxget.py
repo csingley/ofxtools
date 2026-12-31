@@ -84,6 +84,8 @@ class MakeArgParserTestCase(unittest.TestCase):
             "clientuid": None,
             "unclosedelements": False,
             "pretty": False,
+            "encoding": "",
+            "charset": "",
             "unsafe": False,
             "all": False,
             "write": False,
@@ -241,6 +243,16 @@ class MakeArgParserTestCase(unittest.TestCase):
             "brokerid",
         ]:
             self.assertEqual(getattr(client, arg), args[arg])
+
+    def testInitClientEncoding(self):
+        # The header's encoding, for a request with characters ASCII lacks
+        client = ofxget.init_client(self.args)
+        self.assertIsNone(client.encoding)
+        self.assertIsNone(client.charset)
+        args = {**self.args, "encoding": "UTF-8", "charset": "1252"}
+        client = ofxget.init_client(args)
+        self.assertEqual(client.encoding, "UTF-8")
+        self.assertEqual(client.charset, "1252")
 
     def testRequestProfile(self):
         with patch("ofxtools.Client.OFXClient.request_profile") as fake_rqprof:
