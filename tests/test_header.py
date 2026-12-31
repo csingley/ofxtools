@@ -873,12 +873,16 @@ class MakeHeaderTestCase(unittest.TestCase):
                         security=security,
                         oldfileuid=oldfileuid,
                         newfileuid=newfileuid,
+                        encoding="USASCII",
+                        charset="1252",
                     )
                     fake_OFXHeaderV1.assert_called_with(
                         version,
                         security=security,
                         oldfileuid=oldfileuid,
                         newfileuid=newfileuid,
+                        encoding="USASCII",
+                        charset="1252",
                     )
 
     def testOfxV2(self):
@@ -897,12 +901,14 @@ class MakeHeaderTestCase(unittest.TestCase):
                         security=security,
                         oldfileuid=oldfileuid,
                         newfileuid=newfileuid,
+                        encoding="USASCII",
                     )
                     fake_OFXHeaderV2.assert_called_with(
                         version,
                         security=security,
                         oldfileuid=oldfileuid,
                         newfileuid=newfileuid,
+                        encoding="USASCII",
                     )
 
     def testInvalidVersion(self):

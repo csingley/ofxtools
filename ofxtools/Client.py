@@ -53,7 +53,6 @@ import logging
 import re
 import urllib.request as urllib_request
 import uuid
-import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from io import BytesIO
 from typing import (
@@ -124,7 +123,8 @@ from ofxtools.models.tax1099 import (
     TAX1099TRNRQ,
 )
 from ofxtools.Parser import OFXTree
-from ofxtools.utils import UTC, override, tostring_unclosed_elements
+from ofxtools.utils import UTC, override
+from ofxtools.writer import serialize
 
 AUTH_PLACEHOLDER = f"{'anonymous':0<32}"
 
@@ -270,6 +270,10 @@ class OFXClient:
     # Formatting defaults
     prettyprint: bool = False
     close_elements: bool = True
+    # The header's ENCODING (OFXv1) or XML declaration's encoding (OFXv2), and
+    # OFXv1's CHARSET; None for the header's default
+    encoding: str | None = None
+    charset: str | None = None
 
     # Stmt request
     bankid: str | None = None
@@ -282,7 +286,8 @@ class OFXClient:
             "{cls}(url={url!r}, userid={userid!r}, clientuid={clientuid!r}, "
             "org={org!r}, fid={fid!r}, version={version}, appid={appid!r}, "
             "appver={appver!r}, language={language!r}, prettyprint={prettyprint}, "
-            "close_elements={close_elements}, bankid={bankid!r}, brokerid={brokerid!r})"
+            "close_elements={close_elements}, encoding={encoding!r}, "
+            "charset={charset!r}, bankid={bankid!r}, brokerid={brokerid!r})"
         )
         attrs = dict(vars(self.__class__))
         attrs.update(vars(self))
@@ -306,6 +311,9 @@ class OFXClient:
         brokerid: str | None = None,
         useragent: str | None = None,
         persist_cookies: bool | None = None,
+        *,
+        encoding: str | None = None,
+        charset: str | None = None,
     ):
         self.url: str = url
 
@@ -320,6 +328,8 @@ class OFXClient:
             "language",
             "prettyprint",
             "close_elements",
+            "encoding",
+            "charset",
             "bankid",
             "brokerid",
             "useragent",
@@ -828,7 +838,10 @@ class OFXClient:
             prettyprint=prettyprint,
             close_elements=close_elements,
         )
-        logger.debug(f"Finished request: {_redact(request.decode())}")
+        # The body is in the encoding its header declares; for the log, what
+        # isn't UTF-8 is replaced.  Secret elements' tags are ASCII, so they're
+        # still hidden.
+        logger.debug(f"Finished request: {_redact(request.decode('utf_8', 'replace'))}")
 
         if dryrun:
             return BytesIO(request)
@@ -921,32 +934,17 @@ class OFXClient:
         if close_elements is None:
             close_elements = self.close_elements
 
-        header = bytes(
-            str(
-                make_header(
-                    version=version, oldfileuid=oldfileuid, newfileuid=newfileuid
-                )
-            ),
-            "utf_8",
+        header = make_header(
+            version=version,
+            oldfileuid=oldfileuid,
+            newfileuid=newfileuid,
+            encoding=self.encoding,
+            # OFXv2 has no CHARSET; ofxget scan_profile() tries both versions
+            charset=self.charset if version < 200 else None,
         )
-
-        tree = ofx.to_etree()
-        if prettyprint:
-            ET.indent(tree)
-
-        # Some servers choke on OFXv1 requests including ending tags for
-        # elements (which are optional per the spec).
-        if not close_elements:
-            if version >= 200:
-                raise ValueError(
-                    f"OFX version {version} requires ending tags for elements"
-                )
-            body = tostring_unclosed_elements(tree)
-        else:
-            # ``method="html"`` skips the initial XML declaration
-            body = ET.tostring(tree, encoding="utf_8", method="html")
-
-        return header + body
+        return serialize(
+            ofx, header, prettyprint=prettyprint, close_elements=close_elements
+        )
 
 
 def _parse_proftrnrs(source: BinaryIO) -> PROFTRNRS:

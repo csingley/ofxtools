@@ -209,6 +209,9 @@ class OFXHeaderV2:
     # the body's (OFX 2.2 section 5.1); parse_header() reads that.
     codec = "utf_8"
 
+    # An XML encoding name (XML 1.0 section 4.3.3), as XML_REGEX reads it
+    _ENCODING: ClassVar[re.Pattern[str]] = re.compile(r"[A-Za-z][\w-]*", re.ASCII)
+
     def __init__(
         self,
         version: int | str,
@@ -216,6 +219,7 @@ class OFXHeaderV2:
         security: str | None = None,
         oldfileuid: str | None = None,
         newfileuid: str | None = None,
+        encoding: str | None = None,
     ):
         try:
             self.version = int(version)
@@ -227,6 +231,14 @@ class OFXHeaderV2:
             raise OFXHeaderError(
                 f"Invalid OFX header - {_excerpt(str(err), 80)}"
             ) from err
+        # The XML declaration's encoding, which OFX 2.2 section 2.8.3 limits to
+        # USASCII and UTF-8, and XML's default
+        self.encoding: str = encoding or "UTF-8"
+        if not self._ENCODING.fullmatch(self.encoding):
+            raise OFXHeaderError(
+                f"XML declaration has an invalid encoding {_excerpt(self.encoding)!r}"
+            )
+        _xmlCodec(self.encoding)  # Raises OFXHeaderError if it's unknown
 
     @classmethod
     def parse(cls, rawheader: str) -> tuple[Self, int]:
@@ -239,8 +251,10 @@ class OFXHeaderV2:
             * index of the end of the header in rawheader (type int).
         """
         pos = 0
+        encoding = None
         if xml_match := XML_REGEX.match(rawheader):
             pos = xml_match.end()
+            encoding = xml_match["encoding"]
         if not rawheader.startswith("<?OFX", pos):
             raise OFXHeaderError(
                 "OFX header has no <?OFX declaration at "
@@ -276,13 +290,15 @@ class OFXHeaderV2:
         if missing := [name for name in cls._ATTRIBUTES if name not in attrs]:
             raise OFXHeaderError(f"OFX header is missing {', '.join(missing)}")
 
-        header = cls(**{name.lower(): value for name, value in attrs.items()})
+        header = cls(
+            **{name.lower(): value for name, value in attrs.items()}, encoding=encoding
+        )
         return header, end + len("?>")
 
     @override
     def __str__(self) -> str:
         # XML header
-        xml_decl = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
+        xml_decl = f'<?xml version="1.0" encoding="{self.encoding}" standalone="no"?>'
         fields = (
             ("OFXHEADER", str(self.ofxheader)),
             ("VERSION", str(self.version)),
@@ -498,10 +514,18 @@ def make_header(
     security: str | None = None,
     oldfileuid: str | None = None,
     newfileuid: str | None = None,
+    *,
+    encoding: str | None = None,
+    charset: str | None = None,
 ) -> OFXHeaderType:
     """
     Route to OFXHeaderV1 / OFXHeaderV2 according to the input OFX version #,
     and return an instance of the appropriate class.
+
+    *encoding* is the header's ENCODING for OFXv1, such as ``"USASCII"`` or
+    ``"UTF-8"``, and the XML declaration's encoding for OFXv2, such as
+    ``"UTF-8"``.  *charset* is OFXv1's CHARSET, such as ``"1252"``; OFXv2
+    has none.  Each defaults as the header classes do.
 
     Polymorphic convenience utility.
     """
@@ -509,18 +533,29 @@ def make_header(
         major_version = int(version) // 100
     except ValueError:
         raise OFXHeaderError(f"Invalid OFX version {version}") from None
-    try:
-        classes: dict[int, type[OFXHeaderV1] | type[OFXHeaderV2]] = {
-            1: OFXHeaderV1,
-            2: OFXHeaderV2,
-        }
-        HeaderClass = classes[major_version]
-    except KeyError:
-        raise OFXHeaderError(
-            f"OFX version {version} not version 1 or version 2"
-        ) from None
-    header = HeaderClass(
-        version, security=security, oldfileuid=oldfileuid, newfileuid=newfileuid
-    )
+    header: OFXHeaderType
+    if major_version == 1:
+        header = OFXHeaderV1(
+            version,
+            security=security,
+            oldfileuid=oldfileuid,
+            newfileuid=newfileuid,
+            encoding=encoding,
+            charset=charset,
+        )
+    elif major_version == 2:
+        if charset is not None:
+            raise OFXHeaderError(
+                "OFXv2 has no CHARSET: its XML declaration's encoding gives it"
+            )
+        header = OFXHeaderV2(
+            version,
+            security=security,
+            oldfileuid=oldfileuid,
+            newfileuid=newfileuid,
+            encoding=encoding,
+        )
+    else:
+        raise OFXHeaderError(f"OFX version {version} not version 1 or version 2")
     logger.debug(f"Made OFX header {header}")
     return header

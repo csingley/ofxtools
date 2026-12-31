@@ -14,7 +14,7 @@ import datetime
 import decimal
 from typing import Any, Literal, assert_type
 
-from ofxtools.header import OFXHeaderV1, OFXHeaderV2
+from ofxtools.header import OFXHeaderV1, OFXHeaderV2, make_header
 from ofxtools.models import (
     BANKACCTFROM,
     BANKTRANLIST,
@@ -56,6 +56,7 @@ from ofxtools.models.bank.sync import INTRASYNCRQ
 from ofxtools.models.invest.msgsets import INVSTMTMSGSRSV1, SECLISTMSGSRSV1, SecInfo
 from ofxtools.models.invest.transactions import BuyType
 from ofxtools.models.ofx import OFX, Statement, StatementRequest
+from ofxtools.writer import serialize
 
 
 def check_elements(
@@ -150,6 +151,11 @@ def check_header(v1: OFXHeaderV1, v2: OFXHeaderV2) -> None:
     assert_type(v1.charset, str)
     assert_type(v1.codec, str)
     assert_type(v2.version, int)
+    assert_type(v2.encoding, str)
+
+
+def check_serialize(ofx: OFX) -> None:
+    assert_type(serialize(ofx, make_header(102, charset="1252")), bytes)
 
 
 def check_properties(

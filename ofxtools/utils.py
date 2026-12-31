@@ -150,7 +150,7 @@ def _excerpt(text: str, limit: int = 40) -> str:
 def tostring_unclosed_elements(elem: ET.Element) -> bytes:
     """
     SGML-style string representation of xml.etree.ElementTree, without
-    closing tags on leaf elements.
+    closing tags on leaf elements, in UTF-8.
 
     In OFX v1 (SGML), aggregate elements retain closing tags but leaf
     (data-bearing) elements do not: <ACCTID>12345 rather than
@@ -161,26 +161,38 @@ def tostring_unclosed_elements(elem: ET.Element) -> bytes:
     start tag as its contents, and leaves' text has its whitespace stripped.
 
     Drop-in replacement for xml.etree.ElementTree.tostring().
+    ``ofxtools.writer.serialize()`` writes it in the encoding an OFX header
+    declares.
     """
+    return _unclosed(elem).encode("utf_8")
+
+
+def _unclosed(elem: ET.Element) -> str:
+    """tostring_unclosed_elements(), as str"""
+    parts: list[str] = []
+    _writeUnclosed(elem, parts.append)
+    # Joined once: adding each part to the whole would take quadratic time
+    return "".join(parts)
+
+
+def _writeUnclosed(elem: ET.Element, write: Callable[[str], object]) -> None:
     # Whitespace as XML and SGML define it, not Unicode's: the parser keeps
     # U+00A0, for example
     if len(elem) == 0 and elem.text and elem.text.strip(" \t\r\n"):
         # Leaf element: emit value, no closing tag
-        text = f"<{elem.tag}>{escape(elem.text)}{elem.tail or ''}"
-        return bytes(text, "utf_8")
+        write(f"<{elem.tag}>{escape(elem.text)}{elem.tail or ''}")
     elif len(elem) == 0:
         # Empty element: written with its closing tag
-        return bytes(f"<{elem.tag}></{elem.tag}>{elem.tail or ''}", "utf_8")
+        write(f"<{elem.tag}></{elem.tag}>{elem.tail or ''}")
     else:
         # Container element: emit children between opening/closing tags.
         # elem.text is whitespace between the start tag and the first child
         # (set by ET.indent() when prettyprint=True).
         # elem.tail is whitespace after the closing tag (between siblings).
-        output = bytes(f"<{elem.tag}>{elem.text or ''}", "utf_8")
+        write(f"<{elem.tag}>{elem.text or ''}")
         for child in elem:
-            output += tostring_unclosed_elements(child)
-        output += bytes(f"</{elem.tag}>{elem.tail or ''}", "utf_8")
-        return output
+            _writeUnclosed(child, write)
+        write(f"</{elem.tag}>{elem.tail or ''}")
 
 
 ###############################################################################

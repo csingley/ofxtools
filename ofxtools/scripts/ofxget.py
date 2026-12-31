@@ -104,6 +104,8 @@ BoolSetting = Literal[
 IntSetting = Literal["verbose", "version"]
 StrSetting = Literal[
     "url",
+    "encoding",
+    "charset",
     "org",
     "fid",
     "appid",
@@ -395,6 +397,11 @@ def add_format_group(parser: argparse.ArgumentParser) -> ArgumentGroup:
         default=None,
         help="Use 'NONE' instead of generating a UID for NEWFILEUID in header",
     )
+    group.add_argument(
+        "--encoding",
+        help="Header's ENCODING for OFXv1, or XML encoding for OFXv2, e.g. UTF-8",
+    )
+    group.add_argument("--charset", help="Header's CHARSET for OFXv1, e.g. 1252")
 
     return group
 
@@ -682,6 +689,8 @@ def init_client(args: ArgsType) -> OFXClient:
         bankid=args["bankid"] or None,
         brokerid=args["brokerid"] or None,
         useragent=args["useragent"] or None,
+        encoding=args["encoding"] or None,
+        charset=args["charset"] or None,
     )
     logger.debug(f"Initialized {client}")
     return client
@@ -975,6 +984,8 @@ DEFAULTS: dict[str, object] = {
     "brokerid": "",
     "unclosedelements": False,
     "pretty": False,
+    "encoding": "",
+    "charset": "",
     "user": "",
     "password": "",
     "clientuid": "",
@@ -1023,6 +1034,8 @@ configurable_srvr = (
     "version",
     "pretty",
     "unclosedelements",
+    "encoding",
+    "charset",
     "org",
     "fid",
     "brokerid",

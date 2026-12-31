@@ -1,6 +1,7 @@
 """Unit tests for ofxtools.Client"""
 
 # stdlib imports
+import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -8,6 +9,9 @@ from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import DEFAULT, Mock, patch
+
+# 3rd party imports
+import pytest
 
 # local imports
 import test_models_msgsets as msgsets
@@ -1076,6 +1080,85 @@ class UtilitiesTestCase(unittest.TestCase):
             # The empty aggregate keeps its end tag, as SGML needs
             ("<ROOT><LEVEL1><LEVEL2>level2</LEVEL1><LEVEL1></LEVEL1></ROOT>"),
         )
+
+
+###############################################################################
+# Request encodings
+###############################################################################
+PASSWORD = "p\N{LATIN SMALL LETTER A WITH DIAERESIS}ss"
+
+
+def dryrun(**kwargs):
+    """The statement request an OFXClient made with kwargs sends"""
+    client = OFXClient(
+        "https://example.com/ofx", userid="elmerfudd", org="FIORG", fid="FID", **kwargs
+    )
+    return client.request_statements(
+        PASSWORD,
+        StmtRq(
+            acctid="1", accttype="CHECKING", dtstart=datetime(2017, 1, 1, tzinfo=UTC)
+        ),
+        dryrun=True,
+    ).read()
+
+
+def test_request_ascii():
+    # The OFXv1 header's default, ENCODING:USASCII and CHARSET:NONE, is ASCII
+    with pytest.raises(
+        UnicodeEncodeError,
+        match=re.escape(
+            "in <USERPASS>: the header declares ASCII (ENCODING:USASCII, "
+            "CHARSET:NONE). Declare an encoding that has it, such as ENCODING:UTF-8"
+        ),
+    ):
+        dryrun(version=103, bankid="123456789")
+
+
+@pytest.mark.parametrize(
+    "kwargs, header, password",
+    [
+        pytest.param(
+            {"charset": "1252"},
+            b"ENCODING:USASCII\r\nCHARSET:1252",
+            PASSWORD.encode("cp1252"),
+            id="v1 1252",
+        ),
+        pytest.param(
+            {"encoding": "UTF-8"},
+            b"ENCODING:UTF-8\r\nCHARSET:NONE",
+            PASSWORD.encode(),
+            id="v1 UTF-8",
+        ),
+        pytest.param(
+            {"version": 220},
+            b'encoding="UTF-8"',
+            PASSWORD.encode(),
+            id="v2",
+        ),
+        pytest.param(
+            # OFXv2 has no CHARSET
+            {"version": 220, "charset": "1252"},
+            b'encoding="UTF-8"',
+            PASSWORD.encode(),
+            id="v2, CHARSET ignored",
+        ),
+        pytest.param(
+            {"version": 220, "encoding": "USASCII"},
+            b'encoding="USASCII"',
+            b"p&#228;ss",
+            id="v2 USASCII",
+        ),
+    ],
+)
+def test_request_encoding(kwargs, header, password, caplog):
+    kwargs.setdefault("version", 103)
+    with caplog.at_level("DEBUG", logger="ofxtools.Client"):
+        data = dryrun(bankid="123456789", **kwargs)
+    assert header in data
+    assert b"<USERPASS>" + password + b"<" in data
+    # The request is logged in any encoding, without the password
+    assert "<USERPASS>***<" in caplog.text
+    assert "ss<" not in caplog.text
 
 
 if __name__ == "__main__":
