@@ -69,7 +69,7 @@ jobs:
         pip install build
         python -m build
     - name: Install the wheel
-      run: pip install "$(ls dist/*.whl)[net]" pytest
+      run: pip install "$(ls dist/*.whl)[net]" pytest hypothesis
     - name: Check package data
       working-directory: ${{ runner.temp }}
       run: |

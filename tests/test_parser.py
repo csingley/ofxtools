@@ -2,7 +2,6 @@
 
 # stdlib imports
 import codecs
-import random
 import re
 import string
 import subprocess
@@ -17,6 +16,8 @@ from xml.etree.ElementTree import Element, SubElement, fromstring, indent, tostr
 
 # 3rd party imports
 import pytest
+from hypothesis import given, note, settings
+from hypothesis import strategies as st
 
 # local imports
 import ofxtools
@@ -353,7 +354,7 @@ def test_whitespace_reference():
         ("<A><ß>1</A>", "<ß> isn't a valid tag (line 1, column 4)"),
         ("<A></b/></A>", "</b/> isn't a valid tag (line 1, column 4)"),
         # Whitespace in tags is ASCII
-        ("<A><B　>1</A>", "<B　> isn't a valid tag (line 1, column 4)"),
+        ("<A><B\u3000>1</A>", "<B\u3000> isn't a valid tag (line 1, column 4)"),
         ("<A>\n  <B>1\n  </C>\n</A>", "</C> doesn't match <A> (line 3, column 3)"),
         # Lines end with CR LF, LF, or CR alone
         ("<A>\r\n<B>1\r<C>2\n</D>", "</D> doesn't match <A> (line 4, column 1)"),
@@ -609,75 +610,77 @@ def test_mail_cdata():
 ###############################################################################
 
 
-def randomTree(rng, depth=0, parent="OFX"):
+# Characters that need escaping, whitespace that XML doesn't strip, and a
+# line break that XML doesn't normalize
+SPECIAL = " &<>\"';#\t\n\N{NO-BREAK SPACE}\N{LINE SEPARATOR}\N{IDEOGRAPHIC SPACE}\x85"
+
+# Any character XML allows (XML 1.0 section 2.2), from anywhere in Unicode,
+# except CR, which XML reads as LF and the parser doesn't
+CHARACTERS = st.characters(
+    exclude_categories=["Cs"],  # Surrogates
+    exclude_characters=[chr(c) for c in range(0x20) if chr(c) not in "\t\n"]
+    + [chr(0xFFFE), chr(0xFFFF)],
+)
+
+# Text with no XML whitespace at either end, which the parser strips.  Its
+# ends are often special, where the parser's handling of whitespace matters.
+EDGE = st.sampled_from(SPECIAL) | st.just("")
+TEXT = (
+    st.tuples(EDGE, st.text(st.sampled_from(SPECIAL) | CHARACTERS, max_size=10), EDGE)
+    .map(lambda pieces: "".join(pieces).strip(" \t\n"))
+    .filter(bool)
+)
+
+# Names as OFX's, but not those of leaves in the models, which can't be
+# aggregates
+NAMES = st.builds(
+    str.__add__,
+    st.sampled_from(string.ascii_uppercase),
+    st.text(string.ascii_uppercase + string.digits + "._", max_size=5),
+).filter(lambda name: name not in ofxtools.Parser._leafNames())
+
+
+@st.composite
+def elements(draw, parent="OFX", depth=0):
     """
-    Return a random Element: an aggregate, or a leaf with random text.
+    Return a random Element: an aggregate, or a leaf with random text, or an
+    empty element.
 
     No element has its parent's name, which SGML can't always tell apart: in
     <A><A>1</A>, is </A> the leaf's end tag or its parent's?  (TreeBuilder
     reads it as the leaf's, as OFX never nests an element in its namesake.)
     """
-    name = parent
-    # Nor the name of a leaf in the models, which can't be an aggregate
-    while name == parent or name in ofxtools.Parser._leafNames():
-        name = rng.choice(string.ascii_uppercase) + "".join(
-            rng.choices(
-                string.ascii_uppercase + string.digits + "._", k=rng.randrange(6)
-            )
-        )
+    name = draw(NAMES.filter(lambda name: name != parent))
     element = Element(name)
-    if depth < 4 and rng.random() < 0.5:
-        for _ in range(rng.randrange(4)):
-            element.append(randomTree(rng, depth + 1, name))
-    if len(element) == 0 and rng.random() < 0.9:
-        # Text with no XML whitespace at either end, which the parser strips.
-        # (Nor CR, which XML reads as LF and the parser doesn't.)
-        text = "".join(randomChar(rng) for _ in range(rng.randrange(1, 12)))
-        element.text = text.strip(" \t\n") or "x"
+    if depth < 3:
+        element.extend(draw(st.lists(elements(name, depth + 1), max_size=3)))
+    if len(element) == 0:
+        element.text = draw(st.none() | TEXT)
     return element
 
 
-# Characters that need escaping, whitespace that XML doesn't strip, and a
-# line break that XML doesn't normalize
-SPECIAL = " &<>\"';#\t\n\xa0 　\x85"
+def ofx(children):
+    root = Element("OFX")
+    root.extend(children)
+    return root
 
 
-def randomChar(rng):
-    """Return a random character that XML allows, from anywhere in Unicode."""
-    match rng.randrange(6):
-        case 0:
-            return rng.choice(SPECIAL)
-        case 1:
-            return chr(rng.randrange(0x20, 0x7F))
-        case 2:
-            return chr(rng.randrange(0xA0, 0x100))
-        case 3:
-            return chr(rng.randrange(0x100, 0xD800))
-        case 4:
-            return chr(rng.randrange(0xE000, 0xFFFE))
-        case _:
-            return chr(rng.randrange(0x10000, 0x110000))
+TREES = st.lists(elements(), min_size=1, max_size=3).map(ofx)
+
+# For each test on random trees: Hypothesis's 100 examples, with no time limit
+# for one, which a slow CI machine could exceed.  Hypothesis prints a failing
+# example's arguments, but an Element's repr is only its tag, so the tests
+# note() the markup they parse.
+RANDOM = settings(deadline=None)
 
 
-@pytest.fixture
-def rng():
-    return random.Random(20261230)
-
-
-def randomTrees(rng, count=300):
-    for _ in range(count):
-        root = Element("OFX")
-        for _ in range(rng.randrange(1, 4)):
-            root.append(randomTree(rng))
-        yield root
-
-
-def test_xml_same_as_expat(rng, subtests):
+@RANDOM
+@given(TREES)
+def test_xml_same_as_expat(root):
     # For well-formed XML, the tree is the one Python's XML parser builds
-    for root in randomTrees(rng):
-        xml = tostring(root, encoding="unicode")
-        with subtests.test(xml=xml):
-            assert shape(parse(xml)) == shape(fromstring(xml)) == shape(root)
+    xml = tostring(root, encoding="unicode")
+    note(repr(xml))
+    assert shape(parse(xml)) == shape(fromstring(xml)) == shape(root)
 
 
 @pytest.mark.parametrize(
@@ -723,48 +726,53 @@ def test_differences_from_xml(parser, body, ours, expat):
         assert shape(parser(body)) == expected
 
 
-def test_sgml_round_trip(rng, subtests):
+@RANDOM
+@given(TREES)
+def test_sgml_round_trip(root):
     # Leaves without end tags, as OFXv1 writes them
-    for root in randomTrees(rng):
-        sgml = tostring_unclosed_elements(root).decode()
-        with subtests.test(sgml=sgml):
-            assert shape(parse(sgml)) == shape(root)
+    sgml = tostring_unclosed_elements(root).decode()
+    note(repr(sgml))
+    assert shape(parse(sgml)) == shape(root)
 
 
-def test_indented(rng, subtests):
-    for root in randomTrees(rng, 50):
-        indent(root)
-        for body in (
-            tostring(root, encoding="unicode"),
-            tostring_unclosed_elements(root).decode(),
-        ):
-            with subtests.test(body=body):
-                assert shape(parse(body)) == shape(root)
+@RANDOM
+@given(TREES)
+def test_indented(root):
+    expected = shape(root)
+    indent(root)
+    for body in (
+        tostring(root, encoding="unicode"),
+        tostring_unclosed_elements(root).decode(),
+    ):
+        note(repr(body))
+        assert shape(parse(body)) == expected
 
 
-def test_mutations_raise_only_parse_error(rng, subtests):
-    # Corrupt valid bodies at random: each either parses or raises
-    # ParseError, never any other exception
-    pieces = ["<", ">", "/", "&", ";", "#", "!", "[", "]", "-", "?", "a", "A", " "]
-    for root in randomTrees(rng, 200):
-        body = tostring(root, encoding="unicode")
-        for _ in range(10):
-            chars = list(body)
-            for _ in range(rng.randrange(1, 4)):
-                i = rng.randrange(len(chars))
-                match rng.randrange(3):
-                    case 0:
-                        del chars[i]
-                    case 1:
-                        chars.insert(i, rng.choice(pieces))
-                    case 2:
-                        chars[i] = rng.choice(pieces)
-            mutated = "".join(chars)
-            with subtests.test(body=mutated):
-                try:
-                    parse(mutated)
-                except ParseError:
-                    pass
+PIECES = ["<", ">", "/", "&", ";", "#", "!", "[", "]", "-", "?", "a", "A", " "]
+
+
+@settings(max_examples=300, deadline=None)
+@given(TREES, st.data())
+def test_mutations_raise_only_parse_error(root, data):
+    # Corrupt a valid body at random: it either parses or raises ParseError,
+    # never any other exception
+    chars = list(tostring(root, encoding="unicode"))
+    for _ in range(data.draw(st.integers(1, 3), label="mutations")):
+        i = data.draw(st.integers(0, len(chars) - 1), label="position")
+        piece = data.draw(st.sampled_from(PIECES), label="piece")
+        match data.draw(st.sampled_from(["delete", "insert", "replace"])):
+            case "delete":
+                del chars[i]
+            case "insert":
+                chars.insert(i, piece)
+            case "replace":
+                chars[i] = piece
+    body = "".join(chars)
+    note(repr(body))
+    try:
+        parse(body)
+    except ParseError:
+        pass
 
 
 N = 200_000

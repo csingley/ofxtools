@@ -37,6 +37,7 @@ classifiers = [
 net = ["requests"]
 dev = [
     "pytest",
+    "hypothesis",
     "pytest-cov",
     "coverage",
     "coveralls",
